@@ -70,6 +70,14 @@ class Timeline {
           + `<pre>${esc(JSON.stringify(ok ? summarizeData(p.tool, p.data) : p.error, null, 1))}</pre></details>`);
         break;
       }
+      case "tool_reused":
+        this.item("tool", `↺ ${esc(TOOL_LABEL[p.tool] || p.tool)} <span class="k">${esc(p.tool)}</span> · `
+          + `<span class="cache">호출 안 함 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`);
+        break;
+      case "evaluation_referenced":
+        this.item(p.verdict === "이상" ? "warn" : "", `🔎 직전 실행에 대한 로깅 Agent 판정 참조: <b>${esc(p.verdict)}</b>`
+          + (p.warnings && p.warnings.length ? ` (${esc(p.warnings.join(", "))})` : ""));
+        break;
       case "llm_decision":
         this.item("llm", `🧠 LLM 판단 <b>${esc(p.kind === "intent" ? "의도" : "계획")}</b>: ${esc(Array.isArray(p.decision) ? p.decision.join(" → ") : p.decision)}`
           + (p.reason ? `<div class="k">이유: ${esc(p.reason)}</div>` : "")

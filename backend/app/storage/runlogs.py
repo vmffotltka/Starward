@@ -55,8 +55,11 @@ def get_session(session_id: str) -> dict | None:
         d = dict(e)
         d["payload"] = json.loads(d.pop("payload_json") or "{}")
         by_run.setdefault(d["run_id"], []).append(d)
+    from . import evaluations
+    evals = evaluations.for_session(session_id)
     for r in runs:
         r["events"] = sorted(by_run.get(r["run_id"], []), key=lambda x: x["seq"])
+        r["evaluation"] = evals.get(r["run_id"])
     return {**dict(s), "runs": runs}
 
 
@@ -72,6 +75,8 @@ def get_run_events(run_id: str) -> list[dict]:
 
 
 def delete_session(session_id: str) -> bool:
+    from . import evaluations
+    evaluations.delete_session(session_id)
     with connect() as c:
         c.execute("DELETE FROM events WHERE session_id = ?", (session_id,))
         c.execute("DELETE FROM runs WHERE session_id = ?", (session_id,))

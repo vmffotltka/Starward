@@ -34,18 +34,18 @@ def _peak_nights(events: list[dict], today: date) -> list[str]:
     return sorted(set(out))[:2]
 
 
-def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int) -> dict:
+def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int, memo: dict) -> dict:
     """귀가편 이동 시간. 1차: 귀가 90분 전 출발로 조회 -> 철수 시한 추정 -> 2차: 그 시각 출발로 다시 조회."""
     args = {"from_lat": site["lat"], "from_lon": site["lon"], "to_lat": origin["lat"], "to_lon": origin["lon"]}
     first_dep = return_by - timedelta(minutes=90)
-    r1 = call_tool(em, NODE, "get_drive_time", {**args, "depart_at": tl.fmt(first_dep)}, rnd)
+    r1 = call_tool(em, NODE, "get_drive_time", {**args, "depart_at": tl.fmt(first_dep)}, rnd, memo)
     if not r1["ok"]:
         return {"ok": False, "error": r1["error"]}
     dur = r1["data"]["duration_min"]
     leave = return_by - timedelta(minutes=dur)
     estimated = bool(r1["meta"].get("estimated"))
     if abs((leave - first_dep).total_seconds()) > 30 * 60:
-        r2 = call_tool(em, NODE, "get_drive_time", {**args, "depart_at": tl.fmt(leave)}, rnd)
+        r2 = call_tool(em, NODE, "get_drive_time", {**args, "depart_at": tl.fmt(leave)}, rnd, memo)
         if r2["ok"]:
             dur = r2["data"]["duration_min"]
             estimated = bool(r2["meta"].get("estimated"))
@@ -53,12 +53,12 @@ def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int) -> d
             "leave_by": tl.fmt(return_by - timedelta(minutes=dur)), "estimated": estimated}
 
 
-def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], origin: dict | None) -> dict:
+def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], origin: dict | None, memo: dict) -> dict:
     run = {"round": rnd, "site": site, "moon_policy": ex["moon_policy"], "nights": [],
            "forecast": {}, "back": {}, "go": {}, "errors": [], "fatal": None, "dark_meta": {}}
     if "get_dark_windows" in tools:
         res = call_tool(em, NODE, "get_dark_windows",
-                        {"lat": site["lat"], "lon": site["lon"], "dates": ex.get("nights"), "moon_policy": ex["moon_policy"]}, rnd)
+                        {"lat": site["lat"], "lon": site["lon"], "dates": ex.get("nights"), "moon_policy": ex["moon_policy"]}, rnd, memo)
         if res["ok"]:
             run["nights"] = res["data"]["nights"]
             run["dark_meta"] = {k: res["meta"].get(k) for k in ("defaulted", "default_note", "failed")}
@@ -70,7 +70,7 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
 
     if "get_sky_forecast" in tools:
         for n in night_dates:
-            res = call_tool(em, NODE, "get_sky_forecast", {"lat": site["lat"], "lon": site["lon"], "date": n}, rnd)
+            res = call_tool(em, NODE, "get_sky_forecast", {"lat": site["lat"], "lon": site["lon"], "date": n}, rnd, memo)
             run["forecast"][n] = {k: res.get(k) for k in ("ok", "data", "error", "meta")}
             if not res["ok"]:
                 if fatal_from(res, "get_sky_forecast"):
@@ -87,7 +87,7 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
                 windows = [(tl.parse_dt(s), tl.parse_dt(e)) for s, e in night["windows"]]
                 # 귀가 시각 전에 시작하는 관측 구간이 없으면 이동 시간과 관계없이 불충족 -> 호출 생략
                 if any(s < rb for s, _ in windows):
-                    back = _back_trip(em, site, origin, rb, rnd)
+                    back = _back_trip(em, site, origin, rb, rnd, memo)
                     run["back"][n] = back
                     if not back["ok"]:
                         if back["error"]["code"] in FATAL_CODES:
@@ -98,7 +98,7 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
             if dep:
                 res = call_tool(em, NODE, "get_drive_time",
                                 {"from_lat": origin["lat"], "from_lon": origin["lon"], "to_lat": site["lat"],
-                                 "to_lon": site["lon"], "depart_at": tl.fmt(dep)}, rnd)
+                                 "to_lon": site["lon"], "depart_at": tl.fmt(dep)}, rnd, memo)
                 if res["ok"]:
                     run["go"][n] = {"ok": True, "go_min": res["data"]["duration_min"], "arrive_at": res["data"]["arrive_at"]}
                 else:
@@ -117,6 +117,9 @@ def execute(state: dict, config, em) -> dict:
     extra = dict(state.get("extra") or {})
     rnd = ex["round"]
     notes = list(state.get("notes") or [])
+    memo = state.get("tool_memo")
+    if memo is None:
+        memo = {}
 
     # 1) 출발지 좌표 — 사용자가 말한 값을 좌표로 바꾸는 일이라 Tool 이 아니라 실행 흐름이 직접 처리
     origin = state.get("origin")
@@ -136,7 +139,7 @@ def execute(state: dict, config, em) -> dict:
         months = [(int(first[:4]), int(first[5:7]))] if first else [(now.year, now.month), ((now.year + now.month // 12), now.month % 12 + 1)]
         kw = "유성우" if cond.get("goal") == "meteor" else None
         for y, m in months:
-            res = call_tool(em, NODE, "get_astro_events", {"year": y, "month": m, "keyword": kw}, rnd)
+            res = call_tool(em, NODE, "get_astro_events", {"year": y, "month": m, "keyword": kw}, rnd, memo)
             if res["ok"]:
                 extra.setdefault("events", []).append(res["data"])
                 if state["intent"] == "PLAN" and not ex.get("nights") and kw:
@@ -165,7 +168,7 @@ def execute(state: dict, config, em) -> dict:
                 args["min_km"] = ex["min_km"]
             if ex.get("max_km"):
                 args["max_km"] = ex["max_km"]
-        res = call_tool(em, NODE, "search_observation_sites", args, rnd)
+        res = call_tool(em, NODE, "search_observation_sites", args, rnd, memo)
         if res["ok"]:
             sites = res["data"]["sites"]
         else:
@@ -190,7 +193,7 @@ def execute(state: dict, config, em) -> dict:
 
     # 4) 관측지별 출몰시각 · 예보 · 이동 시간 (병렬)
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        runs = list(pool.map(lambda s: _site_work(em, s, rnd, ex, cond, tools, origin), sites))
+        runs = list(pool.map(lambda s: _site_work(em, s, rnd, ex, cond, tools, origin, memo), sites))
     for r in runs:
         if r.get("fatal"):
             return {"fatal": r["fatal"]}
@@ -198,7 +201,8 @@ def execute(state: dict, config, em) -> dict:
         if r["dark_meta"].get("default_note") and r["dark_meta"]["default_note"] not in notes:
             notes.append(r["dark_meta"]["default_note"])
     site_runs.extend(runs)
-    return {"exec": ex, "origin": origin, "site_runs": site_runs, "extra": extra, "errors": errors, "notes": notes}
+    return {"exec": ex, "origin": origin, "site_runs": site_runs, "extra": extra, "errors": errors, "notes": notes,
+            "tool_memo": memo}
 
 
 def route_after_execute(state: dict) -> str:

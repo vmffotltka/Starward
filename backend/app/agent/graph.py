@@ -68,10 +68,24 @@ def run_turn(session_id: str | None, message: str) -> dict:
     t0 = time.perf_counter()
     em.emit("run_start", None, message=message, model=model_name(), agent_mode="single")
 
+    # 로깅 Agent 가 같은 세션의 직전 실행에 남긴 판정을 참조한다 (F3020)
+    last_eval = None
+    try:
+        from ..storage import evaluations
+        ev = evaluations.latest_for_session(session_id)
+        if ev:
+            last_eval = {"run_id": ev["run_id"], "verdict": ev["verdict"],
+                         "warnings": [w["rule"] for w in ev["result"].get("warnings", [])],
+                         "diagnosis": (ev.get("diagnosis") or {}).get("diagnosis")}
+            em.emit("evaluation_referenced", None, **last_eval)
+    except Exception:  # noqa: BLE001 - 판정 저장소 문제로 대화가 막히지 않게
+        pass
+
     init: AgentState = {
         "session_id": session_id, "run_id": em.run_id, "message": message, "memory": mem,
-        "errors": [], "site_runs": [], "extra": {}, "candidates": [], "notes": [],
+        "errors": [], "site_runs": [], "extra": {}, "candidates": [], "notes": [], "tool_memo": {},
         "replan_count": 0, "replan_history": [], "used_strategies": [], "missing": [],
+        "last_evaluation": last_eval,
     }
     try:
         final = GRAPH.invoke(init, config={"configurable": {"emitter": em}, "recursion_limit": 60})

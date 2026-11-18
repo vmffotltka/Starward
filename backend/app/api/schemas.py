@@ -101,6 +101,7 @@ class Run(BaseModel):
     started_at: str
     ended_at: str | None = None
     events: list[Event] = Field(default_factory=list)
+    evaluation: dict[str, Any] | None = Field(None, description="로깅 Agent 판정(규칙)과 진단(LLM, 이상일 때만)")
 
 
 class SessionSummary(BaseModel):

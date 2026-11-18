@@ -30,6 +30,8 @@ class AgentState(TypedDict, total=False):
     site_runs: list[dict]        # 관측지별 Tool 결과 묶음 (라운드 표시)
     extra: dict                  # FACT 등 판단 없이 응답에 쓰는 Tool 결과 요약
     errors: list[dict]           # Tool 실패 기록 (단계 진행은 계속)
+    tool_memo: dict              # 이번 실행에서 이미 확보한 Tool 결과 (같은 인자 재호출 방지)
+    last_evaluation: dict | None # 로깅 Agent 가 직전 실행에 남긴 판정 (F3020)
 
     # judge / replan
     candidates: list[dict]

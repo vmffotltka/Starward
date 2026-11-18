@@ -1,6 +1,8 @@
 """노드 공통: 단계 진입·종료 이벤트, Tool 호출 이벤트, 설정값."""
 from __future__ import annotations
 
+import json
+import threading
 import time
 from functools import wraps
 from typing import Any, Callable
@@ -74,12 +76,34 @@ def traced(name: str) -> Callable:
     return deco
 
 
-def call_tool(em: RunEmitter, node: str, name: str, args: dict, round_: int | None = None) -> dict:
-    """Tool 호출 요청과 응답, 소요 시간을 이벤트로 남긴다 (F3012)."""
-    em.emit("tool_call", node, tool=name, args=args, round=round_)
+_memo_lock = threading.Lock()
+
+
+def memo_key(name: str, args: dict) -> str:
+    return name + "|" + json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def call_tool(em: RunEmitter, node: str, name: str, args: dict, round_: int | None = None,
+              memo: dict | None = None, task_id: str | None = None) -> dict:
+    """Tool 호출 요청과 응답, 소요 시간을 이벤트로 남긴다 (F3012).
+
+    memo 를 주면 같은 실행 안에서 같은 Tool·같은 인자는 다시 호출하지 않고 이전 결과를 재사용한다 (F3009).
+    """
+    if memo is not None:
+        key = memo_key(name, args)
+        with _memo_lock:
+            hit = memo.get(key)
+        if hit is not None:
+            em.emit("tool_reused", node, tool=name, args=args, round=round_, from_round=hit["round"], ok=hit["res"]["ok"],
+                    task_id=task_id)
+            return hit["res"]
+    em.emit("tool_call", node, tool=name, args=args, round=round_, task_id=task_id)
     res = registry.call(name, args)
+    if memo is not None:
+        with _memo_lock:
+            memo[memo_key(name, args)] = {"round": round_, "res": res}
     meta = res.get("meta", {})
-    em.emit("tool_result", node, tool=name, round=round_, ok=res["ok"],
+    em.emit("tool_result", node, tool=name, round=round_, ok=res["ok"], task_id=task_id,
             error=res.get("error"), elapsed_ms=meta.get("elapsed_ms"),
             api_calls=meta.get("api_calls"), cache_hits=meta.get("cache_hits"),
             data=res.get("data"), meta={k: v for k, v in meta.items() if k not in ("tool",)})

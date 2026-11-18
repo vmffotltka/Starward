@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from ..storage import runlogs
+from ..storage import evaluations, runlogs
 from .schemas import Deleted, SessionLog, SessionSummary
 
 router = APIRouter(prefix="/logs", tags=["실행 로그"])
@@ -20,6 +20,24 @@ def get_log(session_id: str) -> dict:
     if not s:
         raise HTTPException(404, "실행 로그를 찾을 수 없습니다")
     return s
+
+
+@router.get("/runs/{run_id}/evaluation", summary="실행 1건에 대한 로깅 Agent 판정·진단 (F3020)")
+def get_evaluation(run_id: str) -> dict:
+    ev = evaluations.get(run_id)
+    if not ev:
+        raise HTTPException(404, "아직 판정이 없습니다")
+    return ev
+
+
+@router.post("/runs/{run_id}/evaluate", summary="실행 1건 다시 판정 (규칙 판정 + 이상일 때만 LLM 진단)")
+def evaluate(run_id: str) -> dict:
+    from ..logging_agent.agent import logging_agent
+
+    events = runlogs.get_run_events(run_id)
+    if not events:
+        raise HTTPException(404, "실행 로그를 찾을 수 없습니다")
+    return logging_agent.evaluate_run(run_id, events[0]["session_id"])
 
 
 @router.delete("/{session_id}", response_model=Deleted, summary="세션 실행 로그 삭제")

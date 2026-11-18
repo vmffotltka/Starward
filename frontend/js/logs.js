@@ -31,6 +31,21 @@ async function loadSessions() {
   }
 }
 
+function evaluationHtml(ev) {
+  if (!ev) return `<div class="tl-item" style="margin:6px 0">🔎 로깅 Agent 판정: <span class="k">아직 없음</span></div>`;
+  const cls = ev.verdict === "정상" ? "ok" : ev.verdict === "이상" ? "fail" : "unknown_weather";
+  const warns = (ev.result.warnings || []).map((w) => `<div class="k">· ${esc(w.label)}</div>`).join("");
+  const unknown = (ev.result.unknown_rules || []).length ? `<div class="k">판정 불가 규칙: ${esc(ev.result.unknown_rules.join(", "))}</div>` : "";
+  const reason = ev.result.reason ? `<div class="k">${esc(ev.result.reason)}</div>` : "";
+  const d = ev.diagnosis;
+  const diag = d ? (d.ok
+    ? `<div style="margin-top:4px">🩺 <b>LLM 진단</b> (${esc(d.side || "-")}): ${esc(d.diagnosis)}</div>`
+    : `<div class="k">🩺 LLM 진단 실패 (${esc(d.error)}) — 판정은 유지</div>`) : "";
+  return `<div class="tl-item ${ev.verdict === "이상" ? "warn" : ""}" style="margin:6px 0">
+    🔎 로깅 Agent 판정(규칙): <span class="badge ${cls}">${esc(ev.verdict)}</span> 경고 ${ev.warning_count}건
+    ${warns}${unknown}${reason}${diag}</div>`;
+}
+
 async function openSession(id) {
   selected = id;
   $delete.hidden = false;
@@ -49,6 +64,7 @@ async function openSession(id) {
           ${run.replan_count ? `<span class="badge replan">재계획 ${run.replan_count}회</span>` : ""}</div>
         <div class="metrics">상태 <b>${esc(run.status || "-")}</b> · 소요 <b>${fmt.ms(m.elapsed_ms)}</b> · LLM <b>${m.llm_calls ?? "-"}</b>회
           · Tool <b>${m.tool_calls ?? "-"}</b>회 · 이벤트 <b>${run.events.length}</b>건 · ${fmt.dt(run.started_at)}</div>
+        ${evaluationHtml(run.evaluation)}
         <div class="tl"></div>
         <details style="margin-top:6px"><summary class="s" style="color:var(--muted);cursor:pointer">원본 이벤트 JSON (${run.events.length}건)</summary>
           <pre style="white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:360px;overflow:auto">${esc(run.events.map((e) =>
