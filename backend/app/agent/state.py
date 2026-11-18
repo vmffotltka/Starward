@@ -1,0 +1,51 @@
+"""메인 Agent 상태 (단계 사이에 전달되는 값)."""
+from __future__ import annotations
+
+from typing import Any, TypedDict
+
+
+class AgentState(TypedDict, total=False):
+    # 입력
+    session_id: str
+    run_id: str
+    message: str
+    memory: dict                 # 이전 턴까지의 맥락 (memory.py)
+
+    # analyze
+    intent: str                  # PLAN | FACT | SAVE | CHAT
+    intent_reason: str
+    conditions: dict             # 병합된 조건
+    condition_changes: dict      # 이번 요청에서 바뀐 조건만
+    missing: list[str]           # 되묻기가 필요한 항목
+    save_choice: int | None
+    exclude_previous_sites: bool
+
+    # plan / replan
+    plan: list[dict]             # [{tool, purpose}]
+    plan_source: str             # llm | rule
+    exec: dict                   # 실행 파라미터 (관측지 검색 조건, moon_policy, nights, round ...)
+
+    # execute
+    origin: dict | None          # 출발지 좌표
+    site_runs: list[dict]        # 관측지별 Tool 결과 묶음 (라운드 표시)
+    extra: dict                  # FACT 등 판단 없이 응답에 쓰는 Tool 결과 요약
+    errors: list[dict]           # Tool 실패 기록 (단계 진행은 계속)
+
+    # judge / replan
+    candidates: list[dict]
+    need_replan: bool
+    replan_count: int
+    replan_history: list[dict]
+    used_strategies: list[str]
+    stop_reason: str | None
+
+    # 결과
+    fatal: dict | None           # 다시 해도 같은 실패 (키 누락 등)
+    status: str                  # answered | partial | asked | limit_reached | exhausted | saved | chat | error
+    reply: str
+    saved_plan: dict | None
+    overlaps: list[dict]
+    notes: list[str]
+    memory_candidates: list[dict]  # 응답에 번호를 붙여 제시한 후보 요약 (맥락에 저장)
+    payload: dict                  # 응답 생성에 쓴 계산 결과
+    extra_state: Any

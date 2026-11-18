@@ -1,0 +1,115 @@
+"""메인 Agent 실행 흐름 (LangGraph).
+
+analyze ─┬─(CHAT/되묻기/오류)──────────────────────────────▶ respond
+         ├─(SAVE)──▶ save ────────────────────────────────▶ respond
+         └─▶ plan ──▶ execute ──▶ judge ─(충족/재계획 불가)──▶ respond
+                        ▲             │
+                        └── replan ◀──┘ (충족 후보 0, 재계획 가능, 상한 미만)
+"""
+from __future__ import annotations
+
+import time
+import uuid
+
+from langgraph.graph import END, START, StateGraph
+
+from ..events.bus import RunEmitter
+from . import memory
+from .conditions import grouped
+from .llm import model_name
+from .nodes.analyze import analyze, route_after_analyze
+from .nodes.execute import execute, route_after_execute
+from .nodes.judge import judge_node, replan, route_after_judge
+from .nodes.plan import plan, route_after_plan
+from .nodes.respond import respond, save
+from .state import AgentState
+
+
+def build_graph():
+    g = StateGraph(AgentState)
+    g.add_node("analyze", analyze)
+    g.add_node("plan", plan)
+    g.add_node("execute", execute)
+    g.add_node("judge", judge_node)
+    g.add_node("replan", replan)
+    g.add_node("save", save)
+    g.add_node("respond", respond)
+
+    g.add_edge(START, "analyze")
+    g.add_conditional_edges("analyze", route_after_analyze, ["plan", "save", "respond"])
+    g.add_conditional_edges("plan", route_after_plan, ["execute", "respond"])
+    g.add_conditional_edges("execute", route_after_execute, ["judge", "respond"])
+    g.add_conditional_edges("judge", route_after_judge, ["replan", "respond"])
+    g.add_edge("replan", "execute")
+    g.add_edge("save", "respond")
+    g.add_edge("respond", END)
+    return g.compile()
+
+
+GRAPH = build_graph()
+
+
+def _ui_candidates(state: dict) -> list[dict]:
+    rec_no = {c["candidate_id"]: c["no"] for c in state.get("memory_candidates", [])}
+    out = []
+    for c in state.get("candidates", []):
+        out.append({**{k: c[k] for k in ("candidate_id", "round", "night", "status", "status_label", "cause", "observe",
+                                         "observe_minutes", "clear_minutes", "dark", "moon_up", "leave_by", "arrive_at",
+                                         "travel", "reasons", "notes", "goal", "goal_label", "min_observe_min")},
+                    "site": c["site"], "weather": c["weather"], "no": rec_no.get(c["candidate_id"])})
+    return out
+
+
+def run_turn(session_id: str | None, message: str) -> dict:
+    """대화 요청 1건 처리. 이벤트는 버스로 발행되고(구독 여부와 무관), trace 로도 함께 돌려준다."""
+    session_id = session_id or uuid.uuid4().hex[:12]
+    em = RunEmitter(session_id)
+    mem = memory.load(session_id)
+    t0 = time.perf_counter()
+    em.emit("run_start", None, message=message, model=model_name(), agent_mode="single")
+
+    init: AgentState = {
+        "session_id": session_id, "run_id": em.run_id, "message": message, "memory": mem,
+        "errors": [], "site_runs": [], "extra": {}, "candidates": [], "notes": [],
+        "replan_count": 0, "replan_history": [], "used_strategies": [], "missing": [],
+    }
+    try:
+        final = GRAPH.invoke(init, config={"configurable": {"emitter": em}, "recursion_limit": 60})
+    except Exception as e:  # noqa: BLE001 - 어떤 경우에도 응답은 돌려준다
+        em.emit("run_error", None, error=type(e).__name__, message=str(e)[:300])
+        final = {**init, "status": "error", "reply": "처리 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요."}
+
+    # 대화 맥락 갱신 (F3010) — Tool 원본 응답은 남기지 않는다
+    intent = final.get("intent")
+    if intent == "PLAN" and final.get("status") != "error":
+        mem["conditions"] = final.get("conditions", mem["conditions"])
+        if final.get("memory_candidates") is not None:
+            mem["last_candidates"] = final["memory_candidates"]
+        if final.get("exec"):
+            mem["seen_site_ids"] = final["exec"].get("exclude_ids", [])
+    if final.get("saved_plan"):
+        mem["last_plan_id"] = final["saved_plan"]["id"]
+    mem["history"] = [*mem.get("history", []), {"role": "user", "content": message},
+                      {"role": "assistant", "content": (final.get("reply") or "")[:600]}]
+    memory.save(session_id, mem)
+
+    elapsed = round((time.perf_counter() - t0) * 1000)
+    em.emit("run_end", None, status=final.get("status"), intent=intent, replan_count=final.get("replan_count", 0),
+            elapsed_ms=elapsed, llm_calls=em.llm_calls, tool_calls=em.tool_calls)
+    return {
+        "session_id": session_id,
+        "run_id": em.run_id,
+        "intent": intent,
+        "status": final.get("status"),
+        "reply": final.get("reply"),
+        "conditions": grouped(final.get("conditions") or {}),
+        "plan": final.get("plan", []),
+        "candidates": _ui_candidates(final),
+        "replan_count": final.get("replan_count", 0),
+        "replan_history": final.get("replan_history", []),
+        "saved_plan": final.get("saved_plan"),
+        "overlaps": final.get("overlaps", []),
+        "errors": [{k: e.get(k) for k in ("tool", "step", "code", "message", "site", "night")} for e in final.get("errors", [])],
+        "metrics": {"elapsed_ms": elapsed, "llm_calls": em.llm_calls, "tool_calls": em.tool_calls},
+        "trace": em.trace,
+    }
