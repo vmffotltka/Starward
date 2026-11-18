@@ -20,6 +20,7 @@ FAILURE_CODES: dict[str, dict[str, Any]] = {
     "AUTH_ERROR":    {"replannable": False, "desc": "API 키 인증 실패"},
     "RATE_LIMIT":    {"replannable": False, "desc": "호출 한도 초과"},
     "INVALID_INPUT": {"replannable": False, "desc": "입력 형식·범위 오류"},
+    "MISSING_ARG":   {"replannable": False, "desc": "필수 입력 누락"},
     "NO_RESULT":     {"replannable": True,  "desc": "조회 결과 없음"},
     "NO_FORECAST":   {"replannable": False, "desc": "예보 범위 밖"},
     "NO_ROUTE":      {"replannable": True,  "desc": "경로 없음"},
@@ -71,8 +72,12 @@ class Tool:
         try:
             parsed = self.args_model(**(args or {}))
         except ValidationError as e:
-            fields = ", ".join(".".join(str(p) for p in err["loc"]) for err in e.errors())
-            res = fail("INVALID_INPUT", f"입력값 확인 필요: {fields}")
+            missing = [".".join(str(p) for p in err["loc"]) for err in e.errors() if err["type"] == "missing"]
+            if missing:   # 필수 인자 누락: 고칠 값이 없으므로 재시도 판단(LLM) 대상이 아님
+                res = fail("MISSING_ARG", f"필수 입력 누락: {', '.join(missing)}")
+            else:
+                fields = ", ".join(".".join(str(p) for p in err["loc"]) for err in e.errors())
+                res = fail("INVALID_INPUT", f"입력값 확인 필요: {fields}")
         else:
             try:
                 res = self.func(parsed, stats)

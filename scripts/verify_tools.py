@@ -117,7 +117,7 @@ def main():
           {"from_lat": origin["lat"], "from_lon": origin["lon"], "to_lat": 36.0, "to_lon": 124.5}, "NO_ROUTE")
     check("잘못된 날짜 -> INVALID_INPUT", "get_dark_windows", {"lat": 37.5, "lon": 127.0, "dates": ["2026-13-45"]}, "INVALID_INPUT")
     check("좌표 범위 밖 -> INVALID_INPUT", "get_sky_forecast", {"lat": 10.0, "lon": 127.0, "date": d0}, "INVALID_INPUT")
-    check("필수 인자 누락 -> INVALID_INPUT", "get_drive_time", {"from_lat": 37.5}, "INVALID_INPUT")
+    check("필수 인자 누락 -> MISSING_ARG", "get_drive_time", {"from_lat": 37.5}, "MISSING_ARG")
     check("등록되지 않은 Tool -> INVALID_INPUT", "no_such_tool", {}, "INVALID_INPUT")
 
     cache.clear()

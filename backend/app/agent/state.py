@@ -22,6 +22,15 @@ class AgentState(TypedDict, total=False):
     calendar_result: dict | None
     exclude_previous_sites: bool
 
+    # Planner·Worker 구조 (F3021)
+    agent_mode: str              # single | planner_worker
+    task_list: list[dict]        # Planner -> Worker 작업 목록 (task_id, tool, args, fixed, for_each)
+    worker_report: dict          # Worker -> Planner 수행 결과
+    escalations: list[dict]      # Worker 가 스스로 해결하지 못한 실패
+    verification: dict           # 로깅 Agent 의 실행 중 검증 결과
+    rebuilt_by_verification: bool
+    route_next: str | None
+
     # plan / replan
     plan: list[dict]             # [{tool, purpose}]
     plan_source: str             # llm | rule

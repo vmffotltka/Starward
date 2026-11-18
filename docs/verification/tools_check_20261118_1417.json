@@ -191,6 +191,56 @@
         }
       },
       "output": "duration_min, distance_km, depart_at, arrive_at; meta.estimated/estimate_note"
+    },
+    {
+      "name": "search_astro_guide",
+      "kind": "local",
+      "requirement": "F3022",
+      "source": "천체 관측 지식 Vector DB (한국어 위키백과, Chroma)",
+      "description": "외부 API 로 확인할 수 없는 천체·관측 지식을 물을 때 호출한다. 예: 유성우가 생기는 원리, 은하수·성운·행성 설명, 광공해·박명·시상 같은 관측 조건의 뜻, 쌍안경·망원경·천체사진 등 관측 요령. 날짜별 시각·날씨·위치는 다른 Tool 을 쓴다.",
+      "inputs": {
+        "query": {
+          "type": "string",
+          "required": true,
+          "description": "찾을 내용 (사용자 질문 그대로 또는 핵심어)"
+        },
+        "k": {
+          "type": "integer",
+          "required": false,
+          "description": "가져올 근거 문단 수"
+        }
+      },
+      "output": "hits[]: title, url, text(근거 문단), score; 색인 없으면 NO_INDEX"
+    },
+    {
+      "name": "get_schedule",
+      "kind": "local",
+      "requirement": "F3023",
+      "source": "일정 저장소 (로컬 / Google Calendar)",
+      "description": "관측할 밤에 사용자의 다른 일정(약속·업무)이 있는지 확인해야 할 때, 또는 사용자가 그날 밤 일정을 물을 때 호출한다.",
+      "inputs": {
+        "date": {
+          "type": "string",
+          "required": true,
+          "description": "밤 날짜 YYYY-MM-DD (그날 17시 ~ 다음날 09시의 일정을 조회)"
+        }
+      },
+      "output": "events[]: id, title, start, end, location, provider, link; window"
+    },
+    {
+      "name": "register_calendar",
+      "kind": "local",
+      "requirement": "F3023",
+      "source": "일정 저장소 (로컬 / Google Calendar)",
+      "description": "사용자가 저장한 관측 계획을 캘린더에 등록해 달라고 할 때 호출한다. 계획 식별자(plan_id)만 받는다.",
+      "inputs": {
+        "plan_id": {
+          "type": "integer",
+          "required": true,
+          "description": "저장된 관측 계획의 식별자"
+        }
+      },
+      "output": "plan_id, event{id, title, start, end, link}"
     }
   ],
   "checks": [
@@ -271,7 +321,7 @@
           "distance_note": "거리는 출발지 기준 직선거리이며, 실제 이동 시간은 get_drive_time 으로 확인",
           "tool": "search_observation_sites",
           "source": "카카오 로컬 키워드 검색",
-          "elapsed_ms": 1045,
+          "elapsed_ms": 1036,
           "api_calls": 4,
           "cache_hits": 0
         }
@@ -373,7 +423,7 @@
           "failed": [],
           "tool": "get_dark_windows",
           "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
-          "elapsed_ms": 1122,
+          "elapsed_ms": 1132,
           "api_calls": 3,
           "cache_hits": 1
         }
@@ -475,7 +525,7 @@
           "failed": [],
           "tool": "get_dark_windows",
           "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
-          "elapsed_ms": 1,
+          "elapsed_ms": 0,
           "api_calls": 0,
           "cache_hits": 4
         }
@@ -516,7 +566,7 @@
           "defaulted": false,
           "tool": "get_astro_events",
           "source": "한국천문연구원 천문현상 정보 (공공데이터포털)",
-          "elapsed_ms": 247,
+          "elapsed_ms": 240,
           "api_calls": 1,
           "cache_hits": 0
         }
@@ -654,9 +704,9 @@
           ]
         },
         "meta": {
-          "base": "20261118 1100",
+          "base": "20261118 1400",
           "forecast_range": [
-            "2026-11-18T12:00",
+            "2026-11-18T15:00",
             "2026-11-22T00:00"
           ],
           "requested": [
@@ -668,7 +718,7 @@
           "estimate_note": null,
           "tool": "get_sky_forecast",
           "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
-          "elapsed_ms": 1205,
+          "elapsed_ms": 1183,
           "api_calls": 1,
           "cache_hits": 0
         }
@@ -686,14 +736,14 @@
       "expect": "ok",
       "got": "ok",
       "pass": true,
-      "note": "68분 / 39.6km",
+      "note": "76분 / 42.6km",
       "response": {
         "ok": true,
         "data": {
-          "duration_min": 68,
-          "distance_km": 39.6,
-          "depart_at": "2026-11-18T12:12",
-          "arrive_at": "2026-11-18T13:20"
+          "duration_min": 76,
+          "distance_km": 42.6,
+          "depart_at": "2026-11-18T14:27",
+          "arrive_at": "2026-11-18T15:43"
         },
         "meta": {
           "requested_depart_at": null,
@@ -701,7 +751,7 @@
           "estimate_note": "출발 시각을 지정하지 않아 지금 출발 기준으로 조회했습니다",
           "tool": "get_drive_time",
           "source": "카카오모빌리티 미래 운행 정보 길찾기",
-          "elapsed_ms": 1240,
+          "elapsed_ms": 1268,
           "api_calls": 1,
           "cache_hits": 0
         }
@@ -735,7 +785,7 @@
           "estimate_note": null,
           "tool": "get_drive_time",
           "source": "카카오모빌리티 미래 운행 정보 길찾기",
-          "elapsed_ms": 803,
+          "elapsed_ms": 847,
           "api_calls": 1,
           "cache_hits": 0
         }
@@ -860,7 +910,7 @@
           "failed": [],
           "tool": "get_dark_windows",
           "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
-          "elapsed_ms": 451,
+          "elapsed_ms": 367,
           "api_calls": 1,
           "cache_hits": 5
         }
@@ -918,9 +968,9 @@
           ]
         },
         "meta": {
-          "base": "20261118 1100",
+          "base": "20261118 1400",
           "forecast_range": [
-            "2026-11-18T12:00",
+            "2026-11-18T15:00",
             "2026-11-22T00:00"
           ],
           "requested": [
@@ -946,24 +996,24 @@
         "from_lon": 126.978652258823,
         "to_lat": 37.32329737803905,
         "to_lon": 127.15511078687585,
-        "depart_at": "2026-11-18T10:02"
+        "depart_at": "2026-11-18T12:17"
       },
       "expect": "ok",
       "got": "ok",
       "pass": true,
-      "note": "요청한 출발 시각(2026-11-18T10:02)이 이미 지나 지금 출발 기준으로 조회했습니다",
+      "note": "요청한 출발 시각(2026-11-18T12:17)이 이미 지나 지금 출발 기준으로 조회했습니다",
       "response": {
         "ok": true,
         "data": {
-          "duration_min": 68,
-          "distance_km": 39.6,
-          "depart_at": "2026-11-18T12:12",
-          "arrive_at": "2026-11-18T13:20"
+          "duration_min": 76,
+          "distance_km": 42.6,
+          "depart_at": "2026-11-18T14:27",
+          "arrive_at": "2026-11-18T15:43"
         },
         "meta": {
-          "requested_depart_at": "2026-11-18T10:02",
+          "requested_depart_at": "2026-11-18T12:17",
           "estimated": true,
-          "estimate_note": "요청한 출발 시각(2026-11-18T10:02)이 이미 지나 지금 출발 기준으로 조회했습니다",
+          "estimate_note": "요청한 출발 시각(2026-11-18T12:17)이 이미 지나 지금 출발 기준으로 조회했습니다",
           "tool": "get_drive_time",
           "source": "카카오모빌리티 미래 운행 정보 길찾기",
           "elapsed_ms": 0,
@@ -992,13 +1042,13 @@
         },
         "meta": {
           "forecast_range": [
-            "2026-11-18T12:00",
+            "2026-11-18T15:00",
             "2026-11-22T00:00"
           ],
-          "base": "20261118 1100",
+          "base": "20261118 1400",
           "tool": "get_sky_forecast",
           "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
-          "elapsed_ms": 2,
+          "elapsed_ms": 1,
           "api_calls": 0,
           "cache_hits": 1
         }
@@ -1023,7 +1073,7 @@
         "meta": {
           "tool": "search_observation_sites",
           "source": "카카오 로컬 키워드 검색",
-          "elapsed_ms": 250,
+          "elapsed_ms": 222,
           "api_calls": 1,
           "cache_hits": 0
         }
@@ -1106,7 +1156,7 @@
         "meta": {
           "tool": "get_drive_time",
           "source": "카카오모빌리티 미래 운행 정보 길찾기",
-          "elapsed_ms": 265,
+          "elapsed_ms": 250,
           "api_calls": 1,
           "cache_hits": 0
         }
@@ -1169,20 +1219,20 @@
       }
     },
     {
-      "check": "필수 인자 누락 -> INVALID_INPUT",
+      "check": "필수 인자 누락 -> MISSING_ARG",
       "tool": "get_drive_time",
       "args": {
         "from_lat": 37.5
       },
-      "expect": "INVALID_INPUT",
-      "got": "INVALID_INPUT",
+      "expect": "MISSING_ARG",
+      "got": "MISSING_ARG",
       "pass": true,
-      "note": "입력값 확인 필요: from_lon, to_lat, to_lon",
+      "note": "필수 입력 누락: from_lon, to_lat, to_lon",
       "response": {
         "ok": false,
         "error": {
-          "code": "INVALID_INPUT",
-          "message": "입력값 확인 필요: from_lon, to_lat, to_lon"
+          "code": "MISSING_ARG",
+          "message": "필수 입력 누락: from_lon, to_lat, to_lon"
         },
         "meta": {
           "tool": "get_drive_time",

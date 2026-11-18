@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
@@ -15,9 +16,10 @@ from ...domain.judge import abs_time
 from ...tools.base import ToolError
 from ...tools.sites import resolve_place
 from .common import COORD_TOOLS, FATAL_CODES, call_tool, fatal_from, traced
+from .worker_llm import recover
 
 MAX_WORKERS = 4
-NODE = "execute"
+DEFAULT_NODE = "execute"
 
 
 def _peak_nights(events: list[dict], today: date) -> list[str]:
@@ -34,18 +36,18 @@ def _peak_nights(events: list[dict], today: date) -> list[str]:
     return sorted(set(out))[:2]
 
 
-def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int, memo: dict) -> dict:
+def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int, memo: dict, node: str = DEFAULT_NODE) -> dict:
     """귀가편 이동 시간. 1차: 귀가 90분 전 출발로 조회 -> 철수 시한 추정 -> 2차: 그 시각 출발로 다시 조회."""
     args = {"from_lat": site["lat"], "from_lon": site["lon"], "to_lat": origin["lat"], "to_lon": origin["lon"]}
     first_dep = return_by - timedelta(minutes=90)
-    r1 = call_tool(em, NODE, "get_drive_time", {**args, "depart_at": tl.fmt(first_dep)}, rnd, memo)
+    r1 = call_tool(em, node, "get_drive_time", {**args, "depart_at": tl.fmt(first_dep)}, rnd, memo)
     if not r1["ok"]:
         return {"ok": False, "error": r1["error"]}
     dur = r1["data"]["duration_min"]
     leave = return_by - timedelta(minutes=dur)
     estimated = bool(r1["meta"].get("estimated"))
     if abs((leave - first_dep).total_seconds()) > 30 * 60:
-        r2 = call_tool(em, NODE, "get_drive_time", {**args, "depart_at": tl.fmt(leave)}, rnd, memo)
+        r2 = call_tool(em, node, "get_drive_time", {**args, "depart_at": tl.fmt(leave)}, rnd, memo)
         if r2["ok"]:
             dur = r2["data"]["duration_min"]
             estimated = bool(r2["meta"].get("estimated"))
@@ -53,11 +55,12 @@ def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int, memo
             "leave_by": tl.fmt(return_by - timedelta(minutes=dur)), "estimated": estimated}
 
 
-def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], origin: dict | None, memo: dict) -> dict:
+def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], origin: dict | None, memo: dict,
+               node: str = DEFAULT_NODE) -> dict:
     run = {"round": rnd, "site": site, "moon_policy": ex["moon_policy"], "nights": [],
            "forecast": {}, "back": {}, "go": {}, "errors": [], "fatal": None, "dark_meta": {}}
     if "get_dark_windows" in tools:
-        res = call_tool(em, NODE, "get_dark_windows",
+        res = call_tool(em, node, "get_dark_windows",
                         {"lat": site["lat"], "lon": site["lon"], "dates": ex.get("nights"), "moon_policy": ex["moon_policy"]}, rnd, memo)
         if res["ok"]:
             run["nights"] = res["data"]["nights"]
@@ -70,7 +73,7 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
 
     if "get_sky_forecast" in tools:
         for n in night_dates:
-            res = call_tool(em, NODE, "get_sky_forecast", {"lat": site["lat"], "lon": site["lon"], "date": n}, rnd, memo)
+            res = call_tool(em, node, "get_sky_forecast", {"lat": site["lat"], "lon": site["lon"], "date": n}, rnd, memo)
             run["forecast"][n] = {k: res.get(k) for k in ("ok", "data", "error", "meta")}
             if not res["ok"]:
                 if fatal_from(res, "get_sky_forecast"):
@@ -87,7 +90,7 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
                 windows = [(tl.parse_dt(s), tl.parse_dt(e)) for s, e in night["windows"]]
                 # 귀가 시각 전에 시작하는 관측 구간이 없으면 이동 시간과 관계없이 불충족 -> 호출 생략
                 if any(s < rb for s, _ in windows):
-                    back = _back_trip(em, site, origin, rb, rnd, memo)
+                    back = _back_trip(em, site, origin, rb, rnd, memo, node)
                     run["back"][n] = back
                     if not back["ok"]:
                         if back["error"]["code"] in FATAL_CODES:
@@ -96,7 +99,7 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
                         run["errors"].append({"tool": "get_drive_time", "night": n, **back["error"]})
             dep = abs_time(nd, cond.get("depart_after"))
             if dep:
-                res = call_tool(em, NODE, "get_drive_time",
+                res = call_tool(em, node, "get_drive_time",
                                 {"from_lat": origin["lat"], "from_lon": origin["lon"], "to_lat": site["lat"],
                                  "to_lon": site["lon"], "depart_at": tl.fmt(dep)}, rnd, memo)
                 if res["ok"]:
@@ -107,8 +110,12 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
     return run
 
 
-@traced("execute")
-def execute(state: dict, config, em) -> dict:
+def _execute(state: dict, config, em) -> dict:
+    """단일 Agent 의 execute 노드이자, Planner·Worker 구조(F3021)의 Worker 노드."""
+    pw = state.get("agent_mode") == "planner_worker"
+    node = "worker" if pw else DEFAULT_NODE
+    tasks = {t["tool"]: t for t in (state.get("task_list") or [])}
+    escalations: list[dict] = []
     ex = dict(state["exec"])
     cond = state["conditions"]
     tools = {p["tool"] for p in state["plan"]}
@@ -126,7 +133,7 @@ def execute(state: dict, config, em) -> dict:
     if cond.get("origin") and origin is None:
         try:
             origin = resolve_place(cond["origin"])
-            em.emit("origin_resolved", NODE, query=cond["origin"], origin=origin)
+            em.emit("origin_resolved", node, query=cond["origin"], origin=origin)
         except ToolError as e:
             if e.code in FATAL_CODES:
                 return {"fatal": {"code": e.code, "message": e.message, "source": "kakao_local"}}
@@ -134,7 +141,7 @@ def execute(state: dict, config, em) -> dict:
 
     # 1-1) 관측 지식 문서 검색 (RAG, F3022)
     if "search_astro_guide" in tools and "guide" not in extra:
-        res = call_tool(em, NODE, "search_astro_guide", {"query": state["message"][:200], "k": 4}, rnd, memo)
+        res = call_tool(em, node, "search_astro_guide", {"query": state["message"][:200], "k": 4}, rnd, memo)
         extra["guide"] = {k: res.get(k) for k in ("ok", "data", "error", "meta")}
         if not res["ok"]:
             if fatal_from(res, "search_astro_guide"):
@@ -148,14 +155,14 @@ def execute(state: dict, config, em) -> dict:
         months = [(int(first[:4]), int(first[5:7]))] if first else [(now.year, now.month), ((now.year + now.month // 12), now.month % 12 + 1)]
         kw = "유성우" if cond.get("goal") == "meteor" else None
         for y, m in months:
-            res = call_tool(em, NODE, "get_astro_events", {"year": y, "month": m, "keyword": kw}, rnd, memo)
+            res = call_tool(em, node, "get_astro_events", {"year": y, "month": m, "keyword": kw}, rnd, memo)
             if res["ok"]:
                 extra.setdefault("events", []).append(res["data"])
                 if state["intent"] == "PLAN" and not ex.get("nights") and kw:
                     nights = _peak_nights(res["data"]["events"], now.date())
                     if nights:
                         ex["nights"], ex["nights_from_events"] = nights, True
-                        em.emit("nights_from_events", NODE, nights=nights)
+                        em.emit("nights_from_events", node, nights=nights)
                         break
             else:
                 if fatal_from(res, "get_astro_events"):
@@ -167,7 +174,7 @@ def execute(state: dict, config, em) -> dict:
     sites: list[dict] = []
     if ex.get("reuse_sites"):
         sites = ex.get("last_sites", [])
-        em.emit("sites_reused", NODE, round=rnd, sites=[s["name"] for s in sites])
+        em.emit("sites_reused", node, round=rnd, sites=[s["name"] for s in sites])
     elif "search_observation_sites" in tools:
         args = {"query": ex["query"], "observatory_only": ex["observatory_only"],
                 "exclude_ids": ex["exclude_ids"], "size": ex["site_size"]}
@@ -177,7 +184,18 @@ def execute(state: dict, config, em) -> dict:
                 args["min_km"] = ex["min_km"]
             if ex.get("max_km"):
                 args["max_km"] = ex["max_km"]
-        res = call_tool(em, NODE, "search_observation_sites", args, rnd, memo)
+        task = tasks.get("search_observation_sites", {})
+        tid = task.get("task_id")
+        res = call_tool(em, node, "search_observation_sites", args, rnd, memo, task_id=tid)
+        if pw and os.getenv("FAULT_INJECT") == "repeat_call" and not state.get("rebuilt_by_verification"):
+            # 검증용 결함 주입: 같은 호출을 한 번 더 (로깅 Agent 가 반복 호출로 잡아내야 함)
+            em.emit("fault_injected", node, kind="repeat_call", tool="search_observation_sites")
+            call_tool(em, node, "search_observation_sites", args, rnd, None, task_id=tid)
+        if not res["ok"] and pw and not fatal_from(res, "search_observation_sites"):
+            fixed = task.get("fixed", [])
+            res, esc, _ = recover(em, node, "search_observation_sites", args, fixed, res, rnd, memo, tid or "t?")
+            if esc:
+                escalations.append(esc)
         if res["ok"]:
             sites = res["data"]["sites"]
         else:
@@ -202,7 +220,7 @@ def execute(state: dict, config, em) -> dict:
 
     # 4) 관측지별 출몰시각 · 예보 · 이동 시간 (병렬)
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        runs = list(pool.map(lambda s: _site_work(em, s, rnd, ex, cond, tools, origin, memo), sites))
+        runs = list(pool.map(lambda s: _site_work(em, s, rnd, ex, cond, tools, origin, memo, node), sites))
     for r in runs:
         if r.get("fatal"):
             return {"fatal": r["fatal"]}
@@ -217,15 +235,53 @@ def execute(state: dict, config, em) -> dict:
             or (cond.get("nights") or [now_kst().date().isoformat()])
         sched = dict(extra.get("schedule") or {})
         for n in night_dates:
-            res = call_tool(em, NODE, "get_schedule", {"date": n}, rnd, memo)
+            res = call_tool(em, node, "get_schedule", {"date": n}, rnd, memo)
             if res["ok"]:
                 sched[n] = res["data"]["events"]
             else:
                 errors.append({"tool": "get_schedule", "night": n, **res["error"]})
         extra["schedule"] = sched
-    return {"exec": ex, "origin": origin, "site_runs": site_runs, "extra": extra, "errors": errors, "notes": notes,
-            "tool_memo": memo}
+
+    out = {"exec": ex, "origin": origin, "site_runs": site_runs, "extra": extra, "errors": errors, "notes": notes,
+           "tool_memo": memo}
+    if pw:
+        # Worker -> Planner 수행 결과 (정해진 형식)
+        report = worker_report(em, rnd, state.get("task_list") or [], escalations)
+        em.emit("worker_report", node, **report)
+        out.update(worker_report=report, escalations=escalations)
+    return out
+
+
+def worker_report(em, rnd: int, task_list: list[dict], escalations: list[dict]) -> dict:
+    by_tool: dict[str, dict] = {}
+    for e in em.trace:
+        p = e["payload"]
+        if p.get("round") != rnd or e["type"] not in ("tool_result", "tool_reused"):
+            continue
+        r = by_tool.setdefault(p["tool"], {"done": 0, "failed": 0, "reused": 0, "retries": 0})
+        if e["type"] == "tool_reused":
+            r["reused"] += 1
+        elif p["ok"]:
+            r["done"] += 1
+        else:
+            r["failed"] += 1
+        if "#retry" in (p.get("task_id") or ""):
+            r["retries"] += 1
+    tasks = []
+    for t in task_list:
+        r = by_tool.get(t["tool"], {"done": 0, "failed": 0, "reused": 0, "retries": 0})
+        status = "done" if (r["done"] or r["reused"]) else ("failed" if r["failed"] else "not_run")
+        tasks.append({"task_id": t["task_id"], "tool": t["tool"], "status": status, **r})
+    return {"round": rnd, "tasks": tasks, "escalations": escalations}
+
+
+execute = traced("execute")(_execute)
+worker = traced("worker")(_execute)
 
 
 def route_after_execute(state: dict) -> str:
     return "respond" if state.get("fatal") else "judge"
+
+
+def route_after_worker(state: dict) -> str:
+    return "respond" if state.get("fatal") else "verify"

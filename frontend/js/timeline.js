@@ -14,6 +14,9 @@ const TOOL_LABEL = {
   register_calendar: "캘린더 등록",
 };
 NODE_LABEL.calendar = "캘린더 등록";
+NODE_LABEL.planner = "Planner (작업 목록)";
+NODE_LABEL.worker = "Worker (Tool 수행)";
+NODE_LABEL.verify = "로깅 Agent 검증";
 const ERROR_HINT = {
   NO_API_KEY: "API 키가 설정되지 않음 — 서버 .env 확인",
   AUTH_ERROR: "API 키 인증 실패",
@@ -74,6 +77,33 @@ class Timeline {
           + `<pre>${esc(JSON.stringify(ok ? summarizeData(p.tool, p.data) : p.error, null, 1))}</pre></details>`);
         break;
       }
+      case "task_list":
+        this.item("llm", `📋 Planner 작업 목록 (${p.decided_by === "llm" ? "LLM" : "규칙"}): `
+          + p.tasks.map((t) => `${esc(t.task_id)} ${esc(TOOL_LABEL[t.tool] || t.tool)}`).join(" → ")
+          + `<div class="k">고정 인자: ${esc(p.tasks.filter((t) => t.fixed.length).map((t) => `${t.task_id}[${t.fixed.join(",")}]`).join(" "))}</div>`
+          + (p.reason ? `<div class="k">${esc(p.reason)}</div>` : ""));
+        break;
+      case "worker_decision":
+        this.item(p.action === "retry" ? "llm" : "warn", `🛠 Worker 판단 (${p.decided_by === "llm" ? "LLM" : "규칙"}): `
+          + `<b>${esc(p.action)}</b> ${p.args_patch && Object.keys(p.args_patch).length ? esc(JSON.stringify(p.args_patch)) : ""}`
+          + `<div class="k">${esc(p.reason || "")}</div>`);
+        break;
+      case "escalation":
+        this.item("warn", `⬆ Worker → Planner 보고: ${esc(TOOL_LABEL[p.tool] || p.tool)} ${esc(p.code)} — ${esc(p.reason)}`);
+        break;
+      case "planner_decision":
+        this.item("warn", `📋 Planner 판단 (${p.decided_by === "llm" ? "LLM" : "규칙"}): <b>${esc(p.action)}</b> — ${esc(p.reason || "")}`);
+        break;
+      case "worker_report":
+        this.item("", `📨 Worker 수행 결과: ` + p.tasks.map((t) => `${esc(t.task_id)} ${esc(t.status)}${t.retries ? `(재시도 ${t.retries})` : ""}`).join(", "));
+        break;
+      case "verification":
+        this.item(p.verdict === "이상" ? "replan" : "", `🔎 로깅 Agent 검증: <b>${esc(p.verdict)}</b>`
+          + (p.warnings.length ? ` (${esc(p.warnings.join(", "))})` : ""));
+        break;
+      case "fault_injected":
+        this.item("tool err", `⚠ 검증용 결함 주입: ${esc(p.kind)}`);
+        break;
       case "tool_reused":
         this.item("tool", `↺ ${esc(TOOL_LABEL[p.tool] || p.tool)} <span class="k">${esc(p.tool)}</span> · `
           + `<span class="cache">호출 안 함 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`);

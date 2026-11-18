@@ -19,7 +19,9 @@ from .conditions import grouped
 from .llm import model_name
 from .nodes.analyze import analyze, route_after_analyze
 from .nodes.calendar import calendar
-from .nodes.execute import execute, route_after_execute
+from ..config import env_str
+from .nodes.execute import execute, route_after_execute, route_after_worker, worker
+from .nodes.planner import planner, route_after_planner, route_after_verify, verify
 from .nodes.judge import judge_node, replan, route_after_judge
 from .nodes.plan import plan, route_after_plan
 from .nodes.respond import respond, save
@@ -49,7 +51,38 @@ def build_graph():
     return g.compile()
 
 
+def build_planner_worker_graph():
+    """F3021 Planner·Worker 구조.
+
+    analyze ─▶ planner ─▶ worker ─▶ verify(로깅 Agent 규칙 검증) ─▶ judge ─▶ respond
+                  ▲                    │ 이상/보고                    │ 재계획
+                  └────────────────────┴─────────── replan ◀─────────┘
+    """
+    g = StateGraph(AgentState)
+    for name, fn in (("analyze", analyze), ("planner", planner), ("worker", worker), ("verify", verify),
+                     ("judge", judge_node), ("replan", replan), ("save", save), ("calendar", calendar),
+                     ("respond", respond)):
+        g.add_node(name, fn)
+    g.add_edge(START, "analyze")
+    g.add_conditional_edges("analyze", route_after_analyze,
+                            {"plan": "planner", "save": "save", "calendar": "calendar", "respond": "respond"})
+    g.add_conditional_edges("planner", route_after_planner, ["worker", "judge", "respond"])
+    g.add_conditional_edges("worker", route_after_worker, ["verify", "respond"])
+    g.add_conditional_edges("verify", route_after_verify, ["planner", "judge"])
+    g.add_conditional_edges("judge", route_after_judge, ["replan", "respond"])
+    g.add_edge("replan", "planner")
+    g.add_edge("save", "respond")
+    g.add_edge("calendar", "respond")
+    g.add_edge("respond", END)
+    return g.compile()
+
+
 GRAPH = build_graph()
+GRAPH_PW = build_planner_worker_graph()
+
+
+def agent_mode() -> str:
+    return "planner_worker" if env_str("AGENT_MODE", "single") == "planner_worker" else "single"
 
 
 def _ui_candidates(state: dict) -> list[dict]:
@@ -64,13 +97,22 @@ def _ui_candidates(state: dict) -> list[dict]:
     return out
 
 
+def _llm_by_node(trace: list[dict]) -> dict:
+    out: dict[str, int] = {}
+    for e in trace:
+        if e["type"] == "llm_call":
+            out[e["node"]] = out.get(e["node"], 0) + 1
+    return out
+
+
 def run_turn(session_id: str | None, message: str) -> dict:
     """대화 요청 1건 처리. 이벤트는 버스로 발행되고(구독 여부와 무관), trace 로도 함께 돌려준다."""
     session_id = session_id or uuid.uuid4().hex[:12]
     em = RunEmitter(session_id)
     mem = memory.load(session_id)
     t0 = time.perf_counter()
-    em.emit("run_start", None, message=message, model=model_name(), agent_mode="single")
+    mode = agent_mode()
+    em.emit("run_start", None, message=message, model=model_name(), agent_mode=mode)
 
     # 로깅 Agent 가 같은 세션의 직전 실행에 남긴 판정을 참조한다 (F3020)
     last_eval = None
@@ -89,10 +131,11 @@ def run_turn(session_id: str | None, message: str) -> dict:
         "session_id": session_id, "run_id": em.run_id, "message": message, "memory": mem,
         "errors": [], "site_runs": [], "extra": {}, "candidates": [], "notes": [], "tool_memo": {},
         "replan_count": 0, "replan_history": [], "used_strategies": [], "missing": [],
-        "last_evaluation": last_eval,
+        "last_evaluation": last_eval, "agent_mode": mode,
     }
     try:
-        final = GRAPH.invoke(init, config={"configurable": {"emitter": em}, "recursion_limit": 60})
+        graph = GRAPH_PW if mode == "planner_worker" else GRAPH
+        final = graph.invoke(init, config={"configurable": {"emitter": em}, "recursion_limit": 80})
     except Exception as e:  # noqa: BLE001 - 어떤 경우에도 응답은 돌려준다
         em.emit("run_error", None, error=type(e).__name__, message=str(e)[:300])
         final = {**init, "status": "error", "reply": "처리 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요."}
@@ -128,6 +171,9 @@ def run_turn(session_id: str | None, message: str) -> dict:
         "saved_plan": final.get("saved_plan"),
         "overlaps": final.get("overlaps", []),
         "errors": [{k: e.get(k) for k in ("tool", "step", "code", "message", "site", "night")} for e in final.get("errors", [])],
-        "metrics": {"elapsed_ms": elapsed, "llm_calls": em.llm_calls, "tool_calls": em.tool_calls},
+        "agent_mode": mode,
+        "task_list": final.get("task_list", []),
+        "metrics": {"elapsed_ms": elapsed, "llm_calls": em.llm_calls, "tool_calls": em.tool_calls,
+                    "llm_calls_by_node": _llm_by_node(em.trace)},
         "trace": em.trace,
     }

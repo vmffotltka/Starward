@@ -90,28 +90,40 @@ def build_exec(cond: dict, exclude_ids: list[str]) -> tuple[dict, list[str]]:
     }, criteria
 
 
-@traced("plan")
-def plan(state: dict, config, em) -> dict:
+def choose_tools_llm(state: dict, em, node: str) -> tuple[list[str], str, str]:
+    """LLM 이 Tool 설명만 보고 고른다. 실패하면 규칙 계획. 치명적 실패는 LLMError 를 그대로 던진다."""
     intent, cond, message = state["intent"], state["conditions"], state["message"]
     tools_desc = "\n".join(f"- {s['function']['name']}: {s['function']['description']}" for s in registry.specs()
                            if s["function"]["name"] != "register_calendar")
     try:
-        out = chat_json(PLAN_SYSTEM.format(tools=tools_desc), plan_user(intent, cond, message), em, "plan", "tool_selection")
-        chosen = [t for t in out.get("tools", []) if isinstance(t, str)]
-        source, reason = "llm", out.get("reason", "")
+        out = chat_json(PLAN_SYSTEM.format(tools=tools_desc), plan_user(intent, cond, message), em, node, "tool_selection")
+        return [t for t in out.get("tools", []) if isinstance(t, str)], "llm", out.get("reason", "")
     except LLMError as e:
         if e.code in FATAL_CODES:
-            return {"fatal": {"code": e.code, "message": e.message, "source": "LLM"}}
-        chosen, source, reason = rule_plan(intent, cond, message), "rule", f"LLM 계획 실패({e.code}) → 규칙 계획 사용"
+            raise
+        return rule_plan(intent, cond, message), "rule", f"LLM 계획 실패({e.code}) → 규칙 계획 사용"
+
+
+def missing_location(intent: str, cond: dict, final: list[str]) -> list[str]:
+    if intent == "FACT" and COORD_TOOLS & set(final) and not any(cond.get(k) for k in ("origin", "site_name", "region")):
+        return ["location"]
+    return []
+
+
+@traced("plan")
+def plan(state: dict, config, em) -> dict:
+    intent, cond = state["intent"], state["conditions"]
+    try:
+        chosen, source, reason = choose_tools_llm(state, em, "plan")
+    except LLMError as e:
+        return {"fatal": {"code": e.code, "message": e.message, "source": "LLM"}}
 
     final, fixes = validate_plan(intent, cond, chosen)
     em.emit("llm_decision", "plan", kind="plan", decision=chosen, reason=reason, source=source)
     if fixes:
         em.emit("plan_corrected", "plan", before=chosen, after=final, fixes=fixes)
 
-    missing = []
-    if intent == "FACT" and COORD_TOOLS & set(final) and not any(cond.get(k) for k in ("origin", "site_name", "region")):
-        missing.append("location")
+    missing = missing_location(intent, cond, final)
 
     exclude = state["memory"].get("seen_site_ids", []) if state.get("exclude_previous_sites") else []
     ex, criteria = build_exec(cond, exclude)

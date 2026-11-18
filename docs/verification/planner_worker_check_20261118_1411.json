@@ -1,0 +1,104 @@
+[
+  {
+    "check": "Planner 작업 목록 형식 (task_id, tool, args, fixed, for_each)",
+    "pass": true,
+    "note": "search_observation_sites → get_dark_windows → get_sky_forecast → get_drive_time → get_schedule",
+    "data": null
+  },
+  {
+    "check": "사용자 조건으로 채운 인자를 고정 인자로 표시 (출발지·날짜)",
+    "pass": true,
+    "note": "sites.fixed=['exclude_ids', 'origin_lat', 'origin_lon'] dark.fixed=['lat', 'lon', 'dates']",
+    "data": null
+  },
+  {
+    "check": "Worker 수행 결과 형식 (task_id, status, done/failed/reused/retries)",
+    "pass": true,
+    "note": "[\"t1:done\", \"t2:done\", \"t3:done\", \"t4:done\", \"t5:done\"]",
+    "data": null
+  },
+  {
+    "check": "정상 경로에서 Worker LLM 호출 0회",
+    "pass": true,
+    "note": "{\"analyze\": 1, \"respond\": 1}",
+    "data": null
+  },
+  {
+    "check": "관측 계획에서 Planner LLM 호출 0회 (규칙으로 작업 목록)",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "judge 재계획이 Planner 작업 목록 재구성으로 이어짐",
+    "pass": true,
+    "note": "replan=1 task_list=2회",
+    "data": null
+  },
+  {
+    "check": "Planner·Worker·로깅 Agent 사이 메시지가 실행 로그에 저장",
+    "pass": true,
+    "note": "117건 저장",
+    "data": null
+  },
+  {
+    "check": "AUTH_ERROR → LLM 호출 없이 Planner 에 보고",
+    "pass": true,
+    "note": "LLM 0회",
+    "data": null
+  },
+  {
+    "check": "NO_API_KEY → LLM 호출 없이 Planner 에 보고",
+    "pass": true,
+    "note": "LLM 0회",
+    "data": null
+  },
+  {
+    "check": "MISSING_ARG → LLM 호출 없이 Planner 에 보고",
+    "pass": true,
+    "note": "LLM 0회",
+    "data": null
+  },
+  {
+    "check": "NETWORK_ERROR → LLM 호출 없이 Planner 에 보고",
+    "pass": true,
+    "note": "LLM 0회",
+    "data": null
+  },
+  {
+    "check": "고칠 인자가 없는 실패(NO_ROUTE, 좌표 고정) → LLM 없음",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "LLM 이 고정 인자 변경 제안 → 규칙으로 거부, 재시도 안 함",
+    "pass": true,
+    "note": "고정 인자 변경 시도 거부: ['origin_lat']",
+    "data": null
+  },
+  {
+    "check": "NO_RESULT → Worker LLM 이 인자 고쳐 같은 Tool 재시도 → 성공",
+    "pass": true,
+    "note": "patch={'query': '별마로천문대'} status=answered",
+    "data": null
+  },
+  {
+    "check": "재시도에서 고정 인자는 그대로, 같은 Tool 만",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "Worker LLM 끔 → 계획 변경 요청 → Planner 재계획(되묻기)에 반영",
+    "pass": true,
+    "note": "status=asked",
+    "data": null
+  },
+  {
+    "check": "로깅 Agent 이상 판정 → Planner 작업 목록 재구성 → 재검증 정상",
+    "pass": true,
+    "note": "이상 → 정상",
+    "data": null
+  }
+]

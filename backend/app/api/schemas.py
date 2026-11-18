@@ -29,6 +29,8 @@ class ChatResponse(BaseModel):
     saved_plan: dict[str, Any] | None = None
     overlaps: list[dict[str, Any]] = Field(default_factory=list)
     errors: list[dict[str, Any]] = Field(default_factory=list, description="Tool 실패 (코드·사유)")
+    agent_mode: str | None = Field(None, description="single | planner_worker")
+    task_list: list[dict[str, Any]] = Field(default_factory=list, description="Planner 작업 목록 (planner_worker 모드)")
     metrics: dict[str, Any] = Field(default_factory=dict)
     trace: list[dict[str, Any]] = Field(default_factory=list, description="실행 이벤트 (실행 순서)")
 

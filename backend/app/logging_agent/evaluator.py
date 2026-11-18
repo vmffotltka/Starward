@@ -39,12 +39,13 @@ def planned_tools(events: list[dict]) -> set[str] | None:
     return plan
 
 
-def evaluate(events: list[dict], max_replan: int) -> dict:
+def evaluate(events: list[dict], max_replan: int, partial: bool = False) -> dict:
+    """partial=True 는 실행 도중 검증 (Planner·Worker 구조의 verify 단계): 시작·종료 이벤트를 요구하지 않는다."""
     events = sorted(events, key=lambda e: e["seq"])
     types = Counter(e["type"] for e in events)
     rules: dict[str, dict] = {}
 
-    if not types.get("run_start") or not types.get("run_end"):
+    if not partial and (not types.get("run_start") or not types.get("run_end")):
         return {"verdict": VERDICT_UNKNOWN, "warnings": [], "rules": {},
                 "reason": "실행 시작·종료 이벤트가 없어 판정할 근거가 없음", "event_count": len(events)}
 
