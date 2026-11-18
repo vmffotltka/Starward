@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+*.db
+data/
+.vscode/
+
+# 명세서 원본(對外秘)은 저장소에 올리지 않음
+AI코어프로젝트_3회차_요구사항정의서.pdf

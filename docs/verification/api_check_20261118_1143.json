@@ -1,0 +1,420 @@
+[
+  {
+    "check": "kakao: '천문대' 검색",
+    "group": "kakao",
+    "elapsed_ms": 252,
+    "ok": true,
+    "data": [
+      {
+        "name": "별마로천문대",
+        "address": "강원특별자치도 영월군 영월읍 영흥리 154-3",
+        "lat": 37.198329239614836,
+        "lon": 128.48678249137436,
+        "url": "http://place.map.kakao.com/15280358",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "김해천문대",
+        "address": "경남 김해시 가야테마길 254",
+        "lat": 35.25311871020784,
+        "lon": 128.88730124169894,
+        "url": "http://place.map.kakao.com/8238937",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "보현산 천문대",
+        "address": "경북 영천시 화북면 정각길 475",
+        "lat": 36.1639103134407,
+        "lon": 128.976270786402,
+        "url": "http://place.map.kakao.com/7899485",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "송암스페이스센터",
+        "address": "경기 양주시 장흥면 권율로185번길 103",
+        "lat": 37.73580062615937,
+        "lon": 126.94281120338697,
+        "url": "http://place.map.kakao.com/7956717",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "중미산천문대",
+        "address": "경기 양평군 옥천면 중미산로 1268",
+        "lat": 37.5817519529247,
+        "lon": 127.459372465932,
+        "url": "http://place.map.kakao.com/8069766",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      }
+    ]
+  },
+  {
+    "check": "kakao: 결과 없음 케이스",
+    "group": "kakao",
+    "elapsed_ms": 247,
+    "ok": false,
+    "error": {
+      "code": "NO_RESULT",
+      "message": "'zzqx존재하지않는관측지qq' 검색 결과 없음"
+    }
+  },
+  {
+    "check": "riseset: 20261118",
+    "group": "riseset",
+    "elapsed_ms": 346,
+    "ok": true,
+    "data": {
+      "sunset": "17:14",
+      "civil_dusk": "17:42",
+      "nautical_dusk": "18:14",
+      "astro_dusk": "18:45",
+      "astro_dawn": "05:37",
+      "sunrise": "07:08",
+      "moonrise": "13:28",
+      "moonset": null
+    },
+    "raw_format": "json",
+    "raw_keys": [
+      "aste",
+      "astm",
+      "civile",
+      "civilm",
+      "latitude",
+      "latitudeNum",
+      "location",
+      "locdate",
+      "longitude",
+      "longitudeNum",
+      "moonrise",
+      "moonset",
+      "moontransit",
+      "naute",
+      "nautm",
+      "sunrise",
+      "sunset",
+      "suntransit"
+    ],
+    "missing_fields": [
+      "moonset"
+    ]
+  },
+  {
+    "check": "riseset: 20261119",
+    "group": "riseset",
+    "elapsed_ms": 344,
+    "ok": true,
+    "data": {
+      "sunset": "17:14",
+      "civil_dusk": "17:42",
+      "nautical_dusk": "18:13",
+      "astro_dusk": "18:44",
+      "astro_dawn": "05:38",
+      "sunrise": "07:09",
+      "moonrise": "13:52",
+      "moonset": "00:57"
+    },
+    "raw_format": "json",
+    "raw_keys": [
+      "aste",
+      "astm",
+      "civile",
+      "civilm",
+      "latitude",
+      "latitudeNum",
+      "location",
+      "locdate",
+      "longitude",
+      "longitudeNum",
+      "moonrise",
+      "moonset",
+      "moontransit",
+      "naute",
+      "nautm",
+      "sunrise",
+      "sunset",
+      "suntransit"
+    ],
+    "missing_fields": []
+  },
+  {
+    "check": "riseset: 잘못된 날짜 케이스",
+    "group": "riseset",
+    "elapsed_ms": 360,
+    "ok": false,
+    "error": {
+      "code": "NO_RESULT",
+      "message": "결과 0건 (00 NORMAL SERVICE.)"
+    },
+    "raw_format": "json"
+  },
+  {
+    "check": "events: 2026-11",
+    "group": "events",
+    "elapsed_ms": 226,
+    "ok": true,
+    "data": [
+      {
+        "date": "202611  ",
+        "time": "",
+        "title": "가을철 별자리",
+        "event": "가을에는 다른 계절에 비해 상대적으로 밝은 별이 없는 편이다. 하지만 가을철 밤하늘에는 신화 속 에티오피아 왕가가 한자리에 모인다. 케페우스왕, 카시오페이아 왕비, 안드로메다 공주, 페르세우스 왕자 그리고 페르세우스 왕자의 애마인 페가수스가 그 주인공이다. 2~3등급 별들로 이루어진 페가수스 별자리 '가을철 대사각형'이라 불리며 가을철 별자리를 찾는 길잡이별 역할을 한다."
+      },
+      {
+        "date": 20261102,
+        "time": "01:34",
+        "title": "",
+        "event": "달과 벌집 성단의 근접(0.2°)"
+      },
+      {
+        "date": 20261102,
+        "time": "05:28",
+        "title": "",
+        "event": "하현"
+      },
+      {
+        "date": 20261102,
+        "time": "23:23",
+        "title": "",
+        "event": "달과 화성의 근접(1.1°)"
+      },
+      {
+        "date": 20261104,
+        "time": "23:00",
+        "title": "",
+        "event": "수성의 내합"
+      },
+      {
+        "date": 20261106,
+        "time": "03:45",
+        "title": "",
+        "event": "황소자리 남쪽 유성우 극대기(ZHR=10) (NASA 기준)"
+      },
+      {
+        "date": 20261109,
+        "time": "16:02",
+        "title": "",
+        "event": "합삭"
+      },
+      {
+        "date": 20261110,
+        "time": "22:31",
+        "title": "",
+        "event": "금성과 스피카의 근접(0.9°)"
+      },
+      {
+        "date": 20261112,
+        "time": "00:00",
+        "title": "",
+        "event": "금성 유(서-동)"
+      },
+      {
+        "date": 20261113,
+        "time": "03:02",
+        "title": "",
+        "event": "황소자리 북쪽 유성우 극대기(ZHR=15) (NASA 기준)"
+      }
+    ],
+    "raw_format": "json"
+  },
+  {
+    "check": "events: 2026-12",
+    "group": "events",
+    "elapsed_ms": 259,
+    "ok": true,
+    "data": [
+      {
+        "date": "202612  ",
+        "time": "",
+        "title": "12월 14~15일 쌍둥이자리 유성우",
+        "event": "쌍둥이자리 유성우는 소행성 3200페톤(3200 \r\nPhaethon)이 태양의 중력에 의해 부서지고 \r\n그 잔해가 남은 지역을 지구가 통과하면서 \r\n나타나는 유성우다. 올해 쌍둥이자리 유성우 \r\n극대시간은 12월 14일 23시이며, 시간당 최\r\n대 관측 가능한 유성수(ZHR)는 약 150개\r\n이다. 극대시간이 한밤중이고, 달빛이 없기 \r\n때문에 관측 조건이 매우 좋다. 올해 쌍둥이\r\n자리 유성우 관측 최적기는 12월 14일 밤부터 \r\n12월 15일 새벽일 것으로 예상한다."
+      },
+      {
+        "date": 20261201,
+        "time": "04:32",
+        "title": "",
+        "event": "달과 화성의 근접(3.4°)"
+      },
+      {
+        "date": 20261201,
+        "time": "15:08",
+        "title": "",
+        "event": "하현"
+      },
+      {
+        "date": 20261205,
+        "time": "03:36",
+        "title": "",
+        "event": "달과 스피카의 근접(2.7°)"
+      },
+      {
+        "date": 20261209,
+        "time": "09:52",
+        "title": "",
+        "event": "합삭"
+      },
+      {
+        "date": 20261211,
+        "time": "15:46",
+        "title": "",
+        "event": "달의 원지점(406,400km)"
+      },
+      {
+        "date": 20261213,
+        "time": "02:41",
+        "title": "",
+        "event": "목성과 레굴루스의 근접(2.8°)"
+      },
+      {
+        "date": 20261213,
+        "time": "20:00",
+        "title": "",
+        "event": "해왕성 유(서-동)"
+      },
+      {
+        "date": 20261214,
+        "time": "23:00",
+        "title": "",
+        "event": "쌍둥이자리 유성우 극대기(ZHR=150) (IMO 기준)"
+      },
+      {
+        "date": 20261217,
+        "time": "14:42",
+        "title": "",
+        "event": "상현"
+      }
+    ],
+    "raw_format": "json"
+  },
+  {
+    "check": "kma: 최신 발표 단기예보",
+    "group": "kma",
+    "elapsed_ms": 1190,
+    "ok": true,
+    "data": {
+      "forecast_range": [
+        "20261118",
+        "20261122"
+      ],
+      "categories": [
+        "PCP",
+        "POP",
+        "PTY",
+        "REH",
+        "SKY",
+        "SNO",
+        "TMN",
+        "TMP",
+        "TMX",
+        "UUU",
+        "VEC",
+        "VVV",
+        "WAV",
+        "WSD"
+      ],
+      "night_samples": {
+        "20261118 1800": {
+          "SKY": "4",
+          "PTY": "0",
+          "POP": "30"
+        },
+        "20261118 1900": {
+          "SKY": "4",
+          "PTY": "1",
+          "POP": "60"
+        },
+        "20261118 2000": {
+          "SKY": "4",
+          "PTY": "1",
+          "POP": "60"
+        },
+        "20261118 2100": {
+          "SKY": "4",
+          "PTY": "1",
+          "POP": "60"
+        },
+        "20261118 2200": {
+          "SKY": "4",
+          "PTY": "1",
+          "POP": "60"
+        },
+        "20261118 2300": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        },
+        "20261119 0000": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        },
+        "20261119 0100": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        },
+        "20261119 0200": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        },
+        "20261119 0300": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        },
+        "20261119 0400": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        },
+        "20261119 0500": {
+          "SKY": "1",
+          "PTY": "0",
+          "POP": "0"
+        }
+      }
+    },
+    "grid": [
+      86,
+      119
+    ],
+    "base": "20261118 1100",
+    "rows": 835
+  },
+  {
+    "check": "kma: 5일 전 발표분 케이스",
+    "group": "kma",
+    "elapsed_ms": 262,
+    "ok": false,
+    "error": {
+      "code": "INVALID_INPUT",
+      "message": "10 최근 3일 간의 자료만 제공합니다."
+    },
+    "raw_format": "json",
+    "grid": [
+      86,
+      119
+    ],
+    "base": "20261113 0500"
+  },
+  {
+    "check": "gms: 일반 응답 + Tool 선택",
+    "group": "gms",
+    "elapsed_ms": 3536,
+    "ok": true,
+    "data": {
+      "model": "gpt-4.1-mini",
+      "plain_reply": "안녕하세요! 만나서 반갑습니다.",
+      "tool_called": [
+        {
+          "name": "get_dark_window",
+          "args": "{\"date\":\"2026-12-13\",\"location\":\"양평\"}"
+        }
+      ]
+    }
+  }
+]
