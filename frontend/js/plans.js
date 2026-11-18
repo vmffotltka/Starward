@@ -28,7 +28,7 @@ async function load() {
 function render(plans) {
   $count.textContent = `${plans.length}개`;
   if (!plans.length) {
-    $list.innerHTML = `<div class="empty">저장한 계획이 없어요. <a href="index.html">대화</a>에서 후보를 저장해 보세요.</div>`;
+    $list.innerHTML = `<div class="empty"><span class="big">🔭</span>저장한 계획이 없어요.<br><a href="index.html">대화</a>에서 추천 후보를 저장해 보세요.</div>`;
     return;
   }
   const groups = {};
@@ -37,7 +37,7 @@ function render(plans) {
   for (const [night, items] of Object.entries(groups)) {
     const g = document.createElement("div");
     g.className = "night-group";
-    g.innerHTML = `<h2>${esc(night)} 밤</h2>`;
+    g.innerHTML = `<h2>✦ ${esc(night)} 밤 <span style="color:var(--muted);font-weight:500">· ${items.length}개</span></h2>`;
     items.forEach((p) => g.appendChild(card(p, items)));
     $list.appendChild(g);
   }
@@ -55,11 +55,15 @@ function card(p, sameNight) {
   const ov = overlapsWith(p, sameNight);
   const b = p.basis || {};
   div.innerHTML = `
-    <h3>#${p.id} ${esc(p.title)} ${p.status ? `<span class="badge ${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span>` : ""}
-      ${ov.length ? `<span class="badge partial">시간 겹침: ${ov.map((o) => "#" + o.id).join(", ")}</span>` : ""}</h3>
-    <dl class="card rows" style="border:none;padding:0;background:none;display:grid;grid-template-columns:120px 1fr;gap:2px 8px;">
+    <h3><span class="id">#${p.id}</span> ${esc(p.title)} ${p.status ? `<span class="badge ${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span>` : ""}
+      ${ov.length ? `<span class="badge partial">⚠ 시간 겹침 ${ov.map((o) => "#" + o.id).join(", ")}</span>` : ""}</h3>
+    <div class="when" style="display:flex;align-items:baseline;gap:10px;margin:-2px 0 12px">
+      <span style="font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums">${fmt.hm(p.observe_start)}<span style="color:var(--muted);font-weight:500;margin:0 6px">→</span>${fmt.hm(p.observe_end)}</span>
+      <span style="color:var(--text-2);font-weight:600">관측</span>
+    </div>
+    <dl class="kv">
       <dt>관측지</dt><dd>${p.site_url ? `<a href="${esc(p.site_url)}" target="_blank" rel="noopener">${esc(p.site_name)}</a>` : esc(p.site_name)}
-        ${p.site_address ? `<span class="s" style="color:var(--muted)"> · ${esc(p.site_address)}</span>` : ""}</dd>
+        ${p.site_address ? `<span style="color:var(--muted)"> · ${esc(p.site_address)}</span>` : ""}</dd>
       <dt>관측</dt><dd><b>${fmt.dt(p.observe_start)} ~ ${fmt.hm(p.observe_end)}</b></dd>
       ${p.depart_at ? `<dt>출발</dt><dd>${fmt.dt(p.depart_at)}</dd>` : ""}
       ${p.return_at ? `<dt>귀가</dt><dd>${fmt.dt(p.return_at)}</dd>` : ""}
@@ -68,7 +72,7 @@ function card(p, sameNight) {
       ${p.memo ? `<dt>메모</dt><dd>${esc(p.memo)}</dd>` : ""}
       <dt>생성</dt><dd>${fmt.dt(p.created_at)}${p.updated_at !== p.created_at ? ` · 수정 ${fmt.dt(p.updated_at)}` : ""}</dd>
     </dl>
-    <div class="actions"><button class="edit">수정</button><button class="cal">캘린더 등록</button><button class="danger del">삭제</button></div>
+    <div class="actions"><button class="edit small">✏️ 수정</button><button class="cal small">📅 캘린더 등록</button><button class="danger del small">삭제</button></div>
     <form class="form-grid" hidden></form>`;
   div.querySelector(".del").onclick = async () => {
     if (!confirm(`#${p.id} 계획을 삭제할까요?`)) return;

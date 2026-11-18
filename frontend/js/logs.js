@@ -12,7 +12,7 @@ async function loadSessions() {
     const list = await api("GET", "/api/logs");
     $count.textContent = `${list.length}개`;
     if (!list.length) {
-      $sessions.innerHTML = `<div class="empty">저장된 실행 로그가 없어요.</div>`;
+      $sessions.innerHTML = `<div class="empty"><span class="big">🌙</span>저장된 실행 로그가 없어요.</div>`;
       return;
     }
     $sessions.innerHTML = "";
@@ -20,9 +20,9 @@ async function loadSessions() {
       const div = document.createElement("div");
       div.className = `list-item ${s.session_id === selected ? "active" : ""}`;
       div.innerHTML = `<div class="t">${esc(s.title || "(제목 없음)")}</div>
-        <div class="s">${fmt.dt(s.last_active_at)} · 요청 ${s.run_count}건 · 이벤트 ${s.event_count}건
-          ${s.replan_total ? ` · <span style="color:var(--replan)">재계획 ${s.replan_total}회</span>` : ""}</div>
-        <div class="s">세션 ${esc(s.session_id)}</div>`;
+        <div class="s">🕒 ${fmt.dt(s.last_active_at)} · 요청 ${s.run_count}건 · 이벤트 ${s.event_count}건
+          ${s.replan_total ? ` · <span style="color:var(--replan)">↻ 재계획 ${s.replan_total}회</span>` : ""}</div>
+        <div class="s" style="font-family:var(--mono);font-size:11.5px">${esc(s.session_id)}</div>`;
       div.onclick = () => openSession(s.session_id);
       $sessions.appendChild(div);
     });
@@ -32,7 +32,7 @@ async function loadSessions() {
 }
 
 function evaluationHtml(ev) {
-  if (!ev) return `<div class="tl-item" style="margin:6px 0">🔎 로깅 Agent 판정: <span class="k">아직 없음</span></div>`;
+  if (!ev) return `<div class="evaluation">🔎 로깅 Agent 판정: <span style="color:var(--muted)">아직 없음</span></div>`;
   const cls = ev.verdict === "정상" ? "ok" : ev.verdict === "이상" ? "fail" : "unknown_weather";
   const warns = (ev.result.warnings || []).map((w) => `<div class="k">· ${esc(w.label)}</div>`).join("");
   const unknown = (ev.result.unknown_rules || []).length ? `<div class="k">판정 불가 규칙: ${esc(ev.result.unknown_rules.join(", "))}</div>` : "";
@@ -41,8 +41,8 @@ function evaluationHtml(ev) {
   const diag = d ? (d.ok
     ? `<div style="margin-top:4px">🩺 <b>LLM 진단</b> (${esc(d.side || "-")}): ${esc(d.diagnosis)}</div>`
     : `<div class="k">🩺 LLM 진단 실패 (${esc(d.error)}) — 판정은 유지</div>`) : "";
-  return `<div class="tl-item ${ev.verdict === "이상" ? "warn" : ""}" style="margin:6px 0">
-    🔎 로깅 Agent 판정(규칙): <span class="badge ${cls}">${esc(ev.verdict)}</span> 경고 ${ev.warning_count}건
+  return `<div class="evaluation ${ev.verdict === "이상" ? "warn" : ""}">
+    🔎 로깅 Agent 판정 (규칙) &nbsp;<span class="badge ${cls}">${esc(ev.verdict)}</span> &nbsp;경고 <b>${ev.warning_count}</b>건
     ${warns}${unknown}${reason}${diag}</div>`;
 }
 
@@ -59,15 +59,16 @@ async function openSession(id) {
       block.className = "run-block";
       const end = run.events.find((e) => e.type === "run_end");
       const m = end ? end.payload : {};
-      block.innerHTML = `<div class="head"><span class="badge ${run.status === "error" ? "fail" : "ok"}">${i + 1}</span>
+      block.innerHTML = `<div class="head"><span class="idx">${i + 1}</span>
           <span class="q">${esc(run.user_message)}</span>
-          ${run.replan_count ? `<span class="badge replan">재계획 ${run.replan_count}회</span>` : ""}</div>
-        <div class="metrics">상태 <b>${esc(run.status || "-")}</b> · 소요 <b>${fmt.ms(m.elapsed_ms)}</b> · LLM <b>${m.llm_calls ?? "-"}</b>회
-          · Tool <b>${m.tool_calls ?? "-"}</b>회 · 이벤트 <b>${run.events.length}</b>건 · ${fmt.dt(run.started_at)}</div>
+          ${run.replan_count ? `<span class="badge replan">↻ 재계획 ${run.replan_count}회</span>` : ""}</div>
+        <div class="metrics">${[["상태", esc(run.status || "-")], ["⏱", fmt.ms(m.elapsed_ms)], ["🧠 LLM", `${m.llm_calls ?? "-"}회`],
+          ["🔧 Tool", `${m.tool_calls ?? "-"}회`], ["이벤트", `${run.events.length}건`], ["🕒", fmt.dt(run.started_at)]]
+          .map(([k, v]) => `<span class="metric">${k} <b>${v}</b></span>`).join("")}</div>
         ${evaluationHtml(run.evaluation)}
-        <div class="tl"></div>
-        <details style="margin-top:6px"><summary class="s" style="color:var(--muted);cursor:pointer">원본 이벤트 JSON (${run.events.length}건)</summary>
-          <pre style="white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:360px;overflow:auto">${esc(run.events.map((e) =>
+        <div class="tl" style="margin-top:12px"></div>
+        <details class="raw"><summary>원본 이벤트 JSON (${run.events.length}건)</summary>
+          <pre>${esc(run.events.map((e) =>
             `#${e.seq} ${e.ts} ${e.type}${e.node ? " [" + e.node + "]" : ""} ${JSON.stringify(e.payload)}`).join("\n"))}</pre></details>`;
       new Timeline(block.querySelector(".tl")).render(run.events);
       $detail.appendChild(block);

@@ -4,36 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>천체 관측 플래너 — 대화</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <main class="page">
     <div class="grid-chat">
-      <section class="panel">
+      <section class="panel" aria-label="관측 계획 대화">
         <div class="panel-head">
-          관측 계획 대화 <span class="sub" id="session-label"></span>
-          <div class="right"><button id="new-session" title="대화 맥락을 비우고 새로 시작">새 대화</button></div>
+          <span class="icon" aria-hidden="true">🔭</span> 관측 계획 대화 <span class="sub" id="session-label"></span>
+          <div class="right"><button id="new-session" class="small" title="대화 맥락을 비우고 새로 시작">＋ 새 대화</button></div>
         </div>
-        <div class="panel-body" id="messages">
-          <div class="msg bot"><div class="bubble">
-            <p>안녕하세요! 날짜·출발지·귀가 시각을 알려 주시면 <b>달 없는 어두운 시간 × 맑은 하늘 × 이동 시간</b>을 계산해서 별 보기 좋은 관측 계획을 찾아 드려요.</p>
-            <p><em>근거: 한국천문연구원 출몰시각·천문현상, 기상청 단기예보, 카카오 로컬·모빌리티</em></p>
-          </div></div>
+        <div class="panel-body" id="messages" aria-live="polite">
+          <section class="hero" id="hero">
+            <h2>오늘 밤, <em>별 보러</em> 갈까요?</h2>
+            <p>날짜·출발지·귀가 시각만 말해 주세요. 달이 진 어두운 시간과 구름 예보, 실제 이동 시간을 계산해서
+              별 보기 좋은 곳과 시간을 찾아 드려요. 조건이 안 맞으면 다른 날짜·관측지로 다시 찾아요.</p>
+            <div class="pillars">
+              <span class="pillar">🌙 달 없는 어두운 시간 <small>천문연 출몰시각</small></span>
+              <span class="pillar">☁️ 맑은 하늘 <small>기상청 단기예보</small></span>
+              <span class="pillar">🚗 실제 이동 시간 <small>카카오모빌리티</small></span>
+              <span class="pillar">📅 내 일정 <small>캘린더</small></span>
+            </div>
+            <div class="examples-title" style="margin-top:18px">이렇게 물어보세요</div>
+            <div class="example-grid" id="examples"></div>
+          </section>
         </div>
         <div class="composer">
-          <div class="examples" id="examples"></div>
           <form id="composer">
-            <textarea id="input" placeholder="예: 이번 주 금요일이나 토요일 밤에 별 보러 가고 싶어. 서울 출발, 새벽 2시 전 귀가" maxlength="1000"></textarea>
-            <button class="primary" id="send" type="submit">보내기</button>
+            <textarea id="input" maxlength="1000" aria-label="메시지"
+              placeholder="예: 이번 주 금요일이나 토요일 밤에 별 보러 가고 싶어. 서울 출발, 새벽 2시 전 귀가"></textarea>
+            <button class="primary" id="send" type="submit">보내기 ↗</button>
           </form>
+          <div class="hint">Enter 보내기 · Shift+Enter 줄바꿈 · 추천 후보는 카드의 ‘저장’ 또는 “1번 저장해줘”</div>
         </div>
       </section>
 
-      <aside class="panel">
-        <div class="panel-head">실행 과정 <span class="sub">단계 · Tool 호출 · 재계획</span></div>
+      <aside class="panel" aria-label="Agent 실행 과정">
+        <div class="panel-head"><span class="icon" aria-hidden="true">🛰️</span> Agent 실행 과정 <span class="sub">단계 · Tool 호출 · 재계획</span></div>
         <div class="panel-body">
           <div id="progress" class="thinking" hidden><div class="spinner"></div><span id="progress-text">처리 중…</span></div>
-          <div id="timeline"><div class="empty">요청을 보내면 Agent 의 실행 단계와 Tool 호출 이력이 여기에 순서대로 표시돼요.</div></div>
+          <div id="timeline"><div class="empty"><span class="big">✦</span>요청을 보내면 Agent 가 어떤 순서로<br>무엇을 조회하고 판단하는지 여기에 실시간으로 표시돼요.</div></div>
           <div class="metrics" id="metrics"></div>
         </div>
       </aside>
@@ -41,6 +53,7 @@
   </main>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/starfield.js"></script>
   <script src="js/timeline.js"></script>
   <script src="js/chat.js"></script>
 </body>

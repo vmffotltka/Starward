@@ -86,13 +86,23 @@ function renderHeader(active) {
   const header = document.createElement("header");
   header.className = "top";
   header.innerHTML = `
-    <div class="brand">✦ 천체 관측 <span>플래너</span></div>
-    <nav>
+    <a class="brand" href="index.html" aria-label="천체 관측 플래너 홈">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <g stroke="#a9c1ff" stroke-width="1.1" stroke-opacity=".8" fill="none">
+          <path d="M6 28 L14 18 L22 22 L30 9 L35 16"/><path d="M22 22 L26 33"/>
+        </g>
+        <g fill="#fff"><circle cx="6" cy="28" r="1.6"/><circle cx="14" cy="18" r="2"/><circle cx="22" cy="22" r="1.7"/>
+          <circle cx="35" cy="16" r="1.5"/><circle cx="26" cy="33" r="1.4"/></g>
+        <path d="M30 4.5 L31.4 7.6 L34.5 9 L31.4 10.4 L30 13.5 L28.6 10.4 L25.5 9 L28.6 7.6 Z" fill="#ffd58a"/>
+      </svg>
+      <span><span class="name">천체 관측 <em>플래너</em></span><span class="sub">Stargazing Planner</span></span>
+    </a>
+    <nav aria-label="주요 화면">
       <a href="index.html" class="${active === "chat" ? "active" : ""}">대화</a>
       <a href="plans.html" class="${active === "plans" ? "active" : ""}">계획 관리</a>
       <a href="logs.html" class="${active === "logs" ? "active" : ""}">실행 로그</a>
     </nav>
-    <div class="health" id="health">서버 확인 중…</div>`;
+    <div class="health" id="health"><span class="dot"></span><span class="txt">서버 확인 중…</span></div>`;
   document.body.prepend(header);
   const banner = document.createElement("div");
   banner.className = "banner hidden";
@@ -104,15 +114,18 @@ function renderHeader(active) {
 async function checkHealth() {
   const el = document.getElementById("health");
   const banner = document.getElementById("banner");
+  const txt = el.querySelector(".txt");
   try {
     const h = await api("GET", "/api/health");
-    el.textContent = `모델 ${h.model} · 로깅 Agent ${h.logging_agent.running ? "동작 중" : "꺼짐"}`;
+    el.classList.add(h.ok ? "ok" : "bad");
+    txt.textContent = `${h.model} · ${h.agent_mode === "planner_worker" ? "Planner·Worker" : "단일 Agent"} · 로깅 Agent ${h.logging_agent.running ? "ON" : "OFF"}`;
     if (h.missing_keys.length) {
       banner.innerHTML = `⚠ API 키 설정이 필요해요: <b>${h.missing_keys.map(esc).join(", ")}</b> — 서버의 <code>.env</code> 파일에 값을 넣고 다시 실행해 주세요.`;
       banner.classList.remove("hidden");
     }
   } catch (e) {
-    el.textContent = "서버 연결 안 됨";
+    el.classList.add("bad");
+    txt.textContent = "서버 연결 안 됨";
     banner.textContent = `⚠ ${e.message} (API 주소: ${API_BASE})`;
     banner.classList.remove("hidden");
   }

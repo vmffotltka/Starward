@@ -7,8 +7,8 @@
 |---|---|---|---|
 | 기획 검증 (2.7) | `scripts/check_apis.py` | 외부 API 5종 + GMS 호출 성공 | [plan_check.md](plan_check.md), `api_check_*.json` |
 | 4.1 Tool | `scripts/verify_tools.py` | **23/23** | `tools_check_20261118_1417.json` |
-| 4.2 메인 Agent | `scripts/run_scenarios.py`, `backend/tests/*` | 시나리오 **10/10**, 단위 테스트 11/11 | `scenarios_20261118_1417.json`, [agent_graph.md](agent_graph.md), [sample_run_log.md](sample_run_log.md) |
-| 4.3~4.5 로깅·계획·서버 | `scripts/verify_api.py` (서버 실행 중) | **26/26** | `api_server_check_20261118_1400.json` |
+| 4.2 메인 Agent | `scripts/run_scenarios.py`, `backend/tests/*` | 시나리오 **10/10**, 단위 테스트 11/11 | `scenarios_20261118_1523.json`, [agent_graph.md](agent_graph.md), [sample_run_log.md](sample_run_log.md) |
+| 4.3~4.5 로깅·계획·서버 | `scripts/verify_api.py` (서버 실행 중) | **26/26** | `api_server_check_20261118_1526.json` |
 | 4.6 F3020 | `scripts/verify_logging_eval.py` | **9/9** | `logging_eval_check_20261118_1331.json` |
 | 4.6 F3021 | `scripts/verify_planner_worker.py`, `scripts/compare_modes.py` | **17/17** + 구조 비교 | `planner_worker_check_20261118_1411.json`, [mode_comparison.md](mode_comparison.md) |
 | 4.6 F3022 | `scripts/verify_rag.py` | **8/8** | `rag_check_20261118_1343.json` |
@@ -55,6 +55,7 @@
 
 | 스크린샷 | 내용 |
 |---|---|
+| [00_home.png](../screenshots/00_home.png) | 시작 화면 (밤하늘 배경: 반짝이는 별·별자리 연결·유성, 예시 질문) |
 | [01_chat_result.png](../screenshots/01_chat_result.png) | 대화 + 실행 과정 타임라인(단계·Tool·LLM 판단 이유·재계획 강조), 추천 카드 |
 | [02_plans.png](../screenshots/02_plans.png) | 계획 관리 (시간 겹침, 캘린더 등록, 내 일정) |
 | [03_logs.png](../screenshots/03_logs.png) | 실행 로그 상세 + 로깅 Agent 판정 |
@@ -103,7 +104,7 @@
 | NF3002 | 화면에 키·오류 상세 노출 | `/api/health` 는 bool 만, 오류는 사용자 메시지만 (스크린샷 05, 422 응답에 Traceback 없음) |
 | NF3003 | Tool 실패 시 서비스 유지 | R4(예보 실패), 키 없는 서버(스크린샷 05), Tool 키 제거 테스트 모두 응답 반환 |
 | NF3004 | 재계획 상한 | R3·R3b 상한에서 정지, Worker 재시도 상한 2 |
-| NF3005 | 응답 시간 | 대표 요청 1.2 ~ 15.7초, 최악(재계획 3회) 20.8초. 진행 상황을 SSE 로 실시간 표시 |
+| NF3005 | 응답 시간 | 대표 요청 1.2 ~ 15.7초, 최악(재계획 3회) 약 25초 (Google 캘린더 조회 포함). 진행 상황을 SSE 로 실시간 표시 |
 | NF3006 | 모듈 분리 | `frontend/` ↔ `backend/`, `agent/nodes/*`, `tools/*`, `events/`, `logging_agent/`, `storage/` |
 | NF3007 | 출처·이용 조건 | [../api_sources.md](../api_sources.md), [../rag_sources.md](../rag_sources.md) |
 

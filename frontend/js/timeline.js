@@ -72,7 +72,7 @@ class Timeline {
         const cache = p.api_calls === 0 && p.cache_hits ? `<span class="cache">캐시 재사용</span>` : `API ${p.api_calls ?? "-"}회`;
         const err = !ok ? ` — ${esc(p.error.code)}: ${esc(ERROR_HINT[p.error.code] || "")}` : "";
         this.item("tool" + (ok ? "" : " err"),
-          `<details><summary>${ok ? "✓" : "✗"} ${esc(TOOL_LABEL[p.tool] || p.tool)} <span class="k">${esc(p.tool)}</span>`
+          `<details><summary><span style="color:${ok ? "var(--ok)" : "var(--fail)"}">${ok ? "✓" : "✗"}</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> <span class="tn">${esc(p.tool)}</span>`
           + ` · ${fmt.ms(p.elapsed_ms)} · ${cache}${p.round ? ` · 라운드 ${p.round}` : ""}${err}</summary>`
           + `<pre>${esc(JSON.stringify(ok ? summarizeData(p.tool, p.data) : p.error, null, 1))}</pre></details>`);
         break;
@@ -105,7 +105,7 @@ class Timeline {
         this.item("tool err", `⚠ 검증용 결함 주입: ${esc(p.kind)}`);
         break;
       case "tool_reused":
-        this.item("tool", `↺ ${esc(TOOL_LABEL[p.tool] || p.tool)} <span class="k">${esc(p.tool)}</span> · `
+        this.item("tool", `<span class="cache">↺</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> <span class="tn">${esc(p.tool)}</span> · `
           + `<span class="cache">호출 안 함 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`);
         break;
       case "evaluation_referenced":

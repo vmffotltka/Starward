@@ -38,6 +38,9 @@ def _busy_blocks(state: dict, night: str, travel_min: int | None) -> list[dict]:
     pad = timedelta(minutes=travel_min or 0)
     out = []
     for e in sched:
+        if e.get("plan_id"):
+            # 이 플래너가 등록한 관측 계획 일정은 '다른 일정'이 아니다 (계획 간 겹침은 저장 시 따로 알림)
+            continue
         s, en = tl.parse_dt(e["start"]), tl.parse_dt(e["end"])
         out.append({"title": e["title"], "start": e["start"], "end": e["end"],
                     "block": [tl.fmt(s - pad), tl.fmt(en + pad)]})
