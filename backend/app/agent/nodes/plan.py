@@ -14,7 +14,9 @@ def rule_plan(intent: str, cond: dict, message: str) -> list[str]:
     if intent == "PLAN":
         return ["search_observation_sites", "get_dark_windows", "get_sky_forecast", "get_drive_time"]
     tools = []
-    if re.search(r"유성우|현상|근접|합삭|보름|식", message):
+    if re.search(r"왜|원리|뭐야|무엇|어떻게|준비물|요령|뜻", message):
+        tools.append("search_astro_guide")
+    if re.search(r"유성우|현상|근접|합삭|보름|식", message) and "search_astro_guide" not in tools:
         tools.append("get_astro_events")
     if re.search(r"월출|월몰|일출|일몰|박명|달", message):
         tools.append("get_dark_windows")
@@ -43,13 +45,16 @@ def validate_plan(intent: str, cond: dict, chosen: list[str]) -> tuple[list[str]
             and any(cond.get(k) for k in ("origin", "region")) and "천문대" not in str(cond):
         tools.remove("search_observation_sites")
         fixes.append("사실 조회는 사용자가 말한 지역의 좌표로 충분해 관측지 검색 제외")
+    if intent == "PLAN" and "search_astro_guide" in tools:
+        tools.remove("search_astro_guide")
+        fixes.append("관측 계획 계산에는 지식 문서 검색이 필요 없어 제외")
     if "get_drive_time" in tools and not cond.get("origin"):
         tools.remove("get_drive_time")
         fixes.append("출발지가 없어 get_drive_time 제외")
     if "get_drive_time" in tools and intent == "PLAN" and not (cond.get("return_by") or cond.get("depart_after")):
         tools.remove("get_drive_time")
         fixes.append("시간 제약이 없어 이동 시간 계산 제외")
-    tools.sort(key=TOOL_ORDER.index)
+    tools.sort(key=lambda t: TOOL_ORDER.index(t) if t in TOOL_ORDER else len(TOOL_ORDER))
     return tools, fixes
 
 

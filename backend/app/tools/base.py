@@ -23,6 +23,7 @@ FAILURE_CODES: dict[str, dict[str, Any]] = {
     "NO_RESULT":     {"replannable": True,  "desc": "조회 결과 없음"},
     "NO_FORECAST":   {"replannable": False, "desc": "예보 범위 밖"},
     "NO_ROUTE":      {"replannable": True,  "desc": "경로 없음"},
+    "NO_INDEX":      {"replannable": False, "desc": "RAG 색인 없음"},
     "NETWORK_ERROR": {"replannable": False, "desc": "네트워크 오류"},
     "API_ERROR":     {"replannable": False, "desc": "외부 API 기타 오류"},
 }

@@ -132,6 +132,15 @@ def execute(state: dict, config, em) -> dict:
                 return {"fatal": {"code": e.code, "message": e.message, "source": "kakao_local"}}
             errors.append({"step": "origin", "code": e.code, "message": e.message})
 
+    # 1-1) 관측 지식 문서 검색 (RAG, F3022)
+    if "search_astro_guide" in tools and "guide" not in extra:
+        res = call_tool(em, NODE, "search_astro_guide", {"query": state["message"][:200], "k": 4}, rnd, memo)
+        extra["guide"] = {k: res.get(k) for k in ("ok", "data", "error", "meta")}
+        if not res["ok"]:
+            if fatal_from(res, "search_astro_guide"):
+                return {"fatal": fatal_from(res, "search_astro_guide")}
+            errors.append({"tool": "search_astro_guide", **res["error"]})
+
     # 2) 천문현상 — 날짜를 정하지 않은 유성우 요청이면 극대일 밤을 후보 날짜로
     if "get_astro_events" in tools and "events" not in extra:
         now = now_kst()

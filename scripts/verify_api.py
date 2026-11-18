@@ -39,8 +39,9 @@ def main() -> int:
     check("health: 키 설정 여부만 노출 (값 없음)", all(isinstance(v, bool) for v in h["keys"].values()), json.dumps(h["keys"]))
     check("health: 로깅 Agent 구독 중", h["logging_agent"]["running"], json.dumps(h["logging_agent"]))
     tools = api("GET", "/api/tools").json()
-    check("tools: 등록된 Tool 5종 (외부 API 툴)", len(tools) == 5 and all(t["kind"] == "external" for t in tools),
-          ", ".join(t["name"] for t in tools))
+    ext = [t["name"] for t in tools if t["kind"] == "external"]
+    loc = [t["name"] for t in tools if t["kind"] == "local"]
+    check("tools: 외부 API 툴 5종 + 로컬 서버 API 툴 구분 등록", len(ext) == 5, f"external={ext} local={loc}")
     spec = api("GET", "/openapi.json").json()
     paths = sorted(spec["paths"])
     check("대화·계획·로그 API 가 서로 다른 경로", {"/api/chat", "/api/plans", "/api/logs"} <= set(paths), " ".join(paths))

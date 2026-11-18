@@ -38,6 +38,28 @@ def _fatal_text(f: dict) -> str:
     return "요청을 처리하는 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요."
 
 
+SOURCE_BY_TOOL = {
+    "get_dark_windows": "한국천문연구원 출몰시각",
+    "get_astro_events": "한국천문연구원 천문현상",
+    "get_sky_forecast": "기상청 단기예보",
+    "search_observation_sites": "카카오 로컬",
+    "get_drive_time": "카카오모빌리티",
+    "search_astro_guide": "한국어 위키백과(지식 문서)",
+}
+MIN_GUIDE_SCORE = 0.4
+
+
+def _guide_payload(g: dict | None) -> dict | None:
+    if not g:
+        return None
+    if not g.get("ok"):
+        return {"error": g.get("error")}
+    hits = g["data"]["hits"]
+    kept = [h for i, h in enumerate(hits) if i == 0 or h["score"] >= MIN_GUIDE_SCORE]   # 관련도 낮은 문단은 근거에서 제외
+    return {"hits": [{"title": h["title"], "url": h["url"], "text": h["text"][:900], "score": h["score"]} for h in kept],
+            "source": (g.get("meta") or {}).get("source")}
+
+
 def criteria(state: dict) -> list[str]:
     cond, ex = state["conditions"], state.get("exec", {})
     min_obs = cond.get("min_observe_min") or min_observe_default()
@@ -163,13 +185,22 @@ def respond(state: dict, config, em) -> dict:
                                         for d, f in r["forecast"].items()}}
                           for r in state.get("site_runs", [])],
                 "events": state.get("extra", {}).get("events"),
+                "guide": _guide_payload(state.get("extra", {}).get("guide")),
                 "errors": state.get("errors", []),
-                "source": "한국천문연구원 출몰시각·천문현상, 기상청 단기예보, 카카오 로컬"}
+                "source": ", ".join(SOURCE_BY_TOOL[p["tool"]] for p in state.get("plan", []) if p["tool"] in SOURCE_BY_TOOL)}
+        guide = data["guide"]
+        if guide and guide.get("error", {}).get("code") == "NO_INDEX" and not data["sites"] and not data["events"]:
+            return {"status": "answered", "reply": "그 질문에 답할 관측 지식 자료를 아직 모으지 못했어요. "
+                    "(지식 문서 색인이 없음 — 관리자가 `scripts/build_rag_index.py` 로 색인을 만들어야 해요)"}
         try:
             reply = chat_text(RESPOND_FACT_SYSTEM, f"[질문]\n{state['message']}\n\n[Tool 결과 JSON]\n"
-                              + json.dumps(data, ensure_ascii=False)[:12000], em, "respond", "fact_answer")
+                              + json.dumps(data, ensure_ascii=False)[:14000], em, "respond", "fact_answer")
         except LLMError:
             reply = "조회 결과:\n```json\n" + json.dumps(data, ensure_ascii=False, indent=1)[:2000] + "\n```"
+        if guide and guide.get("hits"):
+            # 근거 문서와 출처는 LLM 에 맡기지 않고 항상 붙인다
+            refs = list(dict.fromkeys((h["title"], h["url"]) for h in guide["hits"]))
+            reply += "\n\n근거 문서 (" + (guide.get("source") or "") + "):\n" + "\n".join(f"- {t}: {u}" for t, u in refs)
         return {"status": "answered", "reply": reply}
 
     # PLAN

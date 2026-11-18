@@ -6,14 +6,17 @@
 from __future__ import annotations
 
 from .base import Tool
-from . import astro_events, dark_windows, drive_time, sites, sky_forecast
+from . import astro_events, astro_guide, dark_windows, drive_time, sites, sky_forecast
 
 _TOOLS: list[Tool] = [
+    # 외부 API 툴 (필수)
     sites.TOOL,
     dark_windows.TOOL,
     astro_events.TOOL,
     sky_forecast.TOOL,
     drive_time.TOOL,
+    # 로컬 서버 API 툴 (심화)
+    astro_guide.TOOL,
 ]
 
 REGISTRY: dict[str, Tool] = {t.name: t for t in _TOOLS}
