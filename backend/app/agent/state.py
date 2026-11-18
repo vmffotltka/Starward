@@ -18,6 +18,8 @@ class AgentState(TypedDict, total=False):
     condition_changes: dict      # 이번 요청에서 바뀐 조건만
     missing: list[str]           # 되묻기가 필요한 항목
     save_choice: int | None
+    calendar_plan_id: int | None
+    calendar_result: dict | None
     exclude_previous_sites: bool
 
     # plan / replan

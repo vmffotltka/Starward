@@ -18,6 +18,7 @@ from . import memory
 from .conditions import grouped
 from .llm import model_name
 from .nodes.analyze import analyze, route_after_analyze
+from .nodes.calendar import calendar
 from .nodes.execute import execute, route_after_execute
 from .nodes.judge import judge_node, replan, route_after_judge
 from .nodes.plan import plan, route_after_plan
@@ -33,10 +34,12 @@ def build_graph():
     g.add_node("judge", judge_node)
     g.add_node("replan", replan)
     g.add_node("save", save)
+    g.add_node("calendar", calendar)
     g.add_node("respond", respond)
 
     g.add_edge(START, "analyze")
-    g.add_conditional_edges("analyze", route_after_analyze, ["plan", "save", "respond"])
+    g.add_conditional_edges("analyze", route_after_analyze, ["plan", "save", "calendar", "respond"])
+    g.add_edge("calendar", "respond")
     g.add_conditional_edges("plan", route_after_plan, ["execute", "respond"])
     g.add_conditional_edges("execute", route_after_execute, ["judge", "respond"])
     g.add_conditional_edges("judge", route_after_judge, ["replan", "respond"])
@@ -56,7 +59,8 @@ def _ui_candidates(state: dict) -> list[dict]:
         out.append({**{k: c[k] for k in ("candidate_id", "round", "night", "status", "status_label", "cause", "observe",
                                          "observe_minutes", "clear_minutes", "dark", "moon_up", "leave_by", "arrive_at",
                                          "travel", "reasons", "notes", "goal", "goal_label", "min_observe_min")},
-                    "site": c["site"], "weather": c["weather"], "no": rec_no.get(c["candidate_id"])})
+                    "site": c["site"], "weather": c["weather"], "busy": c.get("busy", []),
+                    "no": rec_no.get(c["candidate_id"])})
     return out
 
 

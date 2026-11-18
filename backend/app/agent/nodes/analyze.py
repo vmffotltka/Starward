@@ -7,7 +7,7 @@ from ..llm import LLMError, chat_json
 from ..prompts import ANALYZE_SYSTEM, WEEKDAYS, analyze_user, calendar_hint
 from .common import traced
 
-INTENTS = ("PLAN", "FACT", "SAVE", "CHAT")
+INTENTS = ("PLAN", "FACT", "SAVE", "CALENDAR", "CHAT")
 
 
 @traced("analyze")
@@ -47,6 +47,12 @@ def analyze(state: dict, config, em) -> dict:
             if save_choice is None:
                 missing.append("save_choice")
 
+    calendar_plan_id = out.get("calendar_plan_id") if isinstance(out.get("calendar_plan_id"), int) else None
+    if intent == "CALENDAR":
+        calendar_plan_id = calendar_plan_id or mem.get("last_plan_id")
+        if not calendar_plan_id:
+            missing.append("plan_for_calendar")
+
     em.emit("llm_decision", "analyze", kind="intent", decision=intent, reason=out.get("reason"),
             changes=changes, cleared=out.get("clear_fields") or [], reset=bool(out.get("reset")),
             exclude_previous_sites=bool(out.get("exclude_previous_sites")), missing=missing, warnings=warnings)
@@ -57,6 +63,7 @@ def analyze(state: dict, config, em) -> dict:
         "condition_changes": changes,
         "missing": missing,
         "save_choice": save_choice,
+        "calendar_plan_id": calendar_plan_id,
         "exclude_previous_sites": bool(out.get("exclude_previous_sites")),
         "notes": warnings,
     }
@@ -67,4 +74,6 @@ def route_after_analyze(state: dict) -> str:
         return "respond"
     if state.get("intent") == "SAVE":
         return "save"
+    if state.get("intent") == "CALENDAR":
+        return "calendar"
     return "plan"

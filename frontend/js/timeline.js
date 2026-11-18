@@ -9,7 +9,11 @@ const TOOL_LABEL = {
   get_astro_events: "천문현상",
   get_sky_forecast: "단기예보",
   get_drive_time: "이동 시간",
+  search_astro_guide: "지식 문서 검색(RAG)",
+  get_schedule: "내 일정",
+  register_calendar: "캘린더 등록",
 };
+NODE_LABEL.calendar = "캘린더 등록";
 const ERROR_HINT = {
   NO_API_KEY: "API 키가 설정되지 않음 — 서버 .env 확인",
   AUTH_ERROR: "API 키 인증 실패",
@@ -142,5 +146,8 @@ function summarizeData(tool, data) {
   if (tool === "get_sky_forecast") return data.hours.map((h) => `${h.at.slice(11, 16)} ${h.text}`);
   if (tool === "get_drive_time") return `${data.depart_at} 출발 → ${data.duration_min}분 (${data.distance_km}km)`;
   if (tool === "get_astro_events") return data.events.map((e) => `${e.date} ${e.time || ""} ${e.name}`);
+  if (tool === "search_astro_guide") return data.hits.map((h) => `${h.title} (${h.score})`);
+  if (tool === "get_schedule") return data.events.length ? data.events.map((e) => `${e.title} ${e.start}~${e.end}`) : "일정 없음";
+  if (tool === "register_calendar") return `${data.event.title} ${data.event.start}`;
   return data;
 }

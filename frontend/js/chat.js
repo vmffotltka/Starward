@@ -72,6 +72,7 @@ function candidateCard(c, recommended) {
   if (t.back_min) rows.push(["귀가", `이동 ${t.back_min}분 → 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`]);
   else if (c.leave_by) rows.push(["철수 시한", fmt.hm(c.leave_by)]);
   if (c.site.distance_km) rows.push(["거리", `직선 ${c.site.distance_km}km`]);
+  if (c.busy && c.busy.length) rows.push(["내 일정", c.busy.map((b) => `${esc(b.title)} ${fmt.hm(b.start)}~${fmt.hm(b.end)}`).join(", ")]);
   const reasons = [...(c.reasons || []), ...(c.notes || [])];
   const div = document.createElement("div");
   div.className = `card ${c.status}`;

@@ -17,9 +17,11 @@ STRATEGIES = {
     "weather_unknown": ["other_nights"],
     "no_site": ["widen_sites"],
     "no_route": ["other_sites"],
+    "schedule": ["other_nights"],      # 다른 일정은 사용자가 정한 것이라 날짜만 바꿔 본다
 }
-CAUSE_PRIORITY = ["time", "moon", "dark", "weather", "no_route", "weather_unknown", "no_site"]
+CAUSE_PRIORITY = ["time", "moon", "dark", "schedule", "weather", "no_route", "weather_unknown", "no_site"]
 CAUSE_LABEL = {"time": "이동·귀가 시간", "moon": "달빛", "dark": "어두운 시간 부족", "weather": "구름·비",
+               "schedule": "다른 일정",
                "weather_unknown": "예보 없음", "no_site": "관측지 없음", "no_route": "경로 없음"}
 STRATEGY_LABEL = {
     "closer_sites": "더 가까운 관측지로 다시 찾기",
@@ -28,6 +30,18 @@ STRATEGY_LABEL = {
     "other_nights": "다른 날짜(다음 밤들)로 다시 찾기",
     "lower_goal": "목표 낮추기 — 달빛과 무관한 관측(달·밝은 별)으로 다시 판단",
 }
+
+
+def _busy_blocks(state: dict, night: str, travel_min: int | None) -> list[dict]:
+    """그 밤의 다른 일정을 관측 불가 구간으로. 이동 시간을 알면 일정 앞뒤로 그만큼 더 비운다."""
+    sched = (state.get("extra") or {}).get("schedule", {}).get(night) or []
+    pad = timedelta(minutes=travel_min or 0)
+    out = []
+    for e in sched:
+        s, en = tl.parse_dt(e["start"]), tl.parse_dt(e["end"])
+        out.append({"title": e["title"], "start": e["start"], "end": e["end"],
+                    "block": [tl.fmt(s - pad), tl.fmt(en + pad)]})
+    return out
 
 
 def build_candidates(state: dict) -> list[dict]:
@@ -59,9 +73,12 @@ def build_candidates(state: dict) -> list[dict]:
                 arrive = tl.parse_dt(go["arrive_at"])
                 travel.update(go_min=go["go_min"], arrive_at=go["arrive_at"])
 
+            busy = _busy_blocks(state, n, travel.get("back_min") or travel.get("go_min"))
             c = judge(night=night, moon_policy=run["moon_policy"], forecast=run["forecast"].get(n),
                       min_observe_min=min_obs, leave_by=leave_by, arrive_at=arrive, travel=travel,
-                      leave_reason=leave_reason, hard_end=hard_end)
+                      leave_reason=leave_reason, hard_end=hard_end, busy=busy)
+            if busy and not (travel.get("back_min") or travel.get("go_min")):
+                c["notes"].append("다른 일정 앞뒤의 이동 시간은 확인하지 못해 일정 시간만 제외함")
             if rb and back and not back.get("ok"):
                 c.update(status="fail", status_label=STATUS_LABEL["fail"], cause="no_route", observe=None,
                          observe_minutes=0, reasons=[f"귀가 경로를 확인하지 못함 ({back['error']['message']})"])

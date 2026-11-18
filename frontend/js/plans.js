@@ -68,7 +68,7 @@ function card(p, sameNight) {
       ${p.memo ? `<dt>메모</dt><dd>${esc(p.memo)}</dd>` : ""}
       <dt>생성</dt><dd>${fmt.dt(p.created_at)}${p.updated_at !== p.created_at ? ` · 수정 ${fmt.dt(p.updated_at)}` : ""}</dd>
     </dl>
-    <div class="actions"><button class="edit">수정</button><button class="danger del">삭제</button></div>
+    <div class="actions"><button class="edit">수정</button><button class="cal">캘린더 등록</button><button class="danger del">삭제</button></div>
     <form class="form-grid" hidden></form>`;
   div.querySelector(".del").onclick = async () => {
     if (!confirm(`#${p.id} 계획을 삭제할까요?`)) return;
@@ -77,6 +77,15 @@ function card(p, sameNight) {
       toast(`#${p.id} 삭제됨`);
       load();
     } catch (e) { toast(esc(e.message), "err"); }
+  };
+  div.querySelector(".cal").onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      const r = await api("POST", `/api/plans/${p.id}/calendar`);
+      toast(`캘린더(${esc(r.provider)})에 등록됨: ${esc(r.event.title)} ${fmt.dt(r.event.start)}${r.note ? `<br>${esc(r.note)}` : ""}`);
+      loadSchedule();
+    } catch (err) { toast(esc(err.message), "err"); }
+    e.target.disabled = false;
   };
   const form = div.querySelector("form");
   div.querySelector(".edit").onclick = () => {
@@ -109,6 +118,46 @@ function buildForm(form, p) {
     } catch (err) { toast(esc(err.message), "err"); }
   };
 }
+
+// ---------------------------------------------------------------- 내 일정 (F3023)
+const $sched = document.getElementById("sched-list");
+
+function today() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+async function loadSchedule() {
+  try {
+    const r = await api("GET", `/api/schedule?start=${today()}&days=30`);
+    document.getElementById("sched-provider").textContent =
+      `${r.provider === "google" ? "Google Calendar" : "로컬 저장소"} · 관측 계획을 세울 때 이 일정 시간은 피해서 판단해요`;
+    if (!r.events.length) { $sched.innerHTML = `<div class="empty">앞으로 30일 동안 일정이 없어요.</div>`; return; }
+    $sched.innerHTML = r.events.map((e) => `
+      <div class="list-item" style="cursor:default;display:flex;align-items:center;gap:8px">
+        <div style="flex:1"><div class="t">${esc(e.title)}</div>
+          <div class="s">${fmt.dt(e.start)} ~ ${fmt.dt(e.end)}${e.plan_id ? ` · 관측 계획 #${esc(e.plan_id)}` : ""}</div></div>
+        <button class="danger" data-id="${esc(e.id)}">삭제</button></div>`).join("");
+    $sched.querySelectorAll("button[data-id]").forEach((b) => (b.onclick = async () => {
+      try { await api("DELETE", `/api/schedule/${b.dataset.id}`); loadSchedule(); } catch (err) { toast(esc(err.message), "err"); }
+    }));
+  } catch (e) {
+    $sched.innerHTML = `<div class="empty">⚠ ${esc(e.message)}</div>`;
+  }
+}
+
+document.getElementById("sched-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  try {
+    await api("POST", "/api/schedule", { title: f.title.value, start: f.start.value.slice(0, 16), end: f.end.value.slice(0, 16) });
+    e.target.reset();
+    toast("일정 추가됨");
+    loadSchedule();
+  } catch (err) { toast(esc(err.message), "err"); }
+};
+loadSchedule();
 
 document.getElementById("reload").onclick = load;
 document.getElementById("clear-filter").onclick = () => { $filter.value = ""; load(); };

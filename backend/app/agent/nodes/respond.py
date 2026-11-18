@@ -23,6 +23,7 @@ MISSING_TEXT = {
     "location": "어느 지역 기준인지 (예: '서울', '양평')",
     "candidates": "저장할 후보 (먼저 관측 계획을 요청해 주세요)",
     "save_choice": "저장할 후보 번호 (예: '1번 저장해줘')",
+    "plan_for_calendar": "캘린더에 등록할 계획 (먼저 계획을 저장하거나 '3번 계획 등록해줘'처럼 번호를 알려 주세요)",
 }
 
 
@@ -45,6 +46,7 @@ SOURCE_BY_TOOL = {
     "search_observation_sites": "카카오 로컬",
     "get_drive_time": "카카오모빌리티",
     "search_astro_guide": "한국어 위키백과(지식 문서)",
+    "get_schedule": "내 일정(캘린더)",
 }
 MIN_GUIDE_SCORE = 0.4
 
@@ -74,6 +76,8 @@ def criteria(state: dict) -> list[str]:
         out.append(f"귀가 {cond['return_by']}: 철수 시각에 출발하는 기준의 실제 이동 시간(카카오모빌리티)으로 철수 시한 계산")
     if cond.get("stay_until"):
         out.append(f"관측지 체류 한계: {cond['stay_until']}")
+    if any(p["tool"] == "get_schedule" for p in state.get("plan", [])):
+        out.append("내 일정: 그 밤의 다른 일정 시간(이동 시간을 알면 앞뒤 이동 시간 포함)은 관측 가능 시간에서 제외")
     out.extend(ex.get("criteria", []))
     return out
 
@@ -99,6 +103,7 @@ def plan_payload(state: dict) -> tuple[dict, list[dict]]:
             "observe_minutes": c["observe_minutes"], "status_label": c["status_label"], "goal": c["goal_label"],
             "dark": c["dark"], "moon_up": c["moon_up"], "weather": c["weather"].get("summary"),
             "leave_by": c["leave_by"], "travel": c["travel"], "reasons": c["reasons"], "notes": c["notes"],
+            "other_schedules_that_night": c.get("busy"),
         })
     payload = {
         "conditions": {FIELD_LABEL.get(k, k): (GOAL_LABEL.get(v, v) if k == "goal" else v)
@@ -170,6 +175,20 @@ def respond(state: dict, config, em) -> dict:
         text += "\n계획 관리 화면에서 수정·삭제할 수 있어요."
         return {"status": "saved", "reply": text}
 
+    if intent == "CALENDAR":
+        r = state.get("calendar_result") or {}
+        if r.get("ok"):
+            ev = r["data"]["event"]
+            text = (f"계획 #{r['data']['plan_id']}을(를) 캘린더({r['meta'].get('provider')})에 등록했어요: "
+                    f"**{ev['title']}** {ev['start'].replace('T', ' ')} ~ {ev['end'][11:16]}")
+            if r["meta"].get("note"):
+                text += f"\n({r['meta']['note']})"
+            if ev.get("link"):
+                text += f"\n{ev['link']}"
+            return {"status": "saved", "reply": text}
+        err = r.get("error") or {}
+        return {"status": "error", "reply": f"캘린더에 등록하지 못했어요: {err.get('message', '알 수 없는 오류')}"}
+
     if intent == "CHAT":
         try:
             reply = chat_text(RESPOND_CHAT_SYSTEM, state["message"], em, "respond", "chat")
@@ -186,6 +205,7 @@ def respond(state: dict, config, em) -> dict:
                           for r in state.get("site_runs", [])],
                 "events": state.get("extra", {}).get("events"),
                 "guide": _guide_payload(state.get("extra", {}).get("guide")),
+                "schedule": state.get("extra", {}).get("schedule"),
                 "errors": state.get("errors", []),
                 "source": ", ".join(SOURCE_BY_TOOL[p["tool"]] for p in state.get("plan", []) if p["tool"] in SOURCE_BY_TOOL)}
         guide = data["guide"]

@@ -19,6 +19,19 @@
       </div>
       <div class="panel-body" id="list"><div class="empty">불러오는 중…</div></div>
     </section>
+
+    <section class="panel" style="max-width: 980px; margin: 16px auto 0;">
+      <div class="panel-head">내 일정 <span class="sub" id="sched-provider">관측 계획을 세울 때 이 일정 시간은 피해서 판단해요</span></div>
+      <div class="panel-body">
+        <form id="sched-form" class="form-grid" style="grid-template-columns: 2fr 1fr 1fr auto; margin-top: 0; align-items: end;">
+          <label>제목<input name="title" required maxlength="100" placeholder="예: 회식"></label>
+          <label>시작<input name="start" type="datetime-local" required></label>
+          <label>종료<input name="end" type="datetime-local" required></label>
+          <button class="primary" type="submit">일정 추가</button>
+        </form>
+        <div id="sched-list" style="margin-top: 12px;"></div>
+      </div>
+    </section>
   </main>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>

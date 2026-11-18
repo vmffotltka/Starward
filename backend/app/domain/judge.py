@@ -60,10 +60,13 @@ def judge(
     travel: dict | None = None,        # 표시용 이동 정보
     leave_reason: str | None = None,   # 철수 시한의 근거 설명
     hard_end: datetime | None = None,  # 이동 시간을 빼기 전의 시각 제약 (귀가 시각 / 체류 한계)
+    busy: list[dict] | None = None,    # 그 밤의 다른 일정 [{title, start, end, block: [s, e]}] (F3023)
 ) -> dict[str, Any]:
     windows = _ivs(night["windows"])
     dark = (tl.parse_dt(night["dark_start"]), tl.parse_dt(night["dark_end"]))
-    time_ok = tl.clip(windows, arrive_at, leave_by)
+    time_ok_free = tl.clip(windows, arrive_at, leave_by)
+    busy_ivs = [(tl.parse_dt(b["block"][0]), tl.parse_dt(b["block"][1])) for b in (busy or [])]
+    time_ok = tl.subtract(time_ok_free, busy_ivs)
 
     notes: list[str] = []
     reasons: list[str] = []
@@ -116,9 +119,13 @@ def judge(
             else:
                 cause = "dark"
                 reasons.append(f"완전히 어두운 시간(천문박명 이후)이 {dark_len}분뿐{limit_txt} — 최소 {min_obs}분 필요")
-        elif lt < min_obs:
+        elif L(time_ok_free) < min_obs:
             cause = "time"
-            reasons.append((leave_reason or "시간 제약") + f" → 그 안에 관측 가능한 시간 {lt}분")
+            reasons.append((leave_reason or "시간 제약") + f" → 그 안에 관측 가능한 시간 {L(time_ok_free)}분")
+        elif lt < min_obs:
+            cause = "schedule"
+            names = ", ".join(f"'{b['title']}'({b['start'][11:16]}~{b['end'][11:16]})" for b in busy or [])
+            reasons.append(f"그 밤 다른 일정 {names} 때문에 관측 가능한 시간이 {lt}분")
         else:
             cause = "weather"
             reasons.append(f"구름·비로 관측 가능한 시간이 부족 (맑음 {L(best_clear)}분, 구름많음 포함 {L(best_partly)}분)")
@@ -139,6 +146,7 @@ def judge(
         "arrive_at": tl.fmt(arrive_at),
         "travel": travel or {},
         "weather": weather,
+        "busy": [{k: b[k] for k in ("title", "start", "end")} for b in busy or []],
         "reasons": reasons,
         "notes": [n for n in notes if n],
         "min_observe_min": min_obs,

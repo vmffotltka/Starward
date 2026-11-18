@@ -24,6 +24,7 @@ FAILURE_CODES: dict[str, dict[str, Any]] = {
     "NO_FORECAST":   {"replannable": False, "desc": "예보 범위 밖"},
     "NO_ROUTE":      {"replannable": True,  "desc": "경로 없음"},
     "NO_INDEX":      {"replannable": False, "desc": "RAG 색인 없음"},
+    "NO_CALENDAR_AUTH": {"replannable": False, "desc": "캘린더 계정 연결 필요"},
     "NETWORK_ERROR": {"replannable": False, "desc": "네트워크 오류"},
     "API_ERROR":     {"replannable": False, "desc": "외부 API 기타 오류"},
 }

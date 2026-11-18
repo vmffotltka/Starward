@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from ...calendar_sync.providers import enabled as calendar_enabled
 from ...tools import registry
 from ..llm import LLMError, chat_json
 from ..prompts import PLAN_SYSTEM, plan_user
@@ -45,6 +46,12 @@ def validate_plan(intent: str, cond: dict, chosen: list[str]) -> tuple[list[str]
             and any(cond.get(k) for k in ("origin", "region")) and "천문대" not in str(cond):
         tools.remove("search_observation_sites")
         fixes.append("사실 조회는 사용자가 말한 지역의 좌표로 충분해 관측지 검색 제외")
+    if intent == "PLAN" and calendar_enabled() and "get_schedule" not in tools:
+        tools.append("get_schedule")
+        fixes.append("그 밤의 다른 일정을 제약에 반영하려고 get_schedule 추가")
+    if "register_calendar" in tools:
+        tools.remove("register_calendar")
+        fixes.append("캘린더 등록은 저장된 계획에 대해서만 별도 요청으로 처리")
     if intent == "PLAN" and "search_astro_guide" in tools:
         tools.remove("search_astro_guide")
         fixes.append("관측 계획 계산에는 지식 문서 검색이 필요 없어 제외")
@@ -86,7 +93,8 @@ def build_exec(cond: dict, exclude_ids: list[str]) -> tuple[dict, list[str]]:
 @traced("plan")
 def plan(state: dict, config, em) -> dict:
     intent, cond, message = state["intent"], state["conditions"], state["message"]
-    tools_desc = "\n".join(f"- {s['function']['name']}: {s['function']['description']}" for s in registry.specs())
+    tools_desc = "\n".join(f"- {s['function']['name']}: {s['function']['description']}" for s in registry.specs()
+                           if s["function"]["name"] != "register_calendar")
     try:
         out = chat_json(PLAN_SYSTEM.format(tools=tools_desc), plan_user(intent, cond, message), em, "plan", "tool_selection")
         chosen = [t for t in out.get("tools", []) if isinstance(t, str)]

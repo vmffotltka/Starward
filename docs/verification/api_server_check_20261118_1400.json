@@ -7,17 +7,17 @@
   {
     "check": "health: 로깅 Agent 구독 중",
     "pass": true,
-    "note": "{\"running\": true, \"received\": 34, \"stored\": 34, \"failed\": 0}"
+    "note": "{\"running\": true, \"received\": 0, \"stored\": 0, \"failed\": 0, \"evaluated\": 0, \"diagnosed\": 0}"
   },
   {
-    "check": "tools: 등록된 Tool 5종 (외부 API 툴)",
+    "check": "tools: 외부 API 툴 5종 + 로컬 서버 API 툴 구분 등록",
     "pass": true,
-    "note": "search_observation_sites, get_dark_windows, get_astro_events, get_sky_forecast, get_drive_time"
+    "note": "external=['search_observation_sites', 'get_dark_windows', 'get_astro_events', 'get_sky_forecast', 'get_drive_time'] local=['search_astro_guide', 'get_schedule', 'register_calendar']"
   },
   {
     "check": "대화·계획·로그 API 가 서로 다른 경로",
     "pass": true,
-    "note": "/api/chat /api/chat/stream /api/health /api/logs /api/logs/{session_id} /api/plans /api/plans/{plan_id} /api/tools"
+    "note": "/api/chat /api/chat/stream /api/health /api/logs /api/logs/runs/{run_id}/evaluate /api/logs/runs/{run_id}/evaluation /api/logs/{session_id} /api/plans /api/plans/{plan_id} /api/plans/{plan_id}/calendar /api/schedule /api/schedule/{event_id} /api/tools"
   },
   {
     "check": "이벤트: 단계 진입·종료 발행",
@@ -27,7 +27,7 @@
   {
     "check": "이벤트: Tool 호출 요청·응답·소요 시간",
     "pass": true,
-    "note": "tool_result 3건"
+    "note": "tool_result 4건"
   },
   {
     "check": "이벤트: LLM 판단과 이유 (의도 분류·계획)",
@@ -42,7 +42,7 @@
   {
     "check": "로그: 발행한 이벤트가 모두 저장됨",
     "pass": true,
-    "note": "발행 24 / 저장 24"
+    "note": "발행 27 / 저장 27"
   },
   {
     "check": "로그: 상세가 실행 순서대로",
@@ -57,7 +57,7 @@
   {
     "check": "로그: 목록 조회",
     "pass": true,
-    "note": "3개 세션"
+    "note": "6개 세션"
   },
   {
     "check": "로그: 수정 API 없음 (PUT/PATCH 405)",
@@ -72,17 +72,17 @@
   {
     "check": "로깅 Agent: LLM 호출 코드 없음",
     "pass": true,
-    "note": "__future__:annotations; :sys; :threading; events.bus:EventBus,bus; storage:runlogs"
+    "note": "__future__:annotations; :sys; :threading; concurrent.futures:ThreadPoolExecutor; config:env_int,env_str; events.bus:EventBus,bus; storage:evaluations,runlogs; :evaluator"
   },
   {
     "check": "계획: 저장 (핵심 값 + 생성 일시)",
     "pass": true,
-    "note": "#2 검증용 관측지 2026-11-18 관측"
+    "note": "#4 검증용 관측지 2026-11-18 관측"
   },
   {
     "check": "계획: 같은 날 시간이 겹치면 저장하고 겹침 알림",
     "pass": true,
-    "note": "[{\"id\": 2, \"title\": \"검증용 관측지 2026-11-18 관측\", \"span\": [\"2026-11-18T21:00\", \"2026-11-18T23:00\"]}]"
+    "note": "[{\"id\": 4, \"title\": \"검증용 관측지 2026-11-18 관측\", \"span\": [\"2026-11-18T21:00\", \"2026-11-18T23:00\"]}]"
   },
   {
     "check": "계획: 목록·상세 조회",

@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .agent.llm import model_name
-from .api import chat, logs, plans
+from .api import chat, logs, plans, schedule
 from .api.schemas import Health
 from .config import API_KEY_NAMES, env_str, key_status
 from .logging_agent.agent import logging_agent
@@ -40,6 +40,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.include_router(chat.router, prefix="/api")
 app.include_router(plans.router, prefix="/api")
 app.include_router(logs.router, prefix="/api")
+app.include_router(schedule.router, prefix="/api")
 
 
 @app.get("/api/health", response_model=Health, tags=["상태"], summary="서버 상태와 API 키 설정 여부 (값은 노출 안 함)")

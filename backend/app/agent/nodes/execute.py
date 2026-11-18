@@ -210,6 +210,19 @@ def execute(state: dict, config, em) -> dict:
         if r["dark_meta"].get("default_note") and r["dark_meta"]["default_note"] not in notes:
             notes.append(r["dark_meta"]["default_note"])
     site_runs.extend(runs)
+
+    # 5) 그 밤의 다른 일정 (F3023) — 관측지와 무관하므로 밤마다 한 번
+    if "get_schedule" in tools:
+        night_dates = sorted({n["date"] for r in runs for n in r["nights"]}) \
+            or (cond.get("nights") or [now_kst().date().isoformat()])
+        sched = dict(extra.get("schedule") or {})
+        for n in night_dates:
+            res = call_tool(em, NODE, "get_schedule", {"date": n}, rnd, memo)
+            if res["ok"]:
+                sched[n] = res["data"]["events"]
+            else:
+                errors.append({"tool": "get_schedule", "night": n, **res["error"]})
+        extra["schedule"] = sched
     return {"exec": ex, "origin": origin, "site_runs": site_runs, "extra": extra, "errors": errors, "notes": notes,
             "tool_memo": memo}
 
