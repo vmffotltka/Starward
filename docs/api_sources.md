@@ -11,6 +11,7 @@
 | 2 | 천문현상 정보 (`getAstroEventInfo`) | 한국천문연구원 (공공데이터포털) | 후보 조회 F3002 보충 — 유성우 등 이벤트 | `apis.data.go.kr/B090041/openapi/service/AstroEventInfoService` | serviceKey | 확인 필요 | 확인 필요 |
 | 3 | 단기예보 조회서비스 (`getVilageFcst`) | 기상청 (공공데이터포털) | 상세정보 F3003 — 구름(SKY)·강수(PTY/POP) | `apis.data.go.kr/1360000/VilageFcstInfoService_2.0` | serviceKey | 확인 필요 | 확인 필요 |
 | 4 | 로컬 키워드 검색 (`/v2/local/search/keyword.json`) | 카카오 | 보조 정보 F3004 — 관측지 이름·주소·좌표·링크 | `dapi.kakao.com` | `Authorization: KakaoAK {키}` | 확인 필요 (콘솔 > 쿼터) | 카카오 디벨로퍼스 운영정책 |
+| 5 | 미래 운행 정보 길찾기 (`/v1/future/directions`) | 카카오모빌리티 | 보조 정보 F3004 — 출발 시각 기준 이동 시간·거리 | `apis-navi.kakaomobility.com` | `Authorization: KakaoAK {키}` (4번과 같은 키) | 확인 필요 (콘솔 > 쿼터) | 카카오모빌리티 이용약관 |
 | - | SSAFY GMS | SSAFY | LLM (의도 분석·계획·응답) | `.env` 의 `GMS_BASE_URL` | GMS 키 | 확인 필요 | SSAFY 교육 목적 사용 |
 
 ## 2. 키 발급 절차
@@ -26,7 +27,7 @@
    - 승인 직후에는 `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` 가 날 수 있다 (반영까지 보통 수십 분~1시간 정도). 이때는 키가 틀린 게 아니므로 기다렸다가 다시 호출한다.
    - Encoding 키를 넣으면 이중 인코딩되어 인증 오류가 난다 → **Decoding 키**를 사용.
 
-### 카카오 (4번)
+### 카카오 (4·5번 공통 키)
 1. https://developers.kakao.com 로그인 > 내 애플리케이션 > 애플리케이션 추가하기
 2. 앱 키 > **REST API 키** 를 `.env` 의 `KAKAO_REST_API_KEY` 에 넣기
 3. 호출 시 403 + `OPEN_MAP_AND_LOCAL` 오류가 나면 콘솔에서 **카카오맵(로컬) 사용 설정**을 켠다.

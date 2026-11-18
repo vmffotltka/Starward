@@ -2,7 +2,7 @@
 
 실행
     python scripts/check_apis.py                 # 전체
-    python scripts/check_apis.py kakao kma       # 일부만 (kakao, riseset, events, kma, gms)
+    python scripts/check_apis.py kakao kma       # 일부만 (kakao, route, riseset, events, kma, gms)
 
 확인하는 것
     1) 각 API 를 코드로 한 번씩 호출해 응답을 받는다              (도메인 조건 확인)
@@ -41,6 +41,7 @@ RISESET_URL = "https://apis.data.go.kr/B090041/openapi/service/RiseSetInfoServic
 EVENTS_URL = "https://apis.data.go.kr/B090041/openapi/service/AstroEventInfoService/getAstroEventInfo"
 KMA_URL = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst"
 KAKAO_URL = "https://dapi.kakao.com/v2/local/search/keyword.json"
+KAKAO_FUTURE_ROUTE_URL = "https://apis-navi.kakaomobility.com/v1/future/directions"
 
 
 # --------------------------------------------------------------------------- 공통 응답 형식
@@ -161,6 +162,33 @@ def kakao_search(query: str, lat: float | None = None, lon: float | None = None,
         }
         for d in docs
     ])
+
+
+def kakao_drive_time(origin: dict, dest: dict, departure: str) -> dict:
+    """카카오모빌리티 미래 운행 길찾기. departure = 'YYYYMMDDHHMM' (출발 예정 시각)."""
+    key = os.getenv("KAKAO_REST_API_KEY")
+    if not key:
+        return fail("NO_API_KEY", "KAKAO_REST_API_KEY 가 .env 에 없습니다")
+    params = {
+        "origin": f'{origin["lon"]},{origin["lat"]}',
+        "destination": f'{dest["lon"]},{dest["lat"]}',
+        "departure_time": departure,
+        "summary": "true",
+    }
+    try:
+        r = requests.get(KAKAO_FUTURE_ROUTE_URL, params=params, headers={"Authorization": f"KakaoAK {key}"}, timeout=TIMEOUT)
+    except requests.RequestException as e:
+        return fail("NETWORK_ERROR", type(e).__name__)
+    if r.status_code in (401, 403):
+        return fail("AUTH_ERROR", f"HTTP {r.status_code}", raw=r.text[:300])
+    if r.status_code != 200:
+        return fail("HTTP_ERROR", f"HTTP {r.status_code}", raw=r.text[:300])
+    routes = r.json().get("routes") or []
+    if not routes or routes[0].get("result_code") != 0:
+        code = routes[0].get("result_code") if routes else None
+        return fail("NO_ROUTE", f"경로 없음 (result_code={code})")
+    s = routes[0]["summary"]
+    return ok({"duration_min": round(s["duration"] / 60), "distance_km": round(s["distance"] / 1000, 1), "departure": departure})
 
 
 def kasi_riseset(lat: float, lon: float, ymd: str) -> dict:
@@ -303,6 +331,14 @@ def run(selected: set[str]) -> list[dict]:
         record("kakao: 결과 없음 케이스", "kakao", kakao_search, "zzqx존재하지않는관측지qq")
     print(f"       -> 이후 호출에 사용할 위치: {site['name']} ({site['lat']:.4f}, {site['lon']:.4f})")
 
+    # 1-1) 카카오모빌리티: 서울시청 -> 관측지, 관측지 -> 서울시청(오늘 밤 01시 출발) 이동 시간
+    if "route" in selected:
+        tonight_1am = (now + timedelta(days=1)).strftime("%Y%m%d") + "0100"
+        go = (now + timedelta(hours=1)).strftime("%Y%m%d%H00")
+        record("route: 서울 -> 관측지 (1시간 뒤 출발)", "route", kakao_drive_time, FALLBACK_SITE, site, go)
+        record("route: 관측지 -> 서울 (내일 01시 출발)", "route", kakao_drive_time, site, FALLBACK_SITE, tonight_1am)
+        record("route: 바다 한가운데 케이스", "route", kakao_drive_time, FALLBACK_SITE, {"lat": 36.0, "lon": 124.0}, go)
+
     # 2) 천문연 출몰시각: 오늘 + 내일 (새벽 천문박명은 다음 날 값이 필요)
     if "riseset" in selected:
         record(f"riseset: {today}", "riseset", kasi_riseset, site["lat"], site["lon"], today)
@@ -328,7 +364,7 @@ def run(selected: set[str]) -> list[dict]:
 
 
 def main():
-    all_groups = {"kakao", "riseset", "events", "kma", "gms"}
+    all_groups = {"kakao", "route", "riseset", "events", "kma", "gms"}
     selected = set(sys.argv[1:]) & all_groups or all_groups
     print(f"== 외부 API 호출 확인 ({datetime.now(KST):%Y-%m-%d %H:%M} KST) ==")
     results = run(selected)

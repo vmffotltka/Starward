@@ -1,0 +1,97 @@
+[
+  {
+    "check": "kakao: '천문대' 검색",
+    "group": "kakao",
+    "elapsed_ms": 251,
+    "ok": true,
+    "data": [
+      {
+        "name": "별마로천문대",
+        "address": "강원특별자치도 영월군 영월읍 영흥리 154-3",
+        "lat": 37.198329239614836,
+        "lon": 128.48678249137436,
+        "url": "http://place.map.kakao.com/15280358",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "김해천문대",
+        "address": "경남 김해시 가야테마길 254",
+        "lat": 35.25311871020784,
+        "lon": 128.88730124169894,
+        "url": "http://place.map.kakao.com/8238937",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "보현산 천문대",
+        "address": "경북 영천시 화북면 정각길 475",
+        "lat": 36.1639103134407,
+        "lon": 128.976270786402,
+        "url": "http://place.map.kakao.com/7899485",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "송암스페이스센터",
+        "address": "경기 양주시 장흥면 권율로185번길 103",
+        "lat": 37.73580062615937,
+        "lon": 126.94281120338697,
+        "url": "http://place.map.kakao.com/7956717",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      },
+      {
+        "name": "중미산천문대",
+        "address": "경기 양평군 옥천면 중미산로 1268",
+        "lat": 37.5817519529247,
+        "lon": 127.459372465932,
+        "url": "http://place.map.kakao.com/8069766",
+        "category": "여행 > 관광,명소 > 천문대",
+        "distance_m": null
+      }
+    ]
+  },
+  {
+    "check": "kakao: 결과 없음 케이스",
+    "group": "kakao",
+    "elapsed_ms": 242,
+    "ok": false,
+    "error": {
+      "code": "NO_RESULT",
+      "message": "'zzqx존재하지않는관측지qq' 검색 결과 없음"
+    }
+  },
+  {
+    "check": "route: 서울 -> 관측지 (1시간 뒤 출발)",
+    "group": "route",
+    "elapsed_ms": 1365,
+    "ok": true,
+    "data": {
+      "duration_min": 173,
+      "distance_km": 193.0,
+      "departure": "202611181200"
+    }
+  },
+  {
+    "check": "route: 관측지 -> 서울 (내일 01시 출발)",
+    "group": "route",
+    "elapsed_ms": 1472,
+    "ok": true,
+    "data": {
+      "duration_min": 152,
+      "distance_km": 184.5,
+      "departure": "202611190100"
+    }
+  },
+  {
+    "check": "route: 바다 한가운데 케이스",
+    "group": "route",
+    "elapsed_ms": 248,
+    "ok": false,
+    "error": {
+      "code": "NO_ROUTE",
+      "message": "경로 없음 (result_code=103)"
+    }
+  }
+]
