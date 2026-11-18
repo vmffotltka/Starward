@@ -116,7 +116,7 @@
 - [x] 스크린샷·실행 로그 첨부 (`../screenshots/`, [sample_run_log.md](sample_run_log.md))
 - [x] 요구사항 정의서·Agent 설계 문서·Tool 정의서·API 명세서·소스코드·실행 로그 샘플·README
 - [ ] 3일차 셀프 체크리스트 (배포 후 진행)
-- [ ] `api_sources.md` 의 호출 한도 칸 (각 콘솔에서 확인 후 기입)
+- [x] `api_sources.md` 의 호출 한도·라이선스 (각 콘솔에서 확인 후 기입, 기상청은 출처표시 의무 → 화면에 표시)
 
 ## 다시 실행하기
 
