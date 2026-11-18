@@ -130,3 +130,8 @@
 .\.venv\Scripts\python.exe scripts\verify_rag.py
 .\.venv\Scripts\python.exe scripts\verify_calendar.py
 ```
+
+## 추가: F3023 Google Calendar 실계정 확인 (2026-11-18 15:12)
+
+`scripts/verify_calendar_google.py` — **7/7** (`calendar_google_check_20261118_1512.json`): Google 구현체 조회, 실제 Google 일정('야간 회의 (플래너 테스트)' 01:00~03:30)이 관측 계획 판단에 반영 → 사유 '그 밤 다른 일정 … 때문에 관측 가능한 시간이 30분', `register_calendar(plan_id=6)` 로 Google 일정 등록(제목·시각 = 저장소 값), 테스트 일정 삭제.
+
