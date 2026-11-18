@@ -248,6 +248,8 @@ main.page { padding: 20px 28px 28px; max-width: 1680px; margin: 0 auto; }
 .fact .ic { font-size: 15px; line-height: 1.4; }
 .fact .k { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .03em; }
 .fact .v { color: var(--text); }
+.fact .src { margin-left: 6px; font-size: 10.5px; font-weight: 600; color: var(--faint); letter-spacing: 0; }
+.fact .src::before { content: "· "; }
 .card .addr { margin-top: 10px; font-size: 13px; color: var(--muted); }
 .card .reason { margin-top: 6px; font-size: 13.5px; color: var(--text-2); padding-left: 14px; position: relative; }
 .card .reason::before { content: "•"; position: absolute; left: 2px; color: var(--muted); }

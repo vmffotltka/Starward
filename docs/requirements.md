@@ -48,7 +48,7 @@
 | F3019 | UI | 실행 과정 및 상태 표시 | 단계·Tool 이력 실시간 타임라인, 재계획 지점 강조, 처리 중 표시, Tool 실패·키 누락 안내 | 필수 | `frontend/js/timeline.js`, `chat.js` | 스크린샷 |
 | F3020 | 로깅 | 이상 징후 판단 | 규칙 판정(반복 호출·재계획 과다·계획 외 호출·응답 없는 호출·응답 불일치, 근거 없으면 판정 불가), 이상일 때만 LLM 진단(판정과 분리), 메인 Agent 참조 | 심화 | `logging_agent/evaluator.py` | logging_eval_check 9/9 |
 | F3021 | Agent | Planner·Worker 구조 전환 | 작업 목록·고정 인자, Worker 실패 시에만 LLM, 로깅 Agent 검증 → 재구성, 구조 비교 | 심화 | `nodes/planner.py`, `worker_llm.py` | planner_worker_check 17/17, mode_comparison |
-| F3022 | Tool | RAG 검색 Tool | 한국어 위키백과 관측 문서 45개 Chroma 색인, 지식 질문에 선택, 근거 문서·출처 제시, 색인 없으면 `NO_INDEX` | 심화 | `tools/astro_guide.py`, `rag/` | rag_check 8/8 |
+| F3022 | Tool | RAG 검색 Tool | 한국어 위키백과 관측 문서 45개 Chroma 색인, 지식 질문에 선택, 근거 문서·출처 제시, 색인 없으면 `NO_INDEX`. **※ 2회차 Vector DB 는 다른 도메인이라 이 도메인 질문에 쓸 수 없어, 같은 구조(문서 수집 → 분할 → 임베딩 → Chroma)로 천체 관측 문서를 새로 색인함** | 심화 | `tools/astro_guide.py`, `rag/`, `scripts/build_rag_index.py` | rag_check 8/8, deep_vs_base |
 | F3023 | Tool | 캘린더 연동 Tool | 일정 조회·등록(plan_id 만), 로컬 구현체 → Google Calendar 교체, 조회 일정을 제약 판단에 반영 | 심화 | `tools/schedule.py`, `calendar_sync/` | calendar_check 12/12 |
 
 ## 3. 비기능적 요구사항

@@ -38,7 +38,7 @@
   {
     "check": "Planner·Worker·로깅 Agent 사이 메시지가 실행 로그에 저장",
     "pass": true,
-    "note": "117건 저장",
+    "note": "135건 저장",
     "data": null
   },
   {

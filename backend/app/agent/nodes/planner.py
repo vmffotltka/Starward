@@ -138,11 +138,11 @@ def route_after_planner(state: dict) -> str:
 @traced("verify")
 def verify(state: dict, config, em) -> dict:
     """로깅 Agent 의 규칙 판정으로 Worker 수행 결과를 검증한다 (LLM 없음)."""
-    from ...logging_agent.evaluator import evaluate
+    from ...logging_agent.agent import logging_agent
 
     last_tasks = max((e["seq"] for e in em.trace if e["type"] == "task_list"), default=0)
     window = [e for e in em.trace if e["seq"] >= last_tasks]
-    res = evaluate(window, max_replan(), partial=True)
+    res = logging_agent.verify_live(window)
     warnings = [w["rule"] for w in res["warnings"]]
     em.emit("verification", "verify", verifier="logging_agent", verdict=res["verdict"], warnings=warnings,
             unknown_rules=res.get("unknown_rules", []))

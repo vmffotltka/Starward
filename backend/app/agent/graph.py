@@ -8,6 +8,7 @@ analyze ─┬─(CHAT/되묻기/오류)─────────────�
 """
 from __future__ import annotations
 
+import sys
 import time
 import uuid
 
@@ -137,7 +138,8 @@ def run_turn(session_id: str | None, message: str) -> dict:
         graph = GRAPH_PW if mode == "planner_worker" else GRAPH
         final = graph.invoke(init, config={"configurable": {"emitter": em}, "recursion_limit": 80})
     except Exception as e:  # noqa: BLE001 - 어떤 경우에도 응답은 돌려준다
-        em.emit("run_error", None, error=type(e).__name__, message=str(e)[:300])
+        print(f"[agent] 실행 오류: {type(e).__name__}: {e}", file=sys.stderr)   # 상세는 서버 로그로만 (NF3002)
+        em.emit("run_error", None, error=type(e).__name__)
         final = {**init, "status": "error", "reply": "처리 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요."}
 
     # 대화 맥락 갱신 (F3010) — Tool 원본 응답은 남기지 않는다

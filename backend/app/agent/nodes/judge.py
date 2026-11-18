@@ -87,6 +87,11 @@ def build_candidates(state: dict) -> list[dict]:
                          observe_minutes=0, reasons=[f"귀가 경로를 확인하지 못함 ({back['error']['message']})"])
             if back and back.get("estimated"):
                 c["notes"].append("귀가 이동 시간은 지금 출발 기준으로 조회된 값(추정)")
+            est = run.get("go_est", {}).get(n)
+            if est and c["observe"] and "go_min" not in c["travel"]:
+                # 관측 시작에 맞춰 도착하려면 늦어도 언제 출발해야 하는지 역산 (실측 이동 시간 기준)
+                c["travel"] = {**c["travel"], "go_min": est["go_min"],
+                               "depart_by": tl.fmt(tl.parse_dt(c["observe"][0]) - timedelta(minutes=est["go_min"]))}
             goal = "moon_ok" if run["moon_policy"] == "ignore" else (cond.get("goal") or "stars")
             c.update(candidate_id=f'{site["site_id"]}@{n}#{run["round"]}', round=run["round"], site=site,
                      goal=goal, goal_label=GOAL_LABEL.get(goal, goal))

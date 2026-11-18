@@ -78,6 +78,10 @@ class LoggingAgent:
                 self.diagnosed += 1
         return evaluations.get(run_id)
 
+    def verify_live(self, events: list[dict]) -> dict:
+        """Planner·Worker 구조(F3021)의 실행 중 검증. 규칙 판정만 하고 LLM 은 부르지 않는다."""
+        return evaluator.evaluate(events, env_int("MAX_REPLAN", 3), partial=True)
+
     def stats(self) -> dict:
         return {"running": self.running, "received": self.received, "stored": self.stored, "failed": self.failed,
                 "evaluated": self.evaluated, "diagnosed": self.diagnosed}

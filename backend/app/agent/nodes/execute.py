@@ -10,7 +10,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
-from ...config import now_kst
+from ...config import env_int, now_kst
 from ...domain import timeline as tl
 from ...domain.judge import abs_time
 from ...tools.base import ToolError
@@ -55,10 +55,22 @@ def _back_trip(em, site: dict, origin: dict, return_by: datetime, rnd: int, memo
             "leave_by": tl.fmt(return_by - timedelta(minutes=dur)), "estimated": estimated}
 
 
+def _may_qualify(night: dict, back: dict | None, return_by: datetime | None, cond: dict) -> bool:
+    """귀가 제약을 고려해도 최소 관측 시간을 채울 수 있는 구간이 남는가 (하늘 상태는 아직 모름)."""
+    min_obs = int(cond.get("min_observe_min") or env_int("MIN_OBSERVE_MIN", 60))
+    windows = [(tl.parse_dt(s), tl.parse_dt(e)) for s, e in night["windows"]]
+    if return_by:
+        if not back or not back.get("ok"):
+            return False
+        windows = tl.clip(windows, None, tl.parse_dt(back["leave_by"]))
+    best = tl.longest(windows)
+    return bool(best) and tl.minutes(best) >= min_obs
+
+
 def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], origin: dict | None, memo: dict,
                node: str = DEFAULT_NODE) -> dict:
     run = {"round": rnd, "site": site, "moon_policy": ex["moon_policy"], "nights": [],
-           "forecast": {}, "back": {}, "go": {}, "errors": [], "fatal": None, "dark_meta": {}}
+           "forecast": {}, "back": {}, "go": {}, "go_est": {}, "errors": [], "fatal": None, "dark_meta": {}}
     if "get_dark_windows" in tools:
         res = call_tool(em, node, "get_dark_windows",
                         {"lat": site["lat"], "lon": site["lon"], "dates": ex.get("nights"), "moon_policy": ex["moon_policy"]}, rnd, memo)
@@ -107,6 +119,15 @@ def _site_work(em, site: dict, rnd: int, ex: dict, cond: dict, tools: set[str], 
                 else:
                     run["go"][n] = {"ok": False, "error": res["error"]}
                     run["errors"].append({"tool": "get_drive_time", "night": n, **res["error"]})
+            elif night["windows"] and _may_qualify(night, run["back"].get(n), rb, cond):
+                # 출발 시각을 말하지 않았으면 가는 길 이동 시간을 실측해 '늦어도 몇 시 출발'을 역산한다 (F3008)
+                # 철수 시한 안에 최소 관측 시간을 못 채우는 밤은 어차피 불충족이라 호출을 생략한다 (NF3005)
+                first = tl.parse_dt(night["windows"][0][0])
+                res = call_tool(em, node, "get_drive_time",
+                                {"from_lat": origin["lat"], "from_lon": origin["lon"], "to_lat": site["lat"],
+                                 "to_lon": site["lon"], "depart_at": tl.fmt(first - timedelta(minutes=90))}, rnd, memo)
+                if res["ok"]:
+                    run["go_est"][n] = {"go_min": res["data"]["duration_min"]}
     return run
 
 

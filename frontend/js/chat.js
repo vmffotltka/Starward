@@ -64,22 +64,25 @@ function addMinutes(s, min) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function fact(icon, key, value) {
-  return `<div class="fact"><span class="ic" aria-hidden="true">${icon}</span><span><span class="k">${key}</span><span class="v">${value}</span></span></div>`;
+// 카드의 근거 항목. src = 근거가 된 Tool(외부 API) 출처 (F3011)
+function fact(icon, key, value, src) {
+  return `<div class="fact"><span class="ic" aria-hidden="true">${icon}</span><span><span class="k">${key}${src ? `<span class="src">${src}</span>` : ""}</span>`
+    + `<span class="v">${value}</span></span></div>`;
 }
 
 function candidateCard(c, recommended) {
   const t = c.travel || {};
   const facts = [
-    fact("🌌", "어두운 시간 (천문박명)", `${fmt.hm(c.dark[0])} ~ ${fmt.hm(c.dark[1])}`),
-    fact("🌙", "달이 떠 있는 시간", c.moon_up && c.moon_up.length ? c.moon_up.map((m) => `${fmt.hm(m[0])} ~ ${fmt.hm(m[1])}`).join(", ") : "없음"),
-    fact("☁️", "하늘", esc(c.weather?.summary || c.weather?.note || "확인 안 함")),
+    fact("🌌", "어두운 시간 (천문박명)", `${fmt.hm(c.dark[0])} ~ ${fmt.hm(c.dark[1])}`, "천문연 출몰시각"),
+    fact("🌙", "달이 떠 있는 시간", c.moon_up && c.moon_up.length ? c.moon_up.map((m) => `${fmt.hm(m[0])} ~ ${fmt.hm(m[1])}`).join(", ") : "없음", "천문연 출몰시각"),
+    fact("☁️", "하늘", esc(c.weather?.summary || c.weather?.note || "확인 안 함"), "기상청 단기예보"),
   ];
-  if (t.back_min) facts.push(fact("🚗", "귀가", `이동 ${t.back_min}분 → 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`));
+  if (t.back_min) facts.push(fact("🚗", "귀가", `이동 ${t.back_min}분 → 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`, "카카오모빌리티"));
   else if (c.leave_by) facts.push(fact("⏱️", "철수 시한", fmt.hm(c.leave_by)));
-  if (t.go_min) facts.push(fact("🚙", "가는 길", `${t.go_min}분 · ${fmt.hm(t.arrive_at)} 도착`));
-  if (c.site.distance_km) facts.push(fact("📍", "출발지에서", `직선 ${c.site.distance_km}km`));
-  if (c.busy && c.busy.length) facts.push(fact("📅", "그 밤 내 일정", c.busy.map((b) => `${esc(b.title)} ${fmt.hm(b.start)}~${fmt.hm(b.end)}`).join(", ")));
+  if (t.depart_by) facts.push(fact("🚙", "출발", `이동 ${t.go_min}분 → 늦어도 <b>${fmt.hm(t.depart_by)}</b> 출발`, "카카오모빌리티"));
+  else if (t.go_min) facts.push(fact("🚙", "가는 길", `${t.go_min}분 · ${fmt.hm(t.arrive_at)} 도착`, "카카오모빌리티"));
+  if (c.site.distance_km) facts.push(fact("📍", "출발지에서", `직선 ${c.site.distance_km}km`, "카카오 로컬"));
+  if (c.busy && c.busy.length) facts.push(fact("📅", "그 밤 내 일정", c.busy.map((b) => `${esc(b.title)} ${fmt.hm(b.start)}~${fmt.hm(b.end)}`).join(", "), "캘린더"));
 
   const when = c.observe
     ? `<span class="time">${fmt.hm(c.observe[0])}<span class="arrow">→</span>${fmt.hm(c.observe[1])}</span>

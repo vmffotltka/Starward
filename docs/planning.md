@@ -266,7 +266,7 @@ events(id, run_id, session_id, seq, ts, type, node, payload_json)   -- 수정 AP
 |---|---|---|
 | F3020 이상 징후 판단 | 규칙: 같은 Tool·같은 인자 반복, 재계획 3회 도달, 계획에 없던 Tool 호출, 근거 이벤트 없음 → `판정 불가`. 경고가 있는 실행만 LLM 이 3문장 이내 원인 진단(판정과 따로 저장) | 없음 |
 | F3021 Planner · Worker | Planner: 작업 목록 + 고정 인자(사용자가 말한 날짜·출발지·귀가 시각). Worker: 평소 LLM 없이 실행, `NO_RESULT`·`NO_ROUTE`·`INVALID_INPUT` 일 때만 LLM 으로 재시도/건너뜀/계획 변경 요청 판단. 단일 Agent 와 재계획 횟수·LLM 호출 수·응답 시간 비교 | 없음 |
-| F3022 RAG 검색 Tool | 외부 API 로 확인할 수 없는 질문(예: "쌍둥이자리 유성우는 왜 생겨?", "초보 관측 준비물")에 Vector DB 검색, 근거 문서·출처 제시, 색인 없으면 `NO_INDEX` | 2회차 Vector DB 재사용 여부 확인 필요 |
+| F3022 RAG 검색 Tool | 외부 API 로 확인할 수 없는 질문(예: "쌍둥이자리 유성우는 왜 생겨?", "초보 관측 준비물")에 Vector DB 검색, 근거 문서·출처 제시, 색인 없으면 `NO_INDEX` | 2회차 Vector DB 는 다른 도메인 → 천체 관측 문서를 새로 색인 (결정: 1일차) |
 | F3023 캘린더 연동 Tool | 일정 조회 → 그 밤 다른 일정과 겹치면 제약 판단에 반영. 등록은 `plan_id` 만 입력. 로컬 저장소 구현체 먼저, 이후 Google Calendar 로 교체 | Google Cloud OAuth 클라이언트(`credentials.json`) |
 
 ## 구현 순서 (예정)

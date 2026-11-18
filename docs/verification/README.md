@@ -7,12 +7,13 @@
 |---|---|---|---|
 | 기획 검증 (2.7) | `scripts/check_apis.py` | 외부 API 5종 + GMS 호출 성공 | [plan_check.md](plan_check.md), `api_check_*.json` |
 | 4.1 Tool | `scripts/verify_tools.py` | **23/23** | `tools_check_20261118_1417.json` |
-| 4.2 메인 Agent | `scripts/run_scenarios.py`, `backend/tests/*` | 시나리오 **10/10**, 단위 테스트 11/11 | `scenarios_20261118_1523.json`, [agent_graph.md](agent_graph.md), [sample_run_log.md](sample_run_log.md) |
-| 4.3~4.5 로깅·계획·서버 | `scripts/verify_api.py` (서버 실행 중) | **26/26** | `api_server_check_20261118_1526.json` |
+| 4.2 메인 Agent | `scripts/run_scenarios.py`, `backend/tests/*` | 시나리오 **10/10**, 단위 테스트 11/11 | `scenarios_20261118_1606.json`, [agent_graph.md](agent_graph.md), [sample_run_log.md](sample_run_log.md) |
+| 4.3~4.5 로깅·계획·서버 | `scripts/verify_api.py` (서버 실행 중) | **26/26** | `api_server_check_20261118_1606.json` |
 | 4.6 F3020 | `scripts/verify_logging_eval.py` | **9/9** | `logging_eval_check_20261118_1331.json` |
-| 4.6 F3021 | `scripts/verify_planner_worker.py`, `scripts/compare_modes.py` | **17/17** + 구조 비교 | `planner_worker_check_20261118_1411.json`, [mode_comparison.md](mode_comparison.md) |
+| 4.6 F3021 | `scripts/verify_planner_worker.py`, `scripts/compare_modes.py` | **17/17** + 구조 비교 | `planner_worker_check_20261118_1605.json`, [mode_comparison.md](mode_comparison.md) |
 | 4.6 F3022 | `scripts/verify_rag.py` | **8/8** | `rag_check_20261118_1343.json` |
-| 4.6 F3023 | `scripts/verify_calendar.py` | **12/12** | `calendar_check_20261118_1354.json` |
+| 4.6 F3023 | `scripts/verify_calendar.py`, `scripts/verify_calendar_google.py` | **12/12** + 실계정 **7/7** | `calendar_check_20261118_1354.json`, `calendar_google_check_20261118_1512.json` |
+| 4.9 심화 vs 필수 비교 | `scripts/compare_deep.py`, `scripts/compare_modes.py` | F3020~F3023 모두 비교 | [deep_vs_base.md](deep_vs_base.md), [mode_comparison.md](mode_comparison.md) |
 
 ## 4.1 Tool 확인 (F3001 ~ F3004)
 
@@ -104,14 +105,14 @@
 | NF3002 | 화면에 키·오류 상세 노출 | `/api/health` 는 bool 만, 오류는 사용자 메시지만 (스크린샷 05, 422 응답에 Traceback 없음) |
 | NF3003 | Tool 실패 시 서비스 유지 | R4(예보 실패), 키 없는 서버(스크린샷 05), Tool 키 제거 테스트 모두 응답 반환 |
 | NF3004 | 재계획 상한 | R3·R3b 상한에서 정지, Worker 재시도 상한 2 |
-| NF3005 | 응답 시간 | 대표 요청 1.2 ~ 15.7초, 최악(재계획 3회) 약 25초 (Google 캘린더 조회 포함). 진행 상황을 SSE 로 실시간 표시 |
+| NF3005 | 응답 시간 | 대표 요청 1.2 ~ 15.7초, 최악(재계획 3회) 약 25초 (Google 캘린더 조회·출발/귀가 이동 시간 실측 포함). 진행 상황을 SSE 로 실시간 표시 |
 | NF3006 | 모듈 분리 | `frontend/` ↔ `backend/`, `agent/nodes/*`, `tools/*`, `events/`, `logging_agent/`, `storage/` |
 | NF3007 | 출처·이용 조건 | [../api_sources.md](../api_sources.md), [../rag_sources.md](../rag_sources.md) |
 
 ## 4.9 제출 전 점검
 
 - [x] 필수 기능 F3001 ~ F3019 동작
-- [x] 심화 F3020 ~ F3023 동작, 필수 구조와 비교 ([mode_comparison.md](mode_comparison.md))
+- [x] 심화 F3020 ~ F3023 동작, 필수 구조와 비교 ([deep_vs_base.md](deep_vs_base.md), [mode_comparison.md](mode_comparison.md))
 - [x] 스크린샷·실행 로그 첨부 (`../screenshots/`, [sample_run_log.md](sample_run_log.md))
 - [x] 요구사항 정의서·Agent 설계 문서·Tool 정의서·API 명세서·소스코드·실행 로그 샘플·README
 - [ ] 3일차 셀프 체크리스트 (배포 후 진행)

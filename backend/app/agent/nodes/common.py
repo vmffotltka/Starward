@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 from functools import wraps
@@ -71,7 +72,9 @@ def traced(name: str) -> Callable:
             try:
                 update = fn(state, config, em) or {}
             except Exception as e:  # noqa: BLE001
-                em.emit("node_error", name, error=type(e).__name__, message=str(e)[:300])
+                # 오류 상세는 서버 로그로만 남기고, 화면·실행 로그에는 종류만 (NF3002)
+                print(f"[agent] {name} 노드 오류: {type(e).__name__}: {e}", file=sys.stderr)
+                em.emit("node_error", name, error=type(e).__name__)
                 update = {"fatal": {"code": "INTERNAL_ERROR", "message": "처리 중 내부 오류가 발생했습니다", "where": name}}
             em.emit("node_end", name, elapsed_ms=round((time.perf_counter() - t0) * 1000), summary=_summary(update))
             return update
