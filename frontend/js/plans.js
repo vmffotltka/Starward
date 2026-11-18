@@ -57,7 +57,7 @@ function card(p, sameNight) {
   div.innerHTML = `
     <h3>#${p.id} ${esc(p.title)} ${p.status ? `<span class="badge ${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span>` : ""}
       ${ov.length ? `<span class="badge partial">시간 겹침: ${ov.map((o) => "#" + o.id).join(", ")}</span>` : ""}</h3>
-    <dl class="card rows" style="border:none;padding:0;background:none;display:grid;grid-template-columns:90px 1fr;gap:2px 8px;">
+    <dl class="card rows" style="border:none;padding:0;background:none;display:grid;grid-template-columns:120px 1fr;gap:2px 8px;">
       <dt>관측지</dt><dd>${p.site_url ? `<a href="${esc(p.site_url)}" target="_blank" rel="noopener">${esc(p.site_name)}</a>` : esc(p.site_name)}
         ${p.site_address ? `<span class="s" style="color:var(--muted)"> · ${esc(p.site_address)}</span>` : ""}</dd>
       <dt>관측</dt><dd><b>${fmt.dt(p.observe_start)} ~ ${fmt.hm(p.observe_end)}</b></dd>

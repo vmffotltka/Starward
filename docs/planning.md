@@ -1,6 +1,7 @@
 # 천체 관측 플래너 — 프로젝트 기획 (명세 2.1 ~ 2.5)
 
-> 상태: 1일차 초안 (2026-11-18). 기획 검증 결과는 [verification/plan_check.md](verification/plan_check.md), API 출처·이용 조건은 [api_sources.md](api_sources.md).
+> 상태: 1일차 기획 (2026-11-18). 기획 검증 결과는 [verification/plan_check.md](verification/plan_check.md), API 출처·이용 조건은 [api_sources.md](api_sources.md).
+> 구현하면서 바뀐 부분(시간 해석 0~11시, 관측지 검색 방식, Tool 재사용, 로컬 Tool 3종 추가 등)은 [requirements.md](requirements.md) 4장과 [agent_design.md](agent_design.md) 가 최신이다.
 
 ---
 

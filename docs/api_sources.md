@@ -12,6 +12,8 @@
 | 3 | 단기예보 조회서비스 (`getVilageFcst`) | 기상청 (공공데이터포털) | 상세정보 F3003 — 구름(SKY)·강수(PTY/POP) | `apis.data.go.kr/1360000/VilageFcstInfoService_2.0` | serviceKey | 확인 필요 | 확인 필요 |
 | 4 | 로컬 키워드 검색 (`/v2/local/search/keyword.json`) | 카카오 | 보조 정보 F3004 — 관측지 이름·주소·좌표·링크 | `dapi.kakao.com` | `Authorization: KakaoAK {키}` | 확인 필요 (콘솔 > 쿼터) | 카카오 디벨로퍼스 운영정책 |
 | 5 | 미래 운행 정보 길찾기 (`/v1/future/directions`) | 카카오모빌리티 | 보조 정보 F3004 — 출발 시각 기준 이동 시간·거리 | `apis-navi.kakaomobility.com` | `Authorization: KakaoAK {키}` (4번과 같은 키) | 확인 필요 (콘솔 > 쿼터) | 카카오모빌리티 이용약관 |
+| 4-1 | 로컬 주소 검색 (`/v2/local/search/address.json`) | 카카오 | 출발지 지역명 → 좌표 (실행 흐름이 직접 사용, Tool 아님) | `dapi.kakao.com` | 4번과 같은 키 | 4번과 공유 | 카카오 디벨로퍼스 운영정책 |
+| 6 | 한국어 위키백과 (MediaWiki API) | 위키미디어 재단 | RAG 지식 문서 수집 (F3022, 색인 시 1회) | `ko.wikipedia.org/w/api.php` | 없음 (User-Agent 명시) | 호출 제한(429) 시 Retry-After 대기 | CC BY-SA 4.0 — 인용 시 문서 제목·링크 표시 ([rag_sources.md](rag_sources.md)) |
 | - | SSAFY GMS | SSAFY | LLM (의도 분석·계획·응답) | `.env` 의 `GMS_BASE_URL` | GMS 키 | 확인 필요 | SSAFY 교육 목적 사용 |
 
 ## 2. 키 발급 절차

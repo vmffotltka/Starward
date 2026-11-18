@@ -8,7 +8,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(ROOT / ".env")
+# ENV_FILE 로 다른 설정 파일을 쓸 수 있다 (예: 키 누락 상태 재현 ENV_FILE=none)
+load_dotenv(os.getenv("ENV_FILE") or ROOT / ".env")
 
 KST = timezone(timedelta(hours=9))
 
