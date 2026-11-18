@@ -52,6 +52,9 @@ def make_tasks(tools: list[str], cond: dict, ex: dict, message: str) -> list[dic
                 ["from_lat", "from_lon", "to_lat", "to_lon", "depart_at"], for_each="관측지 × 밤")
         elif t == "get_schedule":
             add(t, {}, ["date"], for_each="밤")
+        elif t == "get_sky_targets":
+            # 관측 계획은 판단이 끝난 뒤 추천 후보의 관측 구간으로, 사실 조회는 밤마다 어두운 시간으로 수행
+            add(t, {}, ["lat", "lon", "start", "end"], for_each="추천 후보 (사실 조회는 관측지 × 밤)")
     return tasks
 
 

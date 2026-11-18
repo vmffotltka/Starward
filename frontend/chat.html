@@ -14,9 +14,9 @@
 <body>
   <main class="app">
     <div class="shell chat">
-      <section class="pane" aria-label="관측 계획 대화">
+      <section class="pane gold" aria-label="관측 계획 대화">
         <div class="pane-head">
-          <h2>관측 플래너</h2><span class="sub mono" id="session-label"></span>
+          <span class="pi gold" id="pi-chat"></span><h2>관측 플래너</h2><span class="sub mono" id="session-label"></span>
           <div class="right"><button class="sm" id="new-session" title="대화 맥락을 비우고 새로 시작">새 대화</button></div>
         </div>
         <div class="pane-body" id="messages" aria-live="polite">
@@ -31,16 +31,17 @@
         </div>
         <div class="pane-foot composer">
           <form id="composer">
+            <button type="button" class="loc" id="locate" title="내 위치를 출발지로 넣기" aria-label="내 위치를 출발지로 넣기"></button>
             <textarea id="input" maxlength="1000" aria-label="메시지"
               placeholder="예: 이번 주 금요일이나 토요일 밤에 별 보러 가고 싶어. 서울 출발, 새벽 2시 전 귀가"></textarea>
             <button class="gold" id="send" type="submit">보내기</button>
           </form>
-          <div class="hint">Enter 보내기 · Shift+Enter 줄바꿈 · 후보는 카드의 ‘저장’ 또는 “1번 저장해줘”</div>
+          <div class="hint">Enter 보내기 · Shift+Enter 줄바꿈 · ◎ 내 위치를 출발지로 · 후보는 카드의 ‘저장’ 또는 “1번 저장해줘”</div>
         </div>
       </section>
 
-      <aside class="pane" aria-label="Agent 실행 과정">
-        <div class="pane-head"><h2>실행 과정</h2><span class="sub">단계 · Tool 호출 · 재계획</span></div>
+      <aside class="pane violet console" aria-label="Agent 실행 과정">
+        <div class="pane-head"><span class="pi violet" id="pi-run"></span><h2>실행 과정</h2><span class="sub">단계 · Tool 호출 · 재계획</span></div>
         <div class="stepper" id="stepper"></div>
         <div class="pane-body">
           <div id="timeline"></div>

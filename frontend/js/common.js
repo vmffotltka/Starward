@@ -91,6 +91,10 @@ const ICON_PATHS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   spark: '<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',
   sat: '<path d="M7 7l4 4M13 13l4 4"/><rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(45 12 12)"/><path d="M4 20a6 6 0 0 1 6-6"/>',
+  loc: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/>',
+  scope: '<path d="M4 15l11-6 2 4-11 6z"/><path d="M15 9l3-1.5 1.5 3L17 12"/><path d="M8 17l-2 4M10 16l2 5"/>',
+  reply: '<path d="M9 7l-5 5 5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/>',
+  back: '<path d="M5 16h14M6 16l1.5-5h9L18 16"/><path d="M3 9l3-3 3 3"/>',
 };
 function icon(name, cls = "") {
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
@@ -147,6 +151,31 @@ function nightRibbon({ night, dark, moon = [], observe = null, hours = null, mar
       ${hours ? `<span><i style="background:#6fcf97"></i>맑음</span><span><i style="background:#e9c46a"></i>구름많음</span><span><i style="background:#7f8aa8"></i>흐림</span>` : ""}
       ${marks.length ? `<span><i style="background:#fff;width:2px"></i>철수</span><span><i style="background:var(--sky);width:2px"></i>출발</span>` : ""}</div>` : "";
   return `<div class="ribbon">${skyRow}${nightRow}<div class="rb-axis"><span></span><div class="ticks">${ticks}</div></div>${lg}</div>`;
+}
+
+// ------------------------------------------------------------------ 볼거리 목록 (get_sky_targets 결과)
+const KIND_LABEL = { planet: "행성", deep_sky: "성단·성운", constellation: "별자리", star: "밝은 별", moon: "달" };
+function targetList(targets, { max = 6, title = "볼거리", sub = "이 시간대에 높이 뜨는 천체 · 천체 위치 계산" } = {}) {
+  if (!targets || !targets.length) return "";
+  const rows = targets.slice(0, max).map((t) => `
+    <div class="tg ${esc(t.kind)}" title="${esc(KIND_LABEL[t.kind] || "")}${t.constellation ? " · " + esc(t.constellation) : ""}">
+      <i></i>
+      <div class="nm">${esc(t.name)}</div>
+      <div class="when">${fmt.hm(t.best_at)} · ${esc(t.dir)} ${t.alt}°</div>
+      <div class="nt"><span class="how">${esc(t.how)}</span>${esc(t.note || "")}</div>
+    </div>`).join("");
+  return `<div class="targets"><div class="tg-head">${icon("scope")}${esc(title)}<span>${esc(sub)}</span></div><div class="tg-list">${rows}</div></div>`;
+}
+
+// 달 모양 (illumination 0~1, waxing: 오른쪽이 밝음)
+function moonGlyph(illum, waxing = true) {
+  const r = 10, k = Math.max(0, Math.min(1, illum));
+  const rx = Math.abs(1 - 2 * k) * r;                     // 명암 경계 타원의 가로 반지름
+  const lit = waxing ? 1 : 0;                              // 밝은 반원 쪽 (1=오른쪽)
+  const sweepTerm = (k < 0.5) === waxing ? 0 : 1;
+  const d = `M12 ${12 - r} A${r} ${r} 0 0 ${lit} 12 ${12 + r} A${rx} ${r} 0 0 ${sweepTerm} 12 ${12 - r}Z`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="#1a2550" stroke="rgba(230,235,250,.35)" stroke-width=".8"/>`
+    + `<path d="${d}" fill="#f1efe4"/></svg>`;
 }
 
 // ------------------------------------------------------------------ 상단 바

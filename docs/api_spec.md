@@ -25,14 +25,15 @@
 | POST | `/api/schedule` | 일정 추가 | ScheduleIn | 201 object |
 | DELETE | `/api/schedule/{event_id}` | 일정 삭제 | - | 200 Deleted |
 | POST | `/api/plans/{plan_id}/calendar` | 저장한 계획을 캘린더에 등록 (register_calendar Tool, plan_id 만 전달) | - | 200 object |
-| GET | `/api/sky/tonight` ?`lat`, `lon`, `name` | 오늘 밤 어두운 시간·달·시간별 하늘 (천문연 출몰시각 + 기상청 단기예보) | - | 200 object |
+| GET | `/api/sky/tonight` ?`lat`, `lon`, `name` | 오늘 밤 어두운 시간·달·시간별 하늘·볼거리 (천문연 출몰시각 + 기상청 단기예보 + 천체 위치 계산) | - | 200 object |
+| GET | `/api/geo/region` ?`lat`, `lon` | 좌표 -> 지역 이름 (브라우저 '내 위치'를 출발지로 쓸 때, 카카오 로컬) | - | 200 object |
 | GET | `/api/health` | 서버 상태와 API 키 설정 여부 (값은 노출 안 함) | - | 200 Health |
 | GET | `/api/tools` | 등록된 Tool 명세 (이름·설명·입력 스키마) | - | 200 [] |
 
 ### 스키마
 
 - **ChatRequest**: `session_id`: string / null, `message`*: string
-- **ChatResponse**: `session_id`*: string, `run_id`*: string, `intent`: string / null, `status`: string / null, `reply`*: string / null, `conditions`: object, `plan`: object[], `candidates`: object[], `replan_count`: integer, `replan_history`: object[], `saved_plan`: object / null, `overlaps`: object[], `errors`: object[], `agent_mode`: string / null, `task_list`: object[], `metrics`: object, `trace`: object[]
+- **ChatResponse**: `session_id`*: string, `run_id`*: string, `intent`: string / null, `status`: string / null, `reply`*: string / null, `conditions`: object, `plan`: object[], `candidates`: object[], `replan_count`: integer, `replan_history`: object[], `saved_plan`: object / null, `overlaps`: object[], `errors`: object[], `agent_mode`: string / null, `task_list`: object[], `suggestions`: string[], `sky_targets`: object[], `metrics`: object, `trace`: object[]
 - **Deleted**: `deleted`*: boolean
 - **Event**: `event_id`*: string, `session_id`*: string, `run_id`*: string, `seq`*: integer, `ts`*: string, `type`*: string, `node`: string / null, `payload`: object
 - **Health**: `ok`*: boolean, `keys`*: object, `missing_keys`*: string[], `model`*: string, `agent_mode`*: string, `logging_agent`*: object

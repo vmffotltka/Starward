@@ -27,7 +27,7 @@
 
 | 번호 | 분류 | 요구사항명 | 이 도메인에서의 상세 | 우선순위 | 구현 | 검증 |
 |---|---|---|---|---|---|---|
-| F3001 | Tool | Tool 명세 정의 및 등록 | 이름·설명(언제 쓰는가)·Pydantic 입력 스키마·출력·실패 코드, 외부 API 툴 5 / 로컬 서버 API 툴 3 구분 등록 | 필수 | `tools/base.py`, `registry.py` | tools_check 23/23 |
+| F3001 | Tool | Tool 명세 정의 및 등록 | 이름·설명(언제 쓰는가)·Pydantic 입력 스키마·출력·실패 코드, 외부 API 툴 5 / 로컬 서버 API 툴 3 + 로컬 계산 툴 1(볼거리) 구분 등록 | 필수 | `tools/base.py`, `registry.py` | tools_check 26/26 |
 | F3002 | Tool | 후보 조회 Tool | `get_dark_windows`: 밤마다 달 없는 어두운 시간 후보 (날짜 기본값 오늘부터 3밤, 기본값·추정 표시). `get_astro_events` 로 유성우 극대일 밤 보충 | 필수 | `tools/dark_windows.py`, `astro_events.py` | tools_check |
 | F3003 | Tool | 상세정보 조회 Tool | `get_sky_forecast`: 밤 18~07시 SKY/PTY/POP. 예보 범위 밖 `NO_FORECAST`(판단 보류), 일부만 있으면 추정 표시 | 필수 | `tools/sky_forecast.py` | tools_check |
 | F3004 | Tool | 보조 정보 검색 Tool | `search_observation_sites`: 관측지 이름·주소·좌표·링크(카카오 로컬), `get_drive_time`: 출발 시각 기준 이동 시간(카카오모빌리티). 결과 없음 `NO_RESULT`/`NO_ROUTE` | 필수 | `tools/sites.py`, `drive_time.py` | tools_check |

@@ -1,9 +1,9 @@
 """메인 Agent 실행 흐름 (LangGraph).
 
-analyze ─┬─(CHAT/되묻기/오류)──────────────────────────────▶ respond
-         ├─(SAVE)──▶ save ────────────────────────────────▶ respond
-         └─▶ plan ──▶ execute ──▶ judge ─(충족/재계획 불가)──▶ respond
-                        ▲             │
+analyze ─┬─(CHAT/되묻기/오류)──────────────────────────────────────────▶ respond
+         ├─(SAVE)──▶ save ────────────────────────────────────────────▶ respond
+         └─▶ plan ──▶ execute ──▶ judge ─(충족/재계획 불가)──▶ targets ──▶ respond
+                        ▲             │                      (추천 후보의 볼거리)
                         └── replan ◀──┘ (충족 후보 0, 재계획 가능, 상한 미만)
 """
 from __future__ import annotations
@@ -26,7 +26,9 @@ from .nodes.planner import planner, route_after_planner, route_after_verify, ver
 from .nodes.judge import judge_node, replan, route_after_judge
 from .nodes.plan import plan, route_after_plan
 from .nodes.respond import respond, save
+from .nodes.targets import targets
 from .state import AgentState
+from .suggest import follow_ups
 
 
 def build_graph():
@@ -35,6 +37,7 @@ def build_graph():
     g.add_node("plan", plan)
     g.add_node("execute", execute)
     g.add_node("judge", judge_node)
+    g.add_node("targets", targets)
     g.add_node("replan", replan)
     g.add_node("save", save)
     g.add_node("calendar", calendar)
@@ -45,7 +48,8 @@ def build_graph():
     g.add_edge("calendar", "respond")
     g.add_conditional_edges("plan", route_after_plan, ["execute", "respond"])
     g.add_conditional_edges("execute", route_after_execute, ["judge", "respond"])
-    g.add_conditional_edges("judge", route_after_judge, ["replan", "respond"])
+    g.add_conditional_edges("judge", route_after_judge, ["replan", "targets", "respond"])
+    g.add_edge("targets", "respond")
     g.add_edge("replan", "execute")
     g.add_edge("save", "respond")
     g.add_edge("respond", END)
@@ -55,14 +59,14 @@ def build_graph():
 def build_planner_worker_graph():
     """F3021 Planner·Worker 구조.
 
-    analyze ─▶ planner ─▶ worker ─▶ verify(로깅 Agent 규칙 검증) ─▶ judge ─▶ respond
+    analyze ─▶ planner ─▶ worker ─▶ verify(로깅 Agent 규칙 검증) ─▶ judge ─▶ targets ─▶ respond
                   ▲                    │ 이상/보고                    │ 재계획
                   └────────────────────┴─────────── replan ◀─────────┘
     """
     g = StateGraph(AgentState)
     for name, fn in (("analyze", analyze), ("planner", planner), ("worker", worker), ("verify", verify),
-                     ("judge", judge_node), ("replan", replan), ("save", save), ("calendar", calendar),
-                     ("respond", respond)):
+                     ("judge", judge_node), ("targets", targets), ("replan", replan), ("save", save),
+                     ("calendar", calendar), ("respond", respond)):
         g.add_node(name, fn)
     g.add_edge(START, "analyze")
     g.add_conditional_edges("analyze", route_after_analyze,
@@ -70,7 +74,8 @@ def build_planner_worker_graph():
     g.add_conditional_edges("planner", route_after_planner, ["worker", "judge", "respond"])
     g.add_conditional_edges("worker", route_after_worker, ["verify", "respond"])
     g.add_conditional_edges("verify", route_after_verify, ["planner", "judge"])
-    g.add_conditional_edges("judge", route_after_judge, ["replan", "respond"])
+    g.add_conditional_edges("judge", route_after_judge, ["replan", "targets", "respond"])
+    g.add_edge("targets", "respond")
     g.add_edge("replan", "planner")
     g.add_edge("save", "respond")
     g.add_edge("calendar", "respond")
@@ -94,6 +99,7 @@ def _ui_candidates(state: dict) -> list[dict]:
                                          "observe_minutes", "clear_minutes", "dark", "moon_up", "leave_by", "arrive_at",
                                          "travel", "reasons", "notes", "goal", "goal_label", "min_observe_min")},
                     "site": c["site"], "weather": c["weather"], "busy": c.get("busy", []),
+                    "targets": c.get("targets"), "targets_moon": c.get("targets_moon"),
                     "no": rec_no.get(c["candidate_id"])})
     return out
 
@@ -175,6 +181,9 @@ def run_turn(session_id: str | None, message: str) -> dict:
         "errors": [{k: e.get(k) for k in ("tool", "step", "code", "message", "site", "night")} for e in final.get("errors", [])],
         "agent_mode": mode,
         "task_list": final.get("task_list", []),
+        "suggestions": follow_ups(final),
+        "sky_targets": [{"place": r["site"]["name"], "date": d, "window": v["window"], "targets": v["targets"]}
+                        for r in final.get("site_runs", []) for d, v in (r.get("targets") or {}).items()][:3],
         "metrics": {"elapsed_ms": elapsed, "llm_calls": em.llm_calls, "tool_calls": em.tool_calls,
                     "llm_calls_by_node": _llm_by_node(em.trace)},
         "trace": em.trace,

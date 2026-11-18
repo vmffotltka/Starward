@@ -16,8 +16,10 @@
 
 | 구조 | 그래프 |
 |---|---|
-| 단일 Agent (필수, 기본) | `analyze → plan → execute → judge → (replan → execute)* → respond` (+ `save`, `calendar`) |
-| Planner·Worker (심화 F3021) | `analyze → planner → worker → verify → judge → (replan → planner → worker → verify)* → respond` |
+| 단일 Agent (필수, 기본) | `analyze → plan → execute → judge → (replan → execute)* → targets → respond` (+ `save`, `calendar`) |
+| Planner·Worker (심화 F3021) | `analyze → planner → worker → verify → judge → (replan → planner → worker → verify)* → targets → respond` |
+
+`targets` 는 관측 계획에서 추천 후보가 있을 때만 거친다 (없으면 `judge → respond`).
 
 ## 2. 실행 단계와 단계별 입출력 (단일 Agent)
 
@@ -28,7 +30,9 @@
 | `execute` (F3007) | X | `plan`, `exec`, `conditions` | `site_runs[]`, `origin`, `extra`, `errors`, `tool_memo` | 계획대로 Tool 호출, 앞 결과로 다음 인자 채움, 관측지별 병렬, 실패는 기록 후 계속 |
 | `judge` (F3008) | X | `site_runs`, `extra.schedule`, `conditions` | `candidates[]`, `need_replan`, `stop_reason` | 계산식으로 후보별 판정·원인, 재계획 여부와 전략 결정 |
 | `replan` (F3009) | X | `exec`, `candidates` | `exec`(바뀐 파라미터), `replan_count`, `replan_history` | 규칙으로 고른 전략을 실행 파라미터에 반영 |
-| `respond` (F3011) | O | 전부 | `reply`, `status`, `memory_candidates` | 계산 결과 JSON 으로 응답 문장 생성 (숫자는 그대로) |
+| `targets` | X | `candidates`, `plan` | `candidates[].targets` | 추천 후보(상위 3곳)의 관측 구간에 `get_sky_targets` 호출 → 그 시간에 보이는 행성·별자리·성단을 후보에 붙임 |
+| `respond` (F3011) | O | 전부 | `reply`, `status`, `memory_candidates` | 계산 결과 JSON 으로 응답 문장 생성 (숫자·천체 이름은 그대로) |
+| (`run_turn` 마무리) | X | 최종 상태 | `suggestions[]` | 결과 상태에 맞는 후속 요청 2~3개를 규칙으로 생성 (`agent/suggest.py`) — 화면에서 누르면 바로 전송 |
 | `save` (F3015) | X | `memory.last_candidates`, `save_choice` | `saved_plan`, `overlaps` | 사용자가 고른 후보를 저장 (Tool 아님) |
 | `calendar` (F3023) | X | `calendar_plan_id` | `calendar_result` | `register_calendar(plan_id)` 호출 |
 
@@ -37,6 +41,7 @@
 - LLM 이 고른 Tool 을 규칙으로 바로잡고, 바로잡은 내용은 `plan_corrected` 이벤트로 남긴다.
   - PLAN 에는 관측지 검색 · 어두운 시간 · 단기예보가 반드시 필요 / 출발지+시간 제약이 있으면 이동 시간 / 일정 조회
   - 유성우인데 날짜가 없으면 천문현상 추가 / 출발지 없으면 이동 시간 제외 / PLAN 에서 RAG 제외
+  - PLAN 에는 볼거리(`get_sky_targets`) 추가 / 볼거리가 있으면 관측 구간을 위해 어두운 시간 추가
   - FACT 에서 사용자가 말한 지역이면 관측지 검색 대신 그 지역 좌표 사용
 - Tool 이 필요 없는 요청(CHAT)과 조건이 부족한 요청(되묻기)은 `plan` 을 건너뛰고 바로 `respond`.
 - 되묻기 조건 (규칙): 귀가·출발 시각은 있는데 출발지가 없음 / 출발지·관측지·지역이 모두 없음 / 날짜를 해석할 수 없음 /

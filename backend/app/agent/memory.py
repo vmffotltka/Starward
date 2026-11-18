@@ -52,4 +52,5 @@ def summarize_candidate(no: int, c: dict) -> dict:
         "weather_hours": (c.get("weather") or {}).get("hours"),
         "moon_up": c.get("moon_up"),
         "dark": c.get("dark"),
+        "targets": c.get("targets"),
     }

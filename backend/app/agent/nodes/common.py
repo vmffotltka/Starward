@@ -16,11 +16,12 @@ from ...tools import registry
 
 FATAL_CODES = {"NO_API_KEY", "AUTH_ERROR", "RATE_LIMIT"}   # 다시 해도 결과가 같다 -> 재계획하지 않고 바로 안내
 MAX_SITES = 3
-COORD_TOOLS = {"get_dark_windows", "get_sky_forecast", "get_drive_time"}
+COORD_TOOLS = {"get_dark_windows", "get_sky_forecast", "get_drive_time", "get_sky_targets"}
 TOOL_ORDER = ["search_astro_guide", "get_astro_events", "search_observation_sites", "get_dark_windows",
-              "get_sky_forecast", "get_drive_time", "get_schedule"]
+              "get_sky_forecast", "get_drive_time", "get_schedule", "get_sky_targets"]
 TOOL_PURPOSE = {
     "search_astro_guide": "관측 지식 문서 검색 (RAG)",
+    "get_sky_targets": "관측 시간대에 볼 수 있는 행성·별자리·성단 계산",
     "get_schedule": "그 밤의 내 일정 확인",
     "get_astro_events": "천문현상(유성우 등) 날짜 확인",
     "search_observation_sites": "관측지 후보 찾기",

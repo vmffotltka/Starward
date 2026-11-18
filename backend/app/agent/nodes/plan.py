@@ -13,8 +13,10 @@ from .common import COORD_TOOLS, FATAL_CODES, MAX_SITES, TOOL_ORDER, TOOL_PURPOS
 def rule_plan(intent: str, cond: dict, message: str) -> list[str]:
     """LLM 계획이 실패했을 때의 규칙 계획."""
     if intent == "PLAN":
-        return ["search_observation_sites", "get_dark_windows", "get_sky_forecast", "get_drive_time"]
+        return ["search_observation_sites", "get_dark_windows", "get_sky_forecast", "get_drive_time", "get_sky_targets"]
     tools = []
+    if re.search(r"보여|볼 수|볼만|뭐 보|별자리|행성|성운|성단|은하", message):
+        tools.append("get_sky_targets")
     if re.search(r"왜|원리|뭐야|무엇|어떻게|준비물|요령|뜻", message):
         tools.append("search_astro_guide")
     if re.search(r"유성우|현상|근접|합삭|보름|식", message) and "search_astro_guide" not in tools:
@@ -35,6 +37,12 @@ def validate_plan(intent: str, cond: dict, chosen: list[str]) -> tuple[list[str]
             if t not in tools:
                 tools.append(t)
                 fixes.append(f"관측 계획에는 {t} 가 필요해 추가")
+        if "get_sky_targets" not in tools:
+            tools.append("get_sky_targets")
+            fixes.append("추천 후보마다 그 시간에 볼 수 있는 천체를 알려 주려고 get_sky_targets 추가")
+    if "get_sky_targets" in tools and "get_dark_windows" not in tools:
+        tools.append("get_dark_windows")
+        fixes.append("볼거리를 계산할 관측 시간대(어두운 시간)가 필요해 get_dark_windows 추가")
         need_drive = bool(cond.get("origin") and (cond.get("return_by") or cond.get("depart_after")))
         if need_drive and "get_drive_time" not in tools:
             tools.append("get_drive_time")

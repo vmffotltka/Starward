@@ -34,7 +34,7 @@ async function loadSessions() {
 }
 
 function verdictHtml(ev) {
-  if (!ev) return `<div class="verdict"><b style="color:var(--muted)">판정 대기</b><span style="color:var(--muted)">로깅 Agent 가 아직 이 실행을 판정하지 않았어요.</span></div>`;
+  if (!ev) return `<div class="verdict none"><b style="color:var(--muted)">판정 대기</b><span style="color:var(--muted)">로깅 Agent 가 아직 이 실행을 판정하지 않았어요.</span></div>`;
   const cls = ev.verdict === "정상" ? "ok" : ev.verdict === "이상" ? "fail" : "unknown_weather";
   const warns = (ev.result.warnings || []).map((w) => `<div>· ${esc(w.label)}</div>`).join("");
   const unknown = (ev.result.unknown_rules || []).length ? `<div style="color:var(--muted)">판정 불가 규칙: ${esc(ev.result.unknown_rules.join(", "))}</div>` : "";
@@ -43,7 +43,7 @@ function verdictHtml(ev) {
   const diag = d ? (d.ok
     ? `<div style="margin-top:6px"><span class="tag llm" style="font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(143,203,255,.16);color:var(--sky)">LLM 진단</span> <b>${esc(d.side || "-")}</b> — ${esc(d.diagnosis)}</div>`
     : `<div style="color:var(--muted)">LLM 진단 실패 (${esc(d.error)}) — 판정은 유지</div>`) : "";
-  return `<div class="verdict ${ev.verdict === "이상" ? "warn" : ""}">
+  return `<div class="verdict ${ev.verdict === "이상" ? "warn" : ev.verdict === "정상" ? "" : "none"}">
     <span class="badge ${cls}">${esc(ev.verdict)}</span>
     <div style="flex:1"><b>로깅 Agent 판정 (규칙)</b> · 경고 <span class="mono">${ev.warning_count}</span>건${warns}${unknown}${reason}${diag}</div></div>`;
 }

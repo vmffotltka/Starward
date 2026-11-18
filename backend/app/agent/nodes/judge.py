@@ -162,7 +162,10 @@ def judge_node(state: dict, config, em) -> dict:
 
 
 def route_after_judge(state: dict) -> str:
-    return "replan" if state.get("need_replan") else "respond"
+    from .targets import wants_targets
+    if state.get("need_replan"):
+        return "replan"
+    return "targets" if wants_targets(state) else "respond"
 
 
 @traced("replan")

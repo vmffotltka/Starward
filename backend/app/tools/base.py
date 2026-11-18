@@ -76,7 +76,9 @@ class Tool:
             if missing:   # 필수 인자 누락: 고칠 값이 없으므로 재시도 판단(LLM) 대상이 아님
                 res = fail("MISSING_ARG", f"필수 입력 누락: {', '.join(missing)}")
             else:
-                fields = ", ".join(".".join(str(p) for p in err["loc"]) for err in e.errors())
+                # 필드 단위 오류는 필드 이름, 여러 필드를 함께 보는 검사(예: 시작~끝 길이)는 그 검사 메시지
+                fields = ", ".join(".".join(str(p) for p in err["loc"]) or err.get("msg", "").replace("Value error, ", "")
+                                   for err in e.errors())
                 res = fail("INVALID_INPUT", f"입력값 확인 필요: {fields}")
         else:
             try:

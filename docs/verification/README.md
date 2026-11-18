@@ -58,9 +58,9 @@
 
 | 스크린샷 | 내용 |
 |---|---|
-| [00_home.png](../screenshots/00_home.png) | 홈 (밤하늘 배경: 반짝이는 별·별자리 연결·유성, 오늘 밤 서울 하늘 실시간 카드 — 출몰시각·단기예보 조회) |
-| [01_chat_result.png](../screenshots/01_chat_result.png) | 플래너: 대화 + 실행 단계 표시줄(분석·계획·실행·판단·응답, 재계획 횟수) + 타임라인(Tool·LLM 판단 이유·재계획 강조), 밤 리본이 있는 추천 카드 |
-| [02_plans.png](../screenshots/02_plans.png) | 내 계획 (밤별 묶음, 시간 겹침, 밤 리본, 캘린더 등록 결과 표시, 내 일정 탭) |
+| [00_home.png](../screenshots/00_home.png) | 홈 (밤하늘 배경: 색이 다른 별·별자리 연결·유성·오늘 위상의 달, 오늘 밤 하늘 실시간 카드 — 출몰시각·단기예보·볼거리, 내 위치로 보기) |
+| [01_chat_result.png](../screenshots/01_chat_result.png) | 플래너: 대화 + 실행 단계 표시줄(분석·계획·실행·판단·응답, 재계획 횟수) + 타임라인(Tool·LLM 판단 이유·재계획 강조), 밤 리본과 볼거리가 있는 추천 카드, 후속 질문 말풍선 |
+| [02_plans.png](../screenshots/02_plans.png) | 내 계획 (밤별 묶음, 시간 겹침, 밤 리본, 이 밤의 볼거리, 캘린더 등록 결과 표시, 내 일정 탭) |
 | [03_logs.png](../screenshots/03_logs.png) | 실행 기록 상세 (요청 탭, 로깅 Agent 판정, 실행 단계, 원본 이벤트) |
 | [04_api_docs.png](../screenshots/04_api_docs.png) | FastAPI 문서 (대화·계획·로그·일정 경로 분리) |
 | [05_api_key_missing.png](../screenshots/05_api_key_missing.png) | API 키 누락 안내 (배너 + 답변, 키 값은 노출 안 함) |

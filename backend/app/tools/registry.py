@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from .base import Tool
-from . import astro_events, astro_guide, dark_windows, drive_time, schedule, sites, sky_forecast
+from . import astro_events, astro_guide, dark_windows, drive_time, schedule, sites, sky_forecast, sky_targets
 
 _TOOLS: list[Tool] = [
     # 외부 API 툴 (필수)
@@ -17,6 +17,7 @@ _TOOLS: list[Tool] = [
     drive_time.TOOL,
     # 로컬 서버 API 툴 (심화)
     astro_guide.TOOL,
+    sky_targets.TOOL,
     schedule.SCHEDULE_TOOL,
     schedule.REGISTER_TOOL,
 ]

@@ -31,6 +31,8 @@ class ChatResponse(BaseModel):
     errors: list[dict[str, Any]] = Field(default_factory=list, description="Tool 실패 (코드·사유)")
     agent_mode: str | None = Field(None, description="single | planner_worker")
     task_list: list[dict[str, Any]] = Field(default_factory=list, description="Planner 작업 목록 (planner_worker 모드)")
+    suggestions: list[str] = Field(default_factory=list, description="이어서 보낼 만한 후속 요청 (규칙으로 생성)")
+    sky_targets: list[dict[str, Any]] = Field(default_factory=list, description="사실 조회에서 계산한 관측지·밤별 볼거리")
     metrics: dict[str, Any] = Field(default_factory=dict)
     trace: list[dict[str, Any]] = Field(default_factory=list, description="실행 이벤트 (실행 순서)")
 

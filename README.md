@@ -92,7 +92,7 @@ backend/app/
   config.py          환경변수 설정
   agent/             메인 Agent — graph.py (LangGraph 2종), nodes/(analyze·plan·execute·judge·respond·planner·worker_llm·calendar),
                      conditions.py, memory.py, prompts.py, llm.py
-  tools/             Tool — base.py(공통 형식), registry.py, 외부 API 툴 5, 로컬 툴(astro_guide, schedule), cache.py, clients.py
+  tools/             Tool — base.py(공통 형식), registry.py, 외부 API 툴 5, 로컬 툴(astro_guide, schedule, sky_targets), cache.py, clients.py
   domain/            timeline.py(구간 연산), judge.py(제약 판단 계산식)
   events/bus.py      이벤트 발행·구독
   logging_agent/     로깅 서브 Agent (수집·저장, 이상 징후 판단)

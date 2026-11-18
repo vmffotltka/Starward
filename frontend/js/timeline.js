@@ -1,17 +1,17 @@
 // 실행 과정 (F3019): 단계 표시줄 + 실행 순서대로의 상세 이력, 재계획 지점 구분
 const NODE_LABEL = {
-  analyze: "요청 분석", plan: "작업 계획", execute: "Tool 실행", judge: "제약 판단", replan: "재계획",
+  analyze: "요청 분석", plan: "작업 계획", execute: "Tool 실행", judge: "제약 판단", replan: "재계획", targets: "볼거리 계산",
   respond: "응답 생성", save: "계획 저장", calendar: "캘린더 등록",
   planner: "Planner · 작업 목록", worker: "Worker · Tool 수행", verify: "로깅 Agent 검증",
 };
 const STAGES = [
   ["분석", ["analyze"]], ["계획", ["plan", "planner"]], ["실행", ["execute", "worker", "verify"]],
-  ["판단", ["judge", "replan"]], ["응답", ["respond", "save", "calendar"]],
+  ["판단", ["judge", "replan", "targets"]], ["응답", ["respond", "save", "calendar"]],
 ];
 const TOOL_LABEL = {
   search_observation_sites: "관측지 검색", get_dark_windows: "어두운 시간", get_astro_events: "천문현상",
   get_sky_forecast: "단기예보", get_drive_time: "이동 시간", search_astro_guide: "지식 문서",
-  get_schedule: "내 일정", register_calendar: "캘린더 등록",
+  get_schedule: "내 일정", register_calendar: "캘린더 등록", get_sky_targets: "볼거리",
 };
 const ERROR_HINT = {
   NO_API_KEY: "API 키 없음 — 서버 .env 확인", AUTH_ERROR: "API 키 인증 실패", RATE_LIMIT: "호출 한도 초과",
@@ -45,7 +45,7 @@ class Timeline {
       const st = done ? (this.visited.has(i) ? "done" : "skip")
         : this.visited.has(i) && i !== this.stage ? "done" : i === this.stage ? "active" : "";
       const n = label === "판단" && this.replans ? `<span class="n">↻${this.replans}</span>` : "";
-      return `<div class="step ${st}"><div class="bar"></div>${label}${n}</div>`;
+      return `<div class="step s${i} ${st}"><div class="bar"></div>${label}${n}</div>`;
     }).join("");
   }
 
@@ -57,12 +57,12 @@ class Timeline {
       case "node_start": {
         if (this.step) this.step.classList.remove("active");
         const div = document.createElement("div");
-        div.className = `tl-step active ${ev.node === "replan" ? "replan" : ""}`;
+        const si = STAGES.findIndex(([, nodes]) => nodes.includes(ev.node));
+        div.className = `tl-step active s${si} ${ev.node === "replan" ? "replan" : ""}`;
         div.dataset.node = ev.node;
         div.innerHTML = `<div class="name">${esc(NODE_LABEL[ev.node] || ev.node)}<span class="ms"></span></div>`;
         this.root.appendChild(div);
         this.step = div;
-        const si = STAGES.findIndex(([, nodes]) => nodes.includes(ev.node));
         if (si >= 0) { this.stage = si; this.visited.add(si); this.drawStepper(); }
         break;
       }
@@ -102,7 +102,7 @@ class Timeline {
         if (!p.ok) this.item("tool err", `LLM 호출 실패 (${esc(p.error_code)})`);
         break;
       case "judgment":
-        this.item("judge", `<div class="jl"><b>${esc(p.site)}</b><span class="badge ${p.status}">${STATUS[p.status]}</span></div>`
+        this.item(`judge ${p.status}`, `<div class="jl"><b>${esc(p.site)}</b><span class="badge ${p.status}">${STATUS[p.status]}</span></div>`
           + `<div class="k">${fmt.md(p.night)} 밤`
           + (p.observe ? ` · <span class="mono nowrap">${fmt.hm(p.observe[0])}–${fmt.hm(p.observe[1])}</span>` : "")
           + (p.reasons && p.reasons.length ? ` · ${esc(p.reasons[0])}` : "") + `</div>`);
@@ -185,5 +185,6 @@ function summarizeData(tool, data) {
   if (tool === "search_astro_guide") return data.hits.map((h) => `${h.title} (${h.score})`);
   if (tool === "get_schedule") return data.events.length ? data.events.map((e) => `${e.title} ${e.start}~${e.end}`) : "일정 없음";
   if (tool === "register_calendar") return `${data.event.title} ${data.event.start}`;
+  if (tool === "get_sky_targets") return data.targets.map((t) => `${t.name} (${t.how}) ${t.best_at.slice(11, 16)} ${t.dir} ${t.alt}°`);
   return data;
 }

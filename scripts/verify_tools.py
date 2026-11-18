@@ -75,6 +75,17 @@ def main():
     check(f"단기예보 ({site['name']}, 오늘 밤)", "get_sky_forecast", {"lat": site["lat"], "lon": site["lon"], "date": d0},
           extra=lambda r: (True, ", ".join(f'{h["at"][11:16]} {h["state"]}' for h in r["data"]["hours"][:8]) + " ..."))
 
+    if dark["ok"]:
+        n0 = dark["data"]["nights"][0]
+        check(f"볼거리 ({site['name']}, 오늘 밤 어두운 시간)", "get_sky_targets",
+              {"lat": site["lat"], "lon": site["lon"], "start": n0["dark_start"], "end": n0["dark_end"]},
+              extra=lambda r: (bool(r["data"]["targets"]) and all(n0["dark_start"] <= t["best_at"] <= n0["dark_end"] and t["alt"] >= 5
+                                                                  for t in r["data"]["targets"]),
+                               ", ".join(f'{t["name"]} {t["best_at"][11:16]} {t["dir"]} {t["alt"]}°' for t in r["data"]["targets"][:5])))
+    check("볼거리: 관측 구간이 16시간 넘음 -> INVALID_INPUT", "get_sky_targets",
+          {"lat": 37.5, "lon": 127.0, "start": f"{d0}T00:00", "end": f"{d1}T20:00"}, expect="INVALID_INPUT")
+    check("볼거리: 시간 누락 -> MISSING_ARG", "get_sky_targets", {"lat": 37.5, "lon": 127.0}, expect="MISSING_ARG")
+
     win_end = dark["data"]["nights"][0]["windows"][-1][1] if dark["ok"] and dark["data"]["nights"][0]["windows"] else None
     check("이동 시간 서울 -> 관측지 (지금 출발)", "get_drive_time",
           {"from_lat": origin["lat"], "from_lon": origin["lon"], "to_lat": site["lat"], "to_lon": site["lon"]},

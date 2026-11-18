@@ -8,6 +8,11 @@
 |---|---|---|
 | 외부 API 툴 (필수) | `search_observation_sites` (카카오 로컬), `get_dark_windows` (천문연 출몰시각), `get_astro_events` (천문연 천문현상), `get_sky_forecast` (기상청 단기예보), `get_drive_time` (카카오모빌리티) | F3001 ~ F3004 |
 | 로컬 서버 API 툴 (심화) | `search_astro_guide` (RAG), `get_schedule`, `register_calendar` (일정 저장소: 로컬/Google) | F3022, F3023 |
+| 로컬 계산 툴 (확장) | `get_sky_targets` — 관측지·관측 구간에 실제로 보이는 행성·밝은 별·별자리·성단/성운 (PyEphem, 외부 호출 없음) | F3001 확장 |
+
+`get_sky_targets` 사용 위치: 관측 계획(PLAN)은 판단이 끝난 뒤 `targets` 단계에서 추천 후보(최대 3곳)의 관측 구간으로,
+사실 조회(FACT, 예: "오늘 밤 서울에서 볼 수 있는 별자리")는 `execute` 에서 밤마다 어두운 시간으로 호출한다.
+계획 단계 규칙: 관측 계획이면 항상 추가, 이 Tool 이 있으면 관측 구간을 얻기 위해 `get_dark_windows` 도 추가.
 
 Tool 로 두지 않은 것 (모델 판단이 필요 없거나 사용자가 정한 값을 다루는 작업 — 실행 흐름이 직접 수행):
 위경도 → 기상청 격자 변환, 출발지 이름 → 좌표, 관측 가능 시간 계산(구간 연산), 제약 판단, 재계획 전략 선택, 계획 저장.
@@ -120,6 +125,20 @@ save(계획 저장) ─ plan_id ─▶ register_calendar(plan_id)
 |---|---|---|---|---|
 | `query` | string | O |  | 찾을 내용 (사용자 질문 그대로 또는 핵심어) |
 | `k` | integer |  | 4 | 가져올 근거 문단 수 |
+
+### `get_sky_targets` — F3001 확장 · 관측 대상 (로컬 서버 API 툴)
+
+- **설명 (Agent 가 보는 문구 = 언제 쓰는가)**: 관측지 좌표와 관측 시간대(start~end)에 하늘에서 실제로 볼 수 있는 행성·밝은 별·별자리·성단·성운을 계산한다. '오늘 밤 뭐 볼 수 있어?', '어떤 별자리가 보여?' 같은 질문, 관측 계획의 볼거리 안내에 쓴다. 가장 높이 뜨는 시각·방향·고도와 맨눈/쌍안경/망원경 구분을 준다.
+- **출처**: 천체 위치 계산 (PyEphem, 로컬)
+- **출력 (`data`)**: targets[]: name, kind(planet/deep_sky/constellation/star/moon), how(맨눈/쌍안경/망원경), best_at, alt, dir, visible[], note; moon{illumination, up}
+
+| 입력 | 타입 | 필수 | 기본값 | 설명 |
+|---|---|---|---|---|
+| `lat` | number | O |  | 위도 (관측지) |
+| `lon` | number | O |  | 경도 (관측지) |
+| `start` | string | O |  | 관측 시작 (KST, YYYY-MM-DDTHH:MM) |
+| `end` | string | O |  | 관측 끝 (KST, YYYY-MM-DDTHH:MM) |
+| `limit` | integer |  | 8 | 돌려줄 대상 수 |
 
 ### `get_schedule` — F3023 (로컬 서버 API 툴)
 

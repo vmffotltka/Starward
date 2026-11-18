@@ -108,7 +108,12 @@ async def chat(p):
 
 
 async def plans(p):
-    await p.goto(f"{WEB}/plans.html")
+    # 가장 최근에 저장한 계획을 연다 (볼거리 등 최신 저장 항목이 보이게)
+    try:
+        latest = max(x["id"] for x in json.load(urllib.request.urlopen("http://localhost:8000/api/plans", timeout=10)))
+    except Exception:
+        latest = None
+    await p.goto(f"{WEB}/plans.html" + (f"?id={latest}" if latest else ""))
     await p.wait("document.querySelector('#detail .rb-row, #detail .kv')", 20)
     await p.shot("02_plans.png")
 

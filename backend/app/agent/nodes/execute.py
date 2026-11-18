@@ -263,6 +263,21 @@ def _execute(state: dict, config, em) -> dict:
                 errors.append({"tool": "get_schedule", "night": n, **res["error"]})
         extra["schedule"] = sched
 
+    # 6) 볼거리 — 사실 조회는 여기서 밤마다 어두운 시간으로 계산. 관측 계획은 판단 뒤 targets 단계에서 추천 후보만
+    if "get_sky_targets" in tools and state["intent"] != "PLAN":
+        for r in runs:
+            r["targets"] = {}
+            for night in r["nights"]:
+                if not (night.get("dark_start") and night.get("dark_end")):
+                    continue
+                res = call_tool(em, node, "get_sky_targets",
+                                {"lat": r["site"]["lat"], "lon": r["site"]["lon"],
+                                 "start": night["dark_start"], "end": night["dark_end"]}, rnd, memo)
+                if res["ok"]:
+                    r["targets"][night["date"]] = res["data"]
+                else:
+                    errors.append({"tool": "get_sky_targets", "night": night["date"], "site": r["site"]["name"], **res["error"]})
+
     out = {"exec": ex, "origin": origin, "site_runs": site_runs, "extra": extra, "errors": errors, "notes": notes,
            "tool_memo": memo}
     if pw:
@@ -292,6 +307,8 @@ def worker_report(em, rnd: int, task_list: list[dict], escalations: list[dict]) 
     for t in task_list:
         r = by_tool.get(t["tool"], {"done": 0, "failed": 0, "reused": 0, "retries": 0})
         status = "done" if (r["done"] or r["reused"]) else ("failed" if r["failed"] else "not_run")
+        if status == "not_run" and t["tool"] == "get_sky_targets":
+            status = "after_judge"      # 관측 계획에서는 판단이 끝난 뒤 추천 후보에 대해 수행
         tasks.append({"task_id": t["task_id"], "tool": t["tool"], "status": status, **r})
     return {"round": rnd, "tasks": tasks, "escalations": escalations}
 

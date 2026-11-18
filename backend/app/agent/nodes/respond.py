@@ -49,7 +49,15 @@ SOURCE_BY_TOOL = {
     "get_drive_time": "카카오모빌리티",
     "search_astro_guide": "한국어 위키백과(지식 문서)",
     "get_schedule": "내 일정(캘린더)",
+    "get_sky_targets": "천체 위치 계산(PyEphem)",
 }
+
+
+def targets_brief(targets: list[dict] | None, n: int = 5) -> list[dict] | None:
+    if not targets:
+        return None
+    return [{"name": t["name"], "how": t["how"], "best_at": t["best_at"][11:16], "dir": t["dir"], "alt": t["alt"]}
+            for t in targets[:n]]
 MIN_GUIDE_SCORE = 0.4
 
 
@@ -106,6 +114,7 @@ def plan_payload(state: dict) -> tuple[dict, list[dict]]:
             "dark": c["dark"], "moon_up": c["moon_up"], "weather": c["weather"].get("summary"),
             "leave_by": c["leave_by"], "travel": c["travel"], "reasons": c["reasons"], "notes": c["notes"],
             "other_schedules_that_night": c.get("busy"),
+            "targets": targets_brief(c.get("targets")),
         })
     payload = {
         "conditions": {FIELD_LABEL.get(k, k): (GOAL_LABEL.get(v, v) if k == "goal" else v)
@@ -139,6 +148,8 @@ def _plan_template(p: dict) -> str:
                 lines.append(f'   하늘: {r["weather"]}')
             if r["leave_by"]:
                 lines.append(f'   철수 시한: {r["leave_by"][11:16]}')
+            if r.get("targets"):
+                lines.append("   볼거리: " + ", ".join(f'{t["name"]}({t["dir"]} {t["best_at"]})' for t in r["targets"][:3]))
     else:
         lines.append("조건을 모두 만족하는 관측 후보를 찾지 못했어요.")
     if p["excluded"]:
@@ -202,6 +213,8 @@ def respond(state: dict, config, em) -> dict:
         data = {"sites": [{"place": r["site"]["name"],
                            "nights": [{k: n[k] for k in ("date", "dark_start", "dark_end", "moon_up", "windows", "sun_moon")}
                                       for n in r["nights"]],
+                           "targets": {d: [{k: t.get(k) for k in ("name", "kind", "how", "best_at", "alt", "dir", "visible", "note")}
+                                           for t in v["targets"]] for d, v in (r.get("targets") or {}).items()} or None,
                            "forecast": {d: (f["data"]["hours"] if f.get("ok") else f.get("error"))
                                         for d, f in r["forecast"].items()}}
                           for r in state.get("site_runs", [])],
@@ -275,9 +288,9 @@ def save(state: dict, config, em) -> dict:
         "return_at": tl.fmt(obs_e + timedelta(minutes=travel["back_min"])) if travel.get("back_min") else None,
         "goal": c.get("goal"), "status": c["status"],
         "basis": {"dark": c.get("dark"), "moon_up": c.get("moon_up"), "weather": c.get("weather_summary"),
-                  "weather_hours": c.get("weather_hours"),
+                  "weather_hours": c.get("weather_hours"), "targets": c.get("targets"),
                   "travel": travel, "leave_by": c.get("leave_by"), "candidate_id": c["candidate_id"],
-                  "sources": ["한국천문연구원 출몰시각", "기상청 단기예보", "카카오 로컬", "카카오모빌리티"]},
+                  "sources": ["한국천문연구원 출몰시각", "기상청 단기예보", "카카오 로컬", "카카오모빌리티", "천체 위치 계산(PyEphem)"]},
     }
     plan, overlaps = plans.create(data)
     em.emit("plan_saved", "save", plan_id=plan["id"], candidate_no=choice, overlaps=overlaps)

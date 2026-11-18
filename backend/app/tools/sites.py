@@ -110,7 +110,9 @@ def resolve_place(query: str) -> dict:
     addr = cache.get_or_fetch(key, lambda: kakao_get(ADDR_URL, {"query": q, "size": 1}).get("documents", []))
     if addr:
         last = addr[0]["address_name"].split()[-1]
-        if last == q or (last[:-1] == q and last[-1] in "시군구도동읍면"):
+        whole = addr[0]["address_name"].replace(" ", "")
+        if last == q or (last[:-1] == q and last[-1] in "시군구도동읍면") \
+                or (" " in q and whole.endswith(q.replace(" ", ""))):     # '강남구 역삼동' 처럼 상위 지역을 함께 말한 경우
             return {"name": addr[0]["address_name"], "address": addr[0]["address_name"],
                     "lat": float(addr[0]["y"]), "lon": float(addr[0]["x"])}
     # 2) 아니면 장소 키워드 검색 첫 결과 (역·건물 등)
@@ -119,6 +121,21 @@ def resolve_place(query: str) -> dict:
         raise ToolError("NO_RESULT", f"출발지 '{query}' 위치를 찾지 못했습니다")
     s = _to_site(docs[0])
     return {"name": s["name"], "address": s["address"], "lat": s["lat"], "lon": s["lon"]}
+
+
+REGION_URL = "https://dapi.kakao.com/v2/local/geo/coord2regioncode.json"
+
+
+def reverse_region(lat: float, lon: float) -> dict:
+    """좌표 -> 지역 이름 (브라우저 '내 위치'를 출발지 문장으로 바꿀 때). 법정동 기준 '구 동' 형태를 돌려준다."""
+    key = ("kakao_region", round(lat, 3), round(lon, 3))
+    docs = cache.get_or_fetch(key, lambda: kakao_get(REGION_URL, {"x": lon, "y": lat}).get("documents", []))
+    doc = next((d for d in docs if d.get("region_type") == "B"), docs[0] if docs else None)
+    if not doc:
+        raise ToolError("NO_RESULT", "이 위치의 지역 이름을 찾지 못했습니다")
+    parts = [doc.get("region_2depth_name"), doc.get("region_3depth_name")]
+    short = " ".join(p for p in parts if p) or doc.get("region_1depth_name")
+    return {"name": short, "full": doc.get("address_name"), "lat": lat, "lon": lon}
 
 
 TOOL = Tool(

@@ -17,10 +17,10 @@ let sessionId = store.get("sessionId");
 let busy = false;
 
 const PROMPTS = [
-  ["재계획", "오늘이나 내일 밤 서울에서 출발해서 별 보고 새벽 2시 전엔 집에 와야 해"],
-  ["관측지 지정", "오늘 밤 별마로천문대에서 별 보고 싶어. 새벽 4시까지 있을 수 있어"],
-  ["유성우", "12월 쌍둥이자리 유성우 보러 가고 싶어. 서울 출발이야"],
-  ["관측 지식", "광공해가 뭐야? 별 보는 데 왜 문제야?"],
+  ["재계획", "오늘이나 내일 밤 서울에서 출발해서 별 보고 새벽 2시 전엔 집에 와야 해", "var(--amber)"],
+  ["관측지 지정", "오늘 밤 별마로천문대에서 별 보고 싶어. 새벽 4시까지 있을 수 있어", "var(--gold)"],
+  ["볼거리", "오늘 밤 서울에서 볼 수 있는 행성이랑 별자리 알려줘", "var(--violet)"],
+  ["유성우", "12월 쌍둥이자리 유성우 보러 가고 싶어. 서울 출발이야", "var(--sky)"],
 ];
 const RUN_STATUS = {
   answered: ["추천 완료", "ok"], partial: ["조건부 추천", "partial"], asked: ["추가 정보 필요", "unknown_weather"],
@@ -63,9 +63,9 @@ function addMinutes(s, min) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-// 근거 항목 (src = 근거가 된 외부 데이터, F3011)
-function fact(ic, key, value, src) {
-  return `<div class="fact"><div class="k">${icon(ic)}${key}${src ? `<span class="src">${src}</span>` : ""}</div><div class="v">${value}</div></div>`;
+// 근거 항목 (src = 근거가 된 외부 데이터, F3011). 종류마다 아이콘 색이 다르다
+function fact(ic, key, value, src, cls = ic) {
+  return `<div class="fact ${cls}"><div class="k">${icon(ic)}${key}${src ? `<span class="src">${src}</span>` : ""}</div><div class="v">${value}</div></div>`;
 }
 
 function candidateCard(c, recommended) {
@@ -78,7 +78,7 @@ function candidateCard(c, recommended) {
   ];
   if (t.depart_by) facts.push(fact("car", "출발", `이동 ${t.go_min}분 · 늦어도 <b>${fmt.hm(t.depart_by)}</b>`, "카카오모빌리티"));
   else if (t.go_min) facts.push(fact("car", "가는 길", `${t.go_min}분 · <b>${fmt.hm(t.arrive_at)}</b> 도착`, "카카오모빌리티"));
-  if (t.back_min) facts.push(fact("car", "귀가", `이동 ${t.back_min}분 · 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`, "카카오모빌리티"));
+  if (t.back_min) facts.push(fact("back", "귀가", `이동 ${t.back_min}분 · 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`, "카카오모빌리티"));
   else if (c.leave_by) facts.push(fact("clock", "철수 시한", `<b>${fmt.hm(c.leave_by)}</b>`));
   if (c.site.distance_km) facts.push(fact("pin", "거리", `직선 ${c.site.distance_km}km`, "카카오"));
   if (c.busy && c.busy.length) facts.push(fact("cal", "그 밤 일정", c.busy.map((b) => `${esc(b.title)} ${fmt.hm(b.start)}–${fmt.hm(b.end)}`).join(", "), "캘린더"));
@@ -91,7 +91,7 @@ function candidateCard(c, recommended) {
     : `<span class="t" style="color:var(--muted)">관측 불가</span><span class="sub">${fmt.md(c.night)} 밤 · ${esc(c.goal_label)}</span>`;
   const why = [...(c.reasons || []), ...(c.notes || [])];
   const div = document.createElement("div");
-  div.className = `cand ${c.status}`;
+  div.className = `cand ${c.status}${c.no ? ` r${c.no}` : ""}`;
   div.innerHTML = `
     <div class="cand-head">
       ${c.no ? `<span class="rank">${c.no}</span>` : ""}
@@ -105,6 +105,7 @@ function candidateCard(c, recommended) {
     <div class="cand-time">${time}</div>
     ${nightRibbon({ night: c.night, dark: c.dark, moon: c.moon_up || [], observe: c.observe, hours: c.weather?.hours, marks, legend: false })}
     <div class="facts">${facts.join("")}</div>
+    ${recommended ? targetList(c.targets, { max: 6, sub: "관측 시간 안에서 가장 높이 뜨는 시각 · 방향 · 고도" }) : ""}
     ${c.site.address ? `<div class="addr">${icon("pin")}${esc(c.site.address)}</div>` : ""}
     ${why.map((r) => `<div class="why">${esc(r)}</div>`).join("")}`;
   const btn = div.querySelector(".save");
@@ -122,7 +123,7 @@ async function savePlan(c, btn) {
     return_at: t.back_min ? addMinutes(c.observe[1], t.back_min) : null,
     goal: c.goal, status: c.status,
     basis: { dark: c.dark, moon_up: c.moon_up, weather: c.weather?.summary, weather_hours: c.weather?.hours,
-      travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id },
+      targets: c.targets, travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id },
   };
   btn.disabled = true;
   try {
@@ -150,11 +151,24 @@ function toolFailureSummary(errors) {
     .map(([k, n]) => `${esc(k)}${ERROR_HINT[k.split(" · ")[1]] ? ` (${esc(ERROR_HINT[k.split(" · ")[1]])})` : ""}${n > 1 ? ` ×${n}` : ""}`).join(", ")}</div>`;
 }
 
+// 후속 질문 말풍선: 마지막 답변 아래에만. 누르면 그대로 보낸다
+function showSuggestions(body, list) {
+  $thread.querySelectorAll(".suggest").forEach((el) => el.remove());
+  if (!list || !list.length) return;
+  const box = document.createElement("div");
+  box.className = "suggest";
+  box.innerHTML = `<div class="lbl">이어서 물어보기</div>` + list.map((q, i) =>
+    `<button type="button" data-i="${i}">${icon("reply")}${esc(q)}</button>`).join("");
+  box.querySelectorAll("button").forEach((b) => (b.onclick = () => send(list[b.dataset.i])));
+  body.appendChild(box);
+  $messages.scrollTop = $messages.scrollHeight;
+}
+
 function renderResult(r) {
   sessionId = r.session_id;
   store.set("sessionId", sessionId);
   updateSessionLabel();
-  const st = RUN_STATUS[r.status];
+  const st = r.intent !== "PLAN" && r.status === "answered" ? ["답변 완료", "ok"] : RUN_STATUS[r.status];
   const meta = [st ? `<span class="badge ${st[1]}">${st[0]}</span>` : "",
     r.replan_count ? `<span class="badge replan">재계획 ${r.replan_count}회</span>` : ""].join("");
   const body = addMsg("bot", `<div class="bubble">${md(r.reply)}${toolFailureSummary(r.errors)}${r.intent === "PLAN" ? conditionChips(r.conditions) : ""}</div>
@@ -177,6 +191,16 @@ function renderResult(r) {
     }
     body.appendChild(box);
   }
+  // 사실 조회에서 계산한 볼거리는 목록으로도 보여 준다
+  for (const s of r.sky_targets || []) {
+    const box = document.createElement("div");
+    box.className = "cand";
+    box.style.marginTop = "14px";
+    box.innerHTML = `<div class="cand-head"><span class="name">${esc(s.place)}</span><span class="sub" style="color:var(--muted);font-size:13px">${fmt.md(s.date)} 밤 · 어두운 시간 ${fmt.hm(s.window[0])}–${fmt.hm(s.window[1])}</span></div>`
+      + targetList(s.targets, { max: 8, sub: "가장 높이 뜨는 시각 · 방향 · 고도 (천체 위치 계산)" });
+    body.appendChild(box);
+  }
+  showSuggestions(body, r.suggestions);
   const m = r.metrics;
   $metrics.innerHTML = [["소요", fmt.ms(m.elapsed_ms)], ["LLM", `${m.llm_calls}회`], ["Tool", `${m.tool_calls}회`],
     ["재계획", `${r.replan_count}회`]].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
@@ -226,6 +250,7 @@ async function send(message) {
   if (busy || !message.trim()) return;
   busy = true;
   $send.disabled = true;
+  $thread.querySelectorAll(".suggest").forEach((el) => el.remove());
   addMsg("user", `<div class="bubble">${esc(message)}</div>`);
   $input.value = "";
   timeline.clear();
@@ -271,8 +296,29 @@ document.getElementById("new-session").onclick = () => {
   $tlEmpty.hidden = false;
   $metrics.textContent = "대기 중";
 };
-document.getElementById("prompts").innerHTML = PROMPTS.map(([k, q], i) =>
-  `<button type="button" class="prompt" data-i="${i}"><span class="eyebrow">${esc(k)}</span>${esc(q)}</button>`).join("");
+document.getElementById("prompts").innerHTML = PROMPTS.map(([k, q, c], i) =>
+  `<button type="button" class="prompt" data-i="${i}" style="--c:${c}"><span class="eyebrow">${esc(k)}</span>${esc(q)}</button>`).join("");
+document.getElementById("pi-chat").innerHTML = icon("chat");
+document.getElementById("pi-run").innerHTML = icon("log");
+
+// 내 위치 -> 지역 이름 -> 입력창에 '○○ 출발' 로 넣는다 (좌표는 보내지 않고, 사용자가 보고 고칠 수 있게 문장으로)
+const $locate = document.getElementById("locate");
+$locate.innerHTML = icon("loc");
+$locate.onclick = () => {
+  if (!navigator.geolocation) return toast("이 브라우저는 위치 정보를 지원하지 않아요", "warn");
+  $locate.disabled = true;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    try {
+      const r = await api("GET", `/api/geo/region?lat=${pos.coords.latitude.toFixed(4)}&lon=${pos.coords.longitude.toFixed(4)}`);
+      const add = `${r.name} 출발`;
+      $input.value = $input.value.trim() ? `${$input.value.trim()} ${add}` : `오늘 밤 ${add}로 별 보러 가고 싶어`;
+      $input.focus();
+      toast(`출발지를 <b>${esc(r.name)}</b>(으)로 넣었어요`);
+    } catch (e) { toast(esc(e.message), "err"); }
+    $locate.disabled = false;
+  }, () => { toast("위치 권한이 없어 현재 위치를 가져오지 못했어요", "warn"); $locate.disabled = false; },
+  { timeout: 10000, maximumAge: 600000 });
+};
 document.querySelectorAll(".prompt").forEach((b) => (b.onclick = () => send(PROMPTS[b.dataset.i][1])));
 updateSessionLabel();
 

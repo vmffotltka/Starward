@@ -16,6 +16,7 @@ graph TD;
 	plan(plan)
 	execute(execute)
 	judge(judge)
+	targets(targets)
 	replan(replan)
 	save(save)
 	calendar(calendar)
@@ -31,10 +32,12 @@ graph TD;
 	execute -.-> respond;
 	judge -.-> replan;
 	judge -.-> respond;
+	judge -.-> targets;
 	plan -.-> execute;
 	plan -.-> respond;
 	replan --> execute;
 	save --> respond;
+	targets --> respond;
 	respond --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
@@ -56,6 +59,7 @@ graph TD;
 	worker(worker)
 	verify(verify)
 	judge(judge)
+	targets(targets)
 	replan(replan)
 	save(save)
 	calendar(calendar)
@@ -69,11 +73,13 @@ graph TD;
 	calendar --> respond;
 	judge -.-> replan;
 	judge -.-> respond;
+	judge -.-> targets;
 	planner -.-> judge;
 	planner -.-> respond;
 	planner -.-> worker;
 	replan --> planner;
 	save --> respond;
+	targets --> respond;
 	verify -.-> judge;
 	verify -.-> planner;
 	worker -.-> respond;

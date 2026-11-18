@@ -91,6 +91,7 @@ function selectPlan(id) {
     <div class="section-label">그날 밤</div>
     ${b.dark ? nightRibbon({ night: p.night_date, dark: b.dark, moon: b.moon_up || [], observe: [p.observe_start, p.observe_end], hours: b.weather_hours, marks })
       : `<div class="k" style="color:var(--muted);font-size:13px">저장 당시의 하늘 정보가 없어요.</div>`}
+    ${targetList(b.targets, { max: 8, title: "이 밤의 볼거리", sub: "관측 시간 안에서 가장 높이 뜨는 시각 · 방향 · 고도 (천체 위치 계산)" })}
     <dl class="kv">
       ${p.site_address ? `<dt>관측지</dt><dd>${esc(p.site_address)}</dd>` : ""}
       ${p.depart_at ? `<dt>출발</dt><dd class="mono">${fmt.dt(p.depart_at)}</dd>` : ""}
