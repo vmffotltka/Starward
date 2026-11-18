@@ -8,13 +8,14 @@
 | # | API | 제공 기관 | 쓰는 Tool (명세) | 엔드포인트 | 인증 | 호출 한도 | 이용 조건 / 출처 표시 |
 |---|---|---|---|---|---|---|---|
 | 1 | 출몰시각 정보 (`getLCRiseSetInfo`) | 한국천문연구원 (공공데이터포털) | 후보 조회 F3002 — 관측 가능 시간 창 | `apis.data.go.kr/B090041/openapi/service/RiseSetInfoService` | serviceKey | 확인 필요 (개발계정 일 ___회) | 공공누리 유형: 확인 필요 |
-| 2 | 천문현상 정보 (`getAstroEventInfo`) | 한국천문연구원 (공공데이터포털) | 후보 조회 F3002 보충 — 유성우 등 이벤트 | `apis.data.go.kr/B090041/openapi/service/AstroEventInfoService` | serviceKey | 확인 필요 | 확인 필요 |
+| 2 | 천문현상 정보 (`getAstroEventInfo`) | 한국천문연구원 (공공데이터포털) | 후보 조회 F3002 보충 — 유성우 등 이벤트 | `apis.data.go.kr/B090041/openapi/service/AstroEventInfoService` | serviceKey | **개발계정 일 10,000회** (2026-11-18 활용신청 화면 확인) | 이용허락범위 제한 없음 (활용신청 화면) · 응답을 24시간 캐시해 호출 절약 |
 | 3 | 단기예보 조회서비스 (`getVilageFcst`) | 기상청 (공공데이터포털) | 상세정보 F3003 — 구름(SKY)·강수(PTY/POP) | `apis.data.go.kr/1360000/VilageFcstInfoService_2.0` | serviceKey | 확인 필요 | 확인 필요 |
 | 4 | 로컬 키워드 검색 (`/v2/local/search/keyword.json`) | 카카오 | 보조 정보 F3004 — 관측지 이름·주소·좌표·링크 | `dapi.kakao.com` | `Authorization: KakaoAK {키}` | 확인 필요 (콘솔 > 쿼터) | 카카오 디벨로퍼스 운영정책 |
 | 5 | 미래 운행 정보 길찾기 (`/v1/future/directions`) | 카카오모빌리티 | 보조 정보 F3004 — 출발 시각 기준 이동 시간·거리 | `apis-navi.kakaomobility.com` | `Authorization: KakaoAK {키}` (4번과 같은 키) | 확인 필요 (콘솔 > 쿼터) | 카카오모빌리티 이용약관 |
 | 4-1 | 로컬 주소 검색 (`/v2/local/search/address.json`) | 카카오 | 출발지 지역명 → 좌표 (실행 흐름이 직접 사용, Tool 아님) | `dapi.kakao.com` | 4번과 같은 키 | 4번과 공유 | 카카오 디벨로퍼스 운영정책 |
 | 6 | 한국어 위키백과 (MediaWiki API) | 위키미디어 재단 | RAG 지식 문서 수집 (F3022, 색인 시 1회) | `ko.wikipedia.org/w/api.php` | 없음 (User-Agent 명시) | 호출 제한(429) 시 Retry-After 대기 | CC BY-SA 4.0 — 인용 시 문서 제목·링크 표시 ([rag_sources.md](rag_sources.md)) |
-| - | SSAFY GMS | SSAFY | LLM (의도 분석·계획·응답) | `.env` 의 `GMS_BASE_URL` | GMS 키 | 확인 필요 | SSAFY 교육 목적 사용 |
+| - | SSAFY GMS | SSAFY | LLM (의도 분석·계획·응답), 임베딩 (RAG) | `.env` 의 `GMS_BASE_URL` | GMS 키 | **프로젝트 기간(11/18~11/20) 총 30,000 크레딧** — 1회 평균 gpt-4.1-mini 약 6, text-embedding-3-small 약 2, gpt-5.4 약 45 크레딧 (2026-11-18 GMS 사용 현황 화면 확인) | SSAFY 교육 목적 사용 · 요청당 LLM 2~3회 → 대표 요청 1건 약 18 크레딧 |
+| - | Google Calendar API (OAuth) | Google | 일정 조회·등록 (F3023, 선택) | `www.googleapis.com/calendar/v3` | OAuth 2.0 (데스크톱 앱, `calendar.events` 범위) | OAuth 앱 '테스트 중' 상태: 테스트 사용자만 허용(한도 100명), 토큰 부여 일 10,000회 (Google 인증 플랫폼 화면 확인). API 호출 할당량: 확인 필요 (API 및 서비스 > Google Calendar API > 할당량) | Google API 서비스 약관 · 사용자 본인 캘린더만 접근 |
 
 ## 2. 키 발급 절차
 
