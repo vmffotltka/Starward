@@ -104,7 +104,11 @@ async def chat(p):
     # 첫 추천 카드가 보이도록 대화를 맞춘다
     await p.js("(() => { const c = document.querySelector('.cand'); const m = document.getElementById('messages');"
                " if (c) m.scrollTop += c.getBoundingClientRect().top - m.getBoundingClientRect().top - 120; return true })()")
-    await p.shot("01_chat_result.png")
+    await p.wait("document.querySelector('.cand.r1 .trip-map svg, .cand.r1 .trip-map .map-canvas')", 20)
+    await asyncio.sleep(1.5)       # 지도가 다 그려져 카드 높이가 바뀐 뒤 다시 맞춘다
+    await p.js("(() => { const c = document.querySelector('.cand.r1') || document.querySelector('.cand'); const m = document.getElementById('messages');"
+               " if (c) m.scrollTop += c.getBoundingClientRect().top - m.getBoundingClientRect().top - 12; return true })()")
+    await p.shot("01_chat_result.png", 1)
 
 
 async def plans(p):

@@ -121,12 +121,9 @@ function candidateCard(c, recommended) {
     div.querySelectorAll(".ctabs button").forEach((x) => x.classList.toggle("on", x === b));
     div.querySelectorAll(".cpanel").forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
   }));
-  // 지도는 카드가 화면에 보일 때 한 번만 그린다 (경로 조회 호출을 줄임)
+  // 지도는 카드가 화면(DOM)에 붙은 뒤 그린다 (네이버 지도는 크기가 있는 요소가 필요). 경로 조회는 30분 캐시
   const mapEl = div.querySelector(".trip-map");
-  const io = new IntersectionObserver((ents) => {
-    if (ents.some((e) => e.isIntersecting)) { io.disconnect(); tripMap(mapEl, { origin: c.origin, site: c.site }); }
-  });
-  io.observe(mapEl);
+  setTimeout(() => tripMap(mapEl, { origin: c.origin, site: c.site }), 0);
   div.querySelector(".save").onclick = (e) => savePlan(c, e.currentTarget);
   return div;
 }
