@@ -74,66 +74,119 @@ function selectPlan(id) {
   const marks = [];
   if (b.leave_by) marks.push({ at: b.leave_by, label: "철수", cls: "" });
   if (p.depart_at) marks.push({ at: p.depart_at, label: "출발", cls: "depart" });
+  const site = { name: p.site_name, lat: p.site_lat, lon: p.site_lon };
+  const trip = { origin: b.origin, site, observe: [p.observe_start, p.observe_end], travel: b.travel || {},
+    leave_by: b.leave_by, depart_at: p.depart_at, return_at: p.return_at, return_estimated: b.return_estimated };
   $detail.innerHTML = `
     <div class="eyebrow">Plan #${p.id} · ${fmt.day(p.night_date)} 밤</div>
     <div class="detail-head" style="margin-top:6px">
       <h2>${p.site_url ? `<a href="${esc(p.site_url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(p.site_name)}</a>` : esc(p.site_name)}</h2>
       <div class="right">
         <button class="sm gold" id="btn-cal">${icon("cal")} 캘린더 등록</button>
-        <button class="sm" id="btn-edit">수정</button>
+        <button class="sm" id="btn-edit">${icon("pin")} 수정</button>
         <button class="sm danger" id="btn-del">삭제</button>
       </div>
     </div>
     <div id="cal-result"></div>
-    <div class="big-time">${fmt.hm(p.observe_start)}<span>→</span>${fmt.hm(p.observe_end)}</div>
-    <div style="color:var(--text-2);font-size:14px">${p.goal ? esc(GOAL[p.goal] || p.goal) : "관측"} · ${p.status ? `<span class="badge ${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span>` : ""}</div>
+    <div class="plan-sum">
+      <div class="big-time">${fmt.hm(p.observe_start)}<span>→</span>${fmt.hm(p.observe_end)}</div>
+      <div class="plan-sub">${p.goal ? esc(GOAL[p.goal] || p.goal) : "관측"} ${p.status ? `<span class="badge ${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span>` : ""}
+        ${b.site_changed ? `<span class="badge plain">관측지 수정됨 · 하늘·볼거리는 이전 장소 기준</span>` : ""}</div>
+    </div>
     ${ov.length ? `<div class="verdict warn" style="margin-top:14px">같은 밤에 시간이 겹치는 계획이 있어요: ${ov.map((o) => `<a href="#" data-goto="${o.id}">#${o.id} ${esc(o.site_name)}</a>`).join(", ")}</div>` : ""}
+    <div class="section-label">일정</div>
+    ${itinerary(trip) || `<div class="k" style="color:var(--muted);font-size:13px">출발·귀가 정보가 없는 계획이에요.</div>`}
+    ${p.site_lat ? `<div class="trip-map" id="plan-map"></div>` : ""}
     <div class="section-label">그날 밤</div>
     ${b.dark ? nightRibbon({ night: p.night_date, dark: b.dark, moon: b.moon_up || [], observe: [p.observe_start, p.observe_end], hours: b.weather_hours, marks })
       : `<div class="k" style="color:var(--muted);font-size:13px">저장 당시의 하늘 정보가 없어요.</div>`}
     ${targetList(b.targets, { max: 8, title: "이 밤의 볼거리", sub: "관측 시간 안에서 가장 높이 뜨는 시각 · 방향 · 고도 (천체 위치 계산)" })}
     <dl class="kv">
       ${p.site_address ? `<dt>관측지</dt><dd>${esc(p.site_address)}</dd>` : ""}
-      ${p.depart_at ? `<dt>출발</dt><dd class="mono">${fmt.dt(p.depart_at)}</dd>` : ""}
-      ${b.leave_by ? `<dt>철수 시한</dt><dd class="mono">${fmt.dt(b.leave_by)}</dd>` : ""}
-      ${p.return_at ? `<dt>귀가</dt><dd class="mono">${fmt.dt(p.return_at)}</dd>` : ""}
       ${b.weather ? `<dt>하늘 (저장 당시)</dt><dd>${esc(b.weather)} <span style="color:var(--faint);font-size:12px">· 기상청 단기예보</span></dd>` : ""}
       ${p.memo ? `<dt>메모</dt><dd>${esc(p.memo)}</dd>` : ""}
       <dt>기록</dt><dd style="color:var(--muted)">생성 <span class="mono">${fmt.dt(p.created_at)}</span>${p.updated_at !== p.created_at ? ` · 수정 <span class="mono">${fmt.dt(p.updated_at)}</span>` : ""}</dd>
-    </dl>
-    <form id="edit" hidden>
-      <div class="section-label">계획 수정</div>
-      <div class="form-grid">${EDIT_FIELDS.map(([k, label, type, wide]) =>
-        `<label class="field ${wide ? "wide" : ""}">${label}<input name="${k}" type="${type}" value="${esc(p[k] || "")}"></label>`).join("")}
-        <div class="wide" style="display:flex;gap:8px"><button class="gold" type="submit">저장</button><button type="button" class="quiet" id="edit-cancel">취소</button></div>
-      </div>
-    </form>`;
+    </dl>`;
   $detail.querySelectorAll("[data-goto]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); selectPlan(Number(a.dataset.goto)); }));
-  const form = document.getElementById("edit");
-  document.getElementById("btn-edit").onclick = () => { form.hidden = !form.hidden; if (!form.hidden) form.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
-  document.getElementById("edit-cancel").onclick = () => { form.hidden = true; };
-  form.onsubmit = (e) => { e.preventDefault(); savePlanEdit(p, form); };
+  if (p.site_lat) tripMap(document.getElementById("plan-map"), { origin: b.origin, site });
+  document.getElementById("btn-edit").onclick = () => editPlan(p);
   document.getElementById("btn-del").onclick = () => deletePlan(p);
   document.getElementById("btn-cal").onclick = (e) => registerCalendar(p, e.currentTarget);
 }
 
-async function savePlanEdit(p, form) {
-  const body = {};
-  for (const [k] of EDIT_FIELDS) {
-    const v = form.elements[k].value.trim();
-    if (v !== (p[k] || "")) body[k] = v === "" ? null : v.slice(0, k === "night_date" ? 10 : 16);
-  }
-  if (!Object.keys(body).length) { form.hidden = true; return; }
-  try {
-    const r = await api("PUT", `/api/plans/${p.id}`, body);
-    toast(r.overlaps.length ? `#${p.id} 수정됨 — 같은 밤 시간이 겹치는 계획: ${r.overlaps.map((o) => `#${o.id}`).join(", ")}` : `#${p.id} 수정됨`,
-      r.overlaps.length ? "warn" : "");
-    await loadPlans();
-  } catch (err) { toast(esc(err.message), "err"); }
+// 계획 수정: 시간·메모 + 관측지(장소 검색 또는 지도에서 고르기)
+async function editPlan(p) {
+  let place = { name: p.site_name, address: p.site_address, lat: p.site_lat, lon: p.site_lon, url: p.site_url };
+  let picker = null;
+  const body = `<div class="edit-grid">
+      <form class="form-grid" id="edit-form" onsubmit="return false">
+        ${EDIT_FIELDS.map(([k, label, type, wide]) =>
+          `<label class="field ${wide ? "wide" : ""}">${label}<input name="${k}" type="${type}" value="${esc(p[k] || "")}"></label>`).join("")}
+      </form>
+      <div class="edit-place">
+        <label class="field">관측지<div class="search-row"><input id="place-q" placeholder="장소 이름으로 검색 (예: 안성맞춤천문과학관)"><button type="button" class="sm" id="place-go">검색</button></div></label>
+        <div class="place-now" id="place-now"></div>
+        <div class="place-results" id="place-results"></div>
+        <div class="trip-map small" id="picker"></div>
+      </div></div>`;
+  const showNow = () => {
+    document.getElementById("place-now").innerHTML = `${icon("pin")}<b>${esc(place.name)}</b><span>${esc(place.address || `${Number(place.lat).toFixed(4)}, ${Number(place.lon).toFixed(4)}`)}</span>`;
+  };
+  await modal({
+    title: `계획 #${p.id} 수정`, body, confirmText: "저장", wide: true,
+    onOpen: async (root) => {
+      showNow();
+      const $q = root.querySelector("#place-q"), $res = root.querySelector("#place-results");
+      const search = async () => {
+        if (!$q.value.trim()) return;
+        $res.innerHTML = `<div class="dim">검색 중</div>`;
+        try {
+          const list = await api("GET", `/api/places?q=${encodeURIComponent($q.value.trim())}`);
+          $res.innerHTML = list.length ? list.map((x, i) => `<button type="button" class="place" data-i="${i}"><b>${esc(x.name)}</b><span>${esc(x.address || "")}</span></button>`).join("")
+            : `<div class="dim">검색 결과가 없어요</div>`;
+          $res.querySelectorAll(".place").forEach((b) => (b.onclick = () => {
+            place = list[b.dataset.i];
+            $res.querySelectorAll(".place").forEach((x) => x.classList.toggle("on", x === b));
+            showNow();
+            picker?.move(place);
+          }));
+        } catch (e) { $res.innerHTML = `<div class="dim">${esc(e.message)}</div>`; }
+      };
+      root.querySelector("#place-go").onclick = search;
+      $q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+      if (p.site_lat) {
+        picker = await pickerMap(root.querySelector("#picker"), place, async ({ lat, lon }) => {
+          place = { name: "지도에서 고른 위치", address: null, lat, lon, url: null };
+          showNow();
+          try { const r = await api("GET", `/api/geo/region?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`); place = { ...place, name: `${r.name} (지도에서 고름)`, address: r.full }; showNow(); } catch { /* 이름 없이 좌표로 */ }
+        });
+      }
+    },
+    onConfirm: async (root) => {
+      const f = root.querySelector("#edit-form").elements;
+      const upd = {};
+      for (const [k] of EDIT_FIELDS) {
+        const v = f[k].value.trim();
+        if (v !== (p[k] || "")) upd[k] = v === "" ? null : v.slice(0, k === "night_date" ? 10 : 16);
+      }
+      if (place.lat !== p.site_lat || place.lon !== p.site_lon) {
+        Object.assign(upd, { site_name: place.name, site_address: place.address, site_lat: place.lat, site_lon: place.lon, site_url: place.url,
+          basis: { ...(p.basis || {}), site_changed: true } });
+      }
+      if (!Object.keys(upd).length) return true;
+      try {
+        const r = await api("PUT", `/api/plans/${p.id}`, upd);
+        toast(r.overlaps.length ? `#${p.id} 수정됨 — 같은 밤 시간이 겹치는 계획: ${r.overlaps.map((o) => `#${o.id}`).join(", ")}` : `#${p.id} 수정됨`,
+          r.overlaps.length ? "warn" : "");
+        await loadPlans();
+        return true;
+      } catch (err) { toast(esc(err.message), "err"); return false; }
+    },
+  });
 }
 
 async function deletePlan(p) {
-  if (!confirm(`#${p.id} ${p.site_name} 계획을 삭제할까요?`)) return;
+  if (!(await confirmDialog("계획 삭제", `<b>#${p.id} ${esc(p.site_name)}</b> (${fmt.day(p.night_date)} 밤) 계획을 삭제할까요?<br>캘린더에 등록한 일정은 그대로 남아요.`))) return;
   try {
     await api("DELETE", `/api/plans/${p.id}`);
     toast(`#${p.id} 삭제됨`);
@@ -209,7 +262,7 @@ function renderEventDetail(where) {
     </form>`;
   const del = document.getElementById("ev-del");
   if (del) del.onclick = async () => {
-    if (!confirm(`'${e.title}' 일정을 삭제할까요?`)) return;
+    if (!(await confirmDialog("일정 삭제", `<b>${esc(e.title)}</b> (${fmt.dt(e.start)}) 일정을 삭제할까요?`))) return;
     try { await api("DELETE", `/api/schedule/${encodeURIComponent(e.id)}`); toast("일정 삭제됨"); selectedEvent = null; loadEvents(); }
     catch (err) { toast(esc(err.message), "err"); }
   };

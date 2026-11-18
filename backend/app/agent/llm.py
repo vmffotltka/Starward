@@ -70,5 +70,32 @@ def chat_json(system: str, user: str, emitter: RunEmitter | None = None, node: s
     return data
 
 
-def chat_text(system: str, user: str, emitter: RunEmitter | None = None, node: str = "", purpose: str = "") -> str:
-    return _invoke(system, user, emitter, node, purpose, json_mode=False).strip()
+def chat_text(system: str, user: str, emitter: RunEmitter | None = None, node: str = "", purpose: str = "",
+              stream: bool = False) -> str:
+    if not stream or emitter is None:
+        return _invoke(system, user, emitter, node, purpose, json_mode=False).strip()
+    return _stream(system, user, emitter, node, purpose).strip()
+
+
+def _stream(system: str, user: str, emitter: RunEmitter, node: str, purpose: str) -> str:
+    """답변을 조각 단위로 받아 화면에 바로 흘린다 (emitter.delta). 결과 문자열은 다 모은 전체."""
+    t0 = time.perf_counter()
+    ok, code, parts = True, None, []
+    try:
+        for chunk in _client(False).stream([SystemMessage(content=system), HumanMessage(content=user)]):
+            text = chunk.content if isinstance(chunk.content, str) else ""
+            if text:
+                parts.append(text)
+                emitter.delta(text)
+        return "".join(parts)
+    except LLMError as e:
+        ok, code = False, e.code
+        raise
+    except Exception as e:  # noqa: BLE001
+        ok = False
+        text = f"{type(e).__name__} {e}"
+        code = "AUTH_ERROR" if ("401" in text or "Authentication" in text) else "API_ERROR"
+        raise LLMError(code, "LLM 호출에 실패했습니다" + (" (인증 오류)" if code == "AUTH_ERROR" else ""))
+    finally:
+        emitter.emit("llm_call", node, purpose=purpose, model=model_name(), ok=ok, error_code=code,
+                     elapsed_ms=round((time.perf_counter() - t0) * 1000), streamed=True)

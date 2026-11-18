@@ -68,6 +68,12 @@ const fmt = {
   ms: (n) => (n == null ? "" : n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${n}ms`),
   dt: (s) => (s ? s.replace("T", " ").slice(0, 16) : "-"),
   day: (s) => { if (!s) return "-"; const d = new Date(s + "T12:00"); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`; },
+  add: (s, min) => {   // "YYYY-MM-DDTHH:MM" + 분
+    const d = new Date(s);
+    d.setMinutes(d.getMinutes() + min);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  },
 };
 
 const STATUS = { ok: "충족", partial: "부분 충족", unknown_weather: "날씨 미확인", fail: "불충족" };
@@ -155,17 +161,91 @@ function nightRibbon({ night, dark, moon = [], observe = null, hours = null, mar
 
 // ------------------------------------------------------------------ 볼거리 목록 (get_sky_targets 결과)
 const KIND_LABEL = { planet: "행성", deep_sky: "성단·성운", constellation: "별자리", star: "밝은 별", moon: "달" };
-function targetList(targets, { max = 6, title = "볼거리", sub = "이 시간대에 높이 뜨는 천체 · 천체 위치 계산" } = {}) {
+const shortName = (n) => n.replace(/\s*\(.*?\)\s*/g, " ").trim();      // "플레이아데스 성단 (M45, 좀생이별)" -> "플레이아데스 성단"
+function targetList(targets, { max = 6, title = "볼거리", sub = "이 시간대에 높이 뜨는 천체 · 천체 위치 계산", compact = false } = {}) {
   if (!targets || !targets.length) return "";
-  const rows = targets.slice(0, max).map((t) => `
-    <div class="tg ${esc(t.kind)}" title="${esc(KIND_LABEL[t.kind] || "")}${t.constellation ? " · " + esc(t.constellation) : ""}">
-      <i></i>
-      <div class="nm">${esc(t.name)}</div>
-      <div class="when">${fmt.hm(t.best_at)} · ${esc(t.dir)} ${t.alt}°</div>
-      <div class="nt"><span class="how">${esc(t.how)}</span>${esc(t.note || "")}</div>
-    </div>`).join("");
-  return `<div class="targets"><div class="tg-head">${icon("scope")}${esc(title)}<span>${esc(sub)}</span></div><div class="tg-list">${rows}</div></div>`;
+  const rows = targets.slice(0, max).map((t) => compact
+    ? `<div class="tg tg-c ${esc(t.kind)}" title="${esc(t.name)} — ${esc(t.note || "")}">
+        <i></i><div class="nm">${esc(shortName(t.name))}</div><span class="how">${esc(t.how)}</span>
+        <div class="when">${fmt.hm(t.best_at)} · ${esc(t.dir)} ${t.alt}°</div></div>`
+    : `<div class="tg ${esc(t.kind)}" title="${esc(KIND_LABEL[t.kind] || "")}${t.constellation ? " · " + esc(t.constellation) : ""}">
+        <i></i>
+        <div class="nm">${esc(t.name)}</div>
+        <div class="when">${fmt.hm(t.best_at)} · ${esc(t.dir)} ${t.alt}°</div>
+        <div class="nt"><span class="how">${esc(t.how)}</span>${esc(t.note || "")}</div>
+      </div>`).join("");
+  return `<div class="targets"><div class="tg-head">${icon("scope")}${esc(title)}<span>${esc(sub)}</span></div><div class="tg-list${compact ? " compact" : ""}">${rows}</div></div>`;
 }
+
+// ------------------------------------------------------------------ 일정표: 출발 → 도착 → 관측 → 철수 → 귀가
+// p: {origin, site, observe:[s,e], travel, leave_by, depart_at, return_at, return_estimated}
+function tripSteps(p) {
+  const t = p.travel || {};
+  const [os, oe] = p.observe || [];
+  if (!os) return [];
+  const steps = [];
+  const depart = p.depart_at || t.depart_by || (t.arrive_at && t.go_min ? fmt.add(t.arrive_at, -t.go_min) : null);
+  const arrive = t.arrive_at || (depart && t.go_min ? fmt.add(depart, t.go_min) : null);
+  const leave = p.leave_by && p.leave_by < oe ? p.leave_by : oe;
+  const back = t.back_min || (p.origin ? t.go_min : null);
+  const ret = p.return_at || (back ? fmt.add(leave, back) : null);
+  if (p.origin && depart) steps.push({ k: "출발", at: depart, place: p.origin.name, sub: t.depart_by && !p.depart_at ? "늦어도 이때까지" : t.go_min ? `이동 ${t.go_min}분` : "", cls: "go" });
+  steps.push({ k: "도착", at: arrive || os, place: p.site.name, sub: arrive ? (arrive < os ? `관측까지 ${Math.round((new Date(os) - new Date(arrive)) / 60000)}분 여유` : "") : "관측 시작에 맞춰", cls: "arrive" });
+  steps.push({ k: "관측", at: os, end: oe, place: p.site.name, sub: `${Math.round((new Date(oe) - new Date(os)) / 60000)}분`, cls: "obs" });
+  steps.push({ k: "철수", at: leave, place: p.site.name, sub: p.leave_by && p.leave_by <= oe ? "귀가 시각에 맞춘 철수 시한" : "", cls: "leave" });
+  if (p.origin && ret) steps.push({ k: "귀가", at: ret, place: p.origin.name, sub: `이동 ${back ?? "?"}분${p.return_estimated || !t.back_min ? " · 추정" : ""}`, cls: "home" });
+  return steps;
+}
+function itinerary(p) {
+  const steps = tripSteps(p);
+  if (!steps.length) return "";
+  return `<ol class="trip">${steps.map((s) => `<li class="${s.cls}"><div class="tk">${s.k}</div>
+      <div class="tt mono">${fmt.hm(s.at)}${s.end ? `<span>–</span>${fmt.hm(s.end)}` : ""}</div>
+      <div class="tp">${esc(s.place || "")}</div>${s.sub ? `<div class="ts">${esc(s.sub)}</div>` : ""}</li>`).join("")}</ol>`;
+}
+
+// ------------------------------------------------------------------ 대화 상자 (브라우저 기본 confirm/prompt 대신)
+// modal({title, body, confirmText, danger, wide, onOpen(root), onConfirm(root) -> false 면 닫지 않음}) -> Promise<boolean>
+function modal({ title, body = "", confirmText = "확인", cancelText = "취소", danger = false, wide = false, onOpen, onConfirm }) {
+  return new Promise((resolve) => {
+    const prev = document.activeElement;
+    const wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head"><h3 id="modal-title">${title}</h3><button class="quiet sm x" aria-label="닫기">✕</button></div>
+        <div class="modal-body">${body}</div>
+        <div class="modal-foot"><button class="quiet" data-act="cancel">${cancelText}</button>
+          <button class="${danger ? "danger solid" : "gold"}" data-act="ok">${confirmText}</button></div></div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add("on"));
+    const close = (v) => {
+      wrap.classList.remove("on");
+      setTimeout(() => wrap.remove(), 180);
+      document.removeEventListener("keydown", onKey);
+      if (prev && prev.focus) prev.focus();
+      resolve(v);
+    };
+    const onKey = (e) => { if (e.key === "Escape") close(false); };
+    document.addEventListener("keydown", onKey);
+    wrap.addEventListener("mousedown", (e) => { if (e.target === wrap) close(false); });
+    wrap.querySelector(".x").onclick = () => close(false);
+    wrap.querySelector('[data-act="cancel"]').onclick = () => close(false);
+    const ok = wrap.querySelector('[data-act="ok"]');
+    ok.onclick = async () => {
+      if (onConfirm) {
+        ok.disabled = true;
+        const r = await onConfirm(wrap);
+        ok.disabled = false;
+        if (r === false) return;
+      }
+      close(true);
+    };
+    if (onOpen) onOpen(wrap);
+    (wrap.querySelector("input, textarea") || ok).focus();
+  });
+}
+const confirmDialog = (title, text, confirmText = "삭제", danger = true) =>
+  modal({ title, body: `<p class="modal-text">${text}</p>`, confirmText, danger });
 
 // 달 모양 (illumination 0~1, waxing: 오른쪽이 밝음)
 function moonGlyph(illum, waxing = true) {

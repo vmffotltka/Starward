@@ -43,7 +43,7 @@ async function loadTonight(place = SEOUL) {
     document.getElementById("tn-verdict").innerHTML = r.hours.length
       ? `어두운 시간 중 예보가 있는 <b>${inDark.length}시간</b> 가운데 <b>${clear}시간</b>이 맑음 예보예요. 달이 진 뒤인 <b class="mono">${moonless}</b>가 가장 어두워요.`
       : "오늘 밤 예보를 아직 불러오지 못했어요. 어두운 시간과 달 시각만 표시했어요.";
-    document.getElementById("tn-targets").innerHTML = targetList(r.targets, { max: 4, title: "오늘 밤 볼거리", sub: "어두운 시간 동안 · 가장 높이 뜨는 시각" });
+    document.getElementById("tn-targets").innerHTML = targetList(r.targets, { max: 6, title: "오늘 밤 볼거리", sub: "가장 높이 뜨는 시각 · 방향 · 고도", compact: true });
     const q = `오늘 밤 ${place.name}에서 출발해서 별 보러 가고 싶어. 새벽 2시 전엔 집에 와야 해`;
     document.getElementById("tn-plan").href = `chat.html?q=${encodeURIComponent(q)}`;
   } catch (e) {

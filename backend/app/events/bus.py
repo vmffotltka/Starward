@@ -46,6 +46,8 @@ class EventBus:
 
 
 bus = EventBus()
+# 답변 문장 조각(스트리밍)은 실행 기록이 아니라 화면 표시용이라 따로 흘린다 (로깅 Agent 는 구독하지 않음)
+stream_bus = EventBus()
 
 
 class RunEmitter:
@@ -83,3 +85,7 @@ class RunEmitter:
             self.trace.append(ev)
         self.bus.publish(ev)
         return ev
+
+    def delta(self, text: str, kind: str = "reply") -> None:
+        """LLM 이 쓰는 중인 답변 조각. trace·실행 로그에는 남기지 않는다."""
+        stream_bus.publish({"session_id": self.session_id, "run_id": self.run_id, "kind": kind, "text": text})

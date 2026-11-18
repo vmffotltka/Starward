@@ -56,13 +56,6 @@ function conditionChips(cond) {
   return chips.length ? `<div class="chips">${chips.join("")}</div>` : "";
 }
 
-function addMinutes(s, min) {
-  const d = new Date(s);
-  d.setMinutes(d.getMinutes() + min);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
 // 근거 항목 (src = 근거가 된 외부 데이터, F3011). 종류마다 아이콘 색이 다르다
 function fact(ic, key, value, src, cls = ic) {
   return `<div class="fact ${cls}"><div class="k">${icon(ic)}${key}${src ? `<span class="src">${src}</span>` : ""}</div><div class="v">${value}</div></div>`;
@@ -92,7 +85,7 @@ function candidateCard(c, recommended) {
   const why = [...(c.reasons || []), ...(c.notes || [])];
   const div = document.createElement("div");
   div.className = `cand ${c.status}${c.no ? ` r${c.no}` : ""}`;
-  div.innerHTML = `
+  const head = `
     <div class="cand-head">
       ${c.no ? `<span class="rank">${c.no}</span>` : ""}
       ${c.site.url ? `<a class="name" href="${esc(c.site.url)}" target="_blank" rel="noopener">${esc(c.site.name)}</a>` : `<span class="name">${esc(c.site.name)}</span>`}
@@ -102,14 +95,39 @@ function candidateCard(c, recommended) {
         ${recommended ? `<button class="sm gold save">저장</button>` : ""}
       </div>
     </div>
-    <div class="cand-time">${time}</div>
-    ${nightRibbon({ night: c.night, dark: c.dark, moon: c.moon_up || [], observe: c.observe, hours: c.weather?.hours, marks, legend: false })}
-    <div class="facts">${facts.join("")}</div>
-    ${recommended ? targetList(c.targets, { max: 6, sub: "관측 시간 안에서 가장 높이 뜨는 시각 · 방향 · 고도" }) : ""}
-    ${c.site.address ? `<div class="addr">${icon("pin")}${esc(c.site.address)}</div>` : ""}
-    ${why.map((r) => `<div class="why">${esc(r)}</div>`).join("")}`;
-  const btn = div.querySelector(".save");
-  if (btn) btn.onclick = () => savePlan(c, btn);
+    <div class="cand-time">${time}</div>`;
+  const sky = `${nightRibbon({ night: c.night, dark: c.dark, moon: c.moon_up || [], observe: c.observe, hours: c.weather?.hours, marks, legend: !recommended ? false : true })}
+    <div class="facts">${facts.join("")}</div>`;
+  const whyHtml = why.map((r) => `<div class="why">${esc(r)}</div>`).join("");
+  if (!recommended || !c.observe) {
+    div.innerHTML = head + sky + whyHtml;
+    return div;
+  }
+  // 추천 후보: 일정(출발→도착→관측→철수→귀가 + 지도) · 하늘(근거) · 볼거리 탭
+  const trip = { origin: c.origin, site: c.site, observe: c.observe, travel: t, leave_by: c.leave_by };
+  const nT = (c.targets || []).length;
+  div.innerHTML = head + `
+    <div class="ctabs" role="tablist">
+      <button class="on" data-t="trip" role="tab">${icon("car")}일정</button>
+      <button data-t="sky" role="tab">${icon("cloud")}하늘·근거</button>
+      ${nT ? `<button data-t="tg" role="tab">${icon("scope")}볼거리 <span class="mono">${nT}</span></button>` : ""}
+    </div>
+    <div class="cpanel" data-p="trip">${itinerary(trip)}<div class="trip-map"></div>
+      ${c.site.address ? `<div class="addr">${icon("pin")}${esc(c.site.address)}</div>` : ""}</div>
+    <div class="cpanel" data-p="sky" hidden>${sky}</div>
+    ${nT ? `<div class="cpanel" data-p="tg" hidden>${targetList(c.targets, { max: 8, title: "그 시간 볼거리", sub: "관측 시간 안에서 가장 높이 뜨는 시각 · 방향 · 고도" })}</div>` : ""}
+    ${whyHtml}`;
+  div.querySelectorAll(".ctabs button").forEach((b) => (b.onclick = () => {
+    div.querySelectorAll(".ctabs button").forEach((x) => x.classList.toggle("on", x === b));
+    div.querySelectorAll(".cpanel").forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
+  }));
+  // 지도는 카드가 화면에 보일 때 한 번만 그린다 (경로 조회 호출을 줄임)
+  const mapEl = div.querySelector(".trip-map");
+  const io = new IntersectionObserver((ents) => {
+    if (ents.some((e) => e.isIntersecting)) { io.disconnect(); tripMap(mapEl, { origin: c.origin, site: c.site }); }
+  });
+  io.observe(mapEl);
+  div.querySelector(".save").onclick = (e) => savePlan(c, e.currentTarget);
   return div;
 }
 
@@ -119,11 +137,12 @@ async function savePlan(c, btn) {
     title: `${c.site.name} ${c.night} 관측`,
     site_name: c.site.name, site_address: c.site.address, site_lat: c.site.lat, site_lon: c.site.lon, site_url: c.site.url,
     night_date: c.night, observe_start: c.observe[0], observe_end: c.observe[1],
-    depart_at: t.depart_by || (t.go_min ? addMinutes(c.observe[0], -t.go_min) : null),
-    return_at: t.back_min ? addMinutes(c.observe[1], t.back_min) : null,
+    depart_at: t.depart_by || (t.go_min ? fmt.add(c.observe[0], -t.go_min) : null),
+    return_at: (t.back_min || t.go_min) ? fmt.add(c.observe[1], t.back_min || t.go_min) : null,
     goal: c.goal, status: c.status,
     basis: { dark: c.dark, moon_up: c.moon_up, weather: c.weather?.summary, weather_hours: c.weather?.hours,
-      targets: c.targets, travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id },
+      targets: c.targets, origin: c.origin, travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id,
+      return_estimated: !t.back_min && !!t.go_min },
   };
   btn.disabled = true;
   try {
@@ -164,15 +183,23 @@ function showSuggestions(body, list) {
   $messages.scrollTop = $messages.scrollHeight;
 }
 
-function renderResult(r) {
+// reuseMsg: 스트리밍으로 문장이 먼저 나온 메시지. 그 자리에 최종 결과를 채워 화면이 튀지 않게 한다
+function renderResult(r, reuseMsg = null) {
   sessionId = r.session_id;
   store.set("sessionId", sessionId);
   updateSessionLabel();
   const st = r.intent !== "PLAN" && r.status === "answered" ? ["답변 완료", "ok"] : RUN_STATUS[r.status];
   const meta = [st ? `<span class="badge ${st[1]}">${st[0]}</span>` : "",
     r.replan_count ? `<span class="badge replan">재계획 ${r.replan_count}회</span>` : ""].join("");
-  const body = addMsg("bot", `<div class="bubble">${md(r.reply)}${toolFailureSummary(r.errors)}${r.intent === "PLAN" ? conditionChips(r.conditions) : ""}</div>
-    ${meta ? `<div class="meta">${meta}</div>` : ""}`);
+  const html = `<div class="bubble">${md(r.reply)}${toolFailureSummary(r.errors)}${r.intent === "PLAN" ? conditionChips(r.conditions) : ""}</div>
+    ${meta ? `<div class="meta fade-in">${meta}</div>` : ""}`;
+  let body;
+  if (reuseMsg) {
+    body = reuseMsg.querySelector(".body");
+    body.innerHTML = html;
+  } else {
+    body = addMsg("bot", html);
+  }
   const rec = r.candidates.filter((c) => c.no).sort((a, b) => a.no - b.no);
   const others = r.candidates.filter((c) => !c.no);
   if (rec.length || others.length) {
@@ -206,6 +233,28 @@ function renderResult(r) {
     ["재계획", `${r.replan_count}회`]].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
 }
 
+// 답변 문장 스트리밍: '생각 중' 말풍선이 그대로 답변 말풍선으로 자라난다 (화면 갱신은 프레임당 한 번)
+let streamText = "", streamBubble = null, streamRaf = 0;
+function streamDelta(text) {
+  if (!$progress) return;
+  if (!streamBubble) {
+    const body = $progress.querySelector(".body");
+    body.innerHTML = `<div class="bubble streaming"></div>`;
+    streamBubble = body.firstElementChild;
+    streamText = "";
+  }
+  streamText += text;
+  if (!streamRaf) {
+    streamRaf = requestAnimationFrame(() => {
+      streamRaf = 0;
+      if (!streamBubble) return;
+      const nearBottom = $messages.scrollHeight - $messages.scrollTop - $messages.clientHeight < 120;
+      streamBubble.innerHTML = md(streamText) + `<span class="caret"></span>`;
+      if (nearBottom) $messages.scrollTop = $messages.scrollHeight;
+    });
+  }
+}
+
 async function sendStream(message) {
   const res = await fetch(API_BASE + "/api/chat/stream", {
     method: "POST",
@@ -235,6 +284,8 @@ async function sendStream(message) {
         if (obj.type === "tool_call") text += ` · ${TOOL_LABEL[obj.payload.tool] || obj.payload.tool}`;
         if (obj.type === "replan") text = `재계획 ${obj.payload.replan_count} · ${obj.payload.strategy_label}`;
         if ($progressText) $progressText.textContent = text;
+      } else if (ev === "delta" && obj.kind === "reply") {
+        streamDelta(obj.text);
       } else if (ev === "result") {
         result = obj;
       } else if (ev === "error") {
@@ -267,8 +318,10 @@ async function send(message) {
       r = await api("POST", "/api/chat", { session_id: sessionId, message });   // 스트리밍이 안 되면 일반 요청으로
       timeline.render(r.trace);
     }
-    $progress.remove();
-    renderResult(r);
+    const msg = $progress;
+    $progress = null;                     // 이 메시지는 이제 답변이다 (아래 finally 에서 지우지 않게)
+    streamBubble = null;
+    renderResult(r, msg);
   } catch (e) {
     $progress?.remove();
     addMsg("bot", `<div class="bubble">${esc(e.message)}</div>`);
@@ -278,6 +331,7 @@ async function send(message) {
     $send.disabled = false;
     $progress?.remove();
     $progress = $progressText = null;
+    streamBubble = null;
     $input.focus();
   }
 }

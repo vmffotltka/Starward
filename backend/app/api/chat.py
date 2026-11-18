@@ -10,7 +10,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from ..agent.graph import run_turn
-from ..events.bus import bus
+from ..events.bus import bus, stream_bus
 from .schemas import ChatRequest, ChatResponse
 
 router = APIRouter(prefix="/chat", tags=["대화"])
@@ -30,7 +30,16 @@ def chat_stream(req: ChatRequest) -> StreamingResponse:
         if ev["session_id"] == session_id:
             q.put(("trace", ev))
 
-    unsubscribe = bus.subscribe(on_event)
+    def on_delta(d: dict) -> None:
+        if d["session_id"] == session_id:
+            q.put(("delta", {"kind": d["kind"], "text": d["text"]}))
+
+    unsub_events = bus.subscribe(on_event)
+    unsub_delta = stream_bus.subscribe(on_delta)
+
+    def unsubscribe() -> None:
+        unsub_events()
+        unsub_delta()
 
     def worker() -> None:
         try:

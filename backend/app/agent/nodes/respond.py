@@ -5,8 +5,10 @@ LLM 호출이 실패하면 규칙 템플릿으로 응답한다 (서비스 중단
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from ...config import API_KEY_NAMES
+from ..suggest import llm_follow_ups
 from ...domain.judge import GOAL_LABEL, STATUS_LABEL
 from ..conditions import FIELD_LABEL
 from ..llm import LLMError, chat_text
@@ -15,6 +17,20 @@ from ..prompts import RESPOND_CHAT_SYSTEM, RESPOND_FACT_SYSTEM, RESPOND_PLAN_SYS
 from .common import min_observe_default, traced
 
 SAFETY = "야간 산간 이동은 결빙·야생동물에 주의하세요."
+
+# 후속 질문은 응답 문장과 동시에 만든다 (기다리는 시간을 늘리지 않음)
+_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="follow")
+
+
+def _start_follow(state: dict, payload: dict | None, em):
+    return _POOL.submit(llm_follow_ups, state, payload, em)
+
+
+def _collect(fut) -> list[str] | None:
+    try:
+        return fut.result(timeout=20)
+    except Exception:  # noqa: BLE001 - 후속 질문 실패는 응답과 무관 (규칙 제안으로 대신)
+        return None
 
 MISSING_TEXT = {
     "origin": "출발지 (귀가·출발 시각에 맞춰 이동 시간을 계산하려면 필요해요)",
@@ -203,11 +219,12 @@ def respond(state: dict, config, em) -> dict:
         return {"status": "error", "reply": f"캘린더에 등록하지 못했어요: {err.get('message', '알 수 없는 오류')}"}
 
     if intent == "CHAT":
+        fut = _start_follow(state, None, em)
         try:
-            reply = chat_text(RESPOND_CHAT_SYSTEM, state["message"], em, "respond", "chat")
+            reply = chat_text(RESPOND_CHAT_SYSTEM, state["message"], em, "respond", "chat", stream=True)
         except LLMError:
             reply = "안녕하세요! 날짜·출발지·귀가 시각을 알려 주시면 별 보기 좋은 관측 계획을 찾아 드려요."
-        return {"status": "chat", "reply": reply}
+        return {"status": "chat", "reply": reply, "suggestions": _collect(fut)}
 
     if intent == "FACT":
         data = {"sites": [{"place": r["site"]["name"],
@@ -227,16 +244,17 @@ def respond(state: dict, config, em) -> dict:
         if guide and guide.get("error", {}).get("code") == "NO_INDEX" and not data["sites"] and not data["events"]:
             return {"status": "answered", "reply": "그 질문에 답할 관측 지식 자료를 아직 모으지 못했어요. "
                     "(지식 문서 색인이 없음 — 관리자가 `scripts/build_rag_index.py` 로 색인을 만들어야 해요)"}
+        fut = _start_follow(state, None, em)
         try:
             reply = chat_text(RESPOND_FACT_SYSTEM, f"[질문]\n{state['message']}\n\n[Tool 결과 JSON]\n"
-                              + json.dumps(data, ensure_ascii=False)[:14000], em, "respond", "fact_answer")
+                              + json.dumps(data, ensure_ascii=False)[:14000], em, "respond", "fact_answer", stream=True)
         except LLMError:
             reply = "조회 결과:\n```json\n" + json.dumps(data, ensure_ascii=False, indent=1)[:2000] + "\n```"
         if guide and guide.get("hits"):
             # 근거 문서와 출처는 LLM 에 맡기지 않고 항상 붙인다
             refs = list(dict.fromkeys((h["title"], h["url"]) for h in guide["hits"]))
             reply += "\n\n근거 문서 (" + (guide.get("source") or "") + "):\n" + "\n".join(f"- {t}: {u}" for t, u in refs)
-        return {"status": "answered", "reply": reply}
+        return {"status": "answered", "reply": reply, "suggestions": _collect(fut)}
 
     # PLAN
     payload, mem_cands = plan_payload(state)
@@ -249,9 +267,10 @@ def respond(state: dict, config, em) -> dict:
         status = "limit_reached"
     else:
         status = "exhausted"
+    fut = _start_follow(state, payload, em)
     try:
         reply = chat_text(RESPOND_PLAN_SYSTEM, "[계산 결과 JSON]\n" + json.dumps(payload, ensure_ascii=False),
-                          em, "respond", "plan_answer")
+                          em, "respond", "plan_answer", stream=True)
         # 계산 결과와 어긋난 응답 차단: 추천 후보 이름이 빠졌으면 LLM 응답을 버리고 템플릿 사용
         missing_sites = [r["site"] for r in payload["recommended"] if r["site"] not in reply]
         if missing_sites:
@@ -260,7 +279,8 @@ def respond(state: dict, config, em) -> dict:
     except LLMError:
         reply = _plan_template(payload)
     reply = reply.rstrip() + f"\n\n_{SAFETY}_"
-    return {"status": status, "reply": reply, "memory_candidates": mem_cands, "payload": payload}
+    return {"status": status, "reply": reply, "memory_candidates": mem_cands, "payload": payload,
+            "suggestions": _collect(fut)}
 
 
 @traced("save")
@@ -285,11 +305,14 @@ def save(state: dict, config, em) -> dict:
         "night_date": c["night"],
         "observe_start": c["observe"][0], "observe_end": c["observe"][1],
         "depart_at": travel.get("depart_by") or (tl.fmt(obs_s - timedelta(minutes=travel["go_min"])) if travel.get("go_min") else None),
-        "return_at": tl.fmt(obs_e + timedelta(minutes=travel["back_min"])) if travel.get("back_min") else None,
+        # 귀가편을 조회하지 않았으면(귀가 제약 없음) 가는 길 이동 시간으로 귀가 시각을 어림한다 (basis.return_estimated)
+        "return_at": tl.fmt(obs_e + timedelta(minutes=travel.get("back_min") or travel.get("go_min")))
+        if (travel.get("back_min") or travel.get("go_min")) else None,
         "goal": c.get("goal"), "status": c["status"],
         "basis": {"dark": c.get("dark"), "moon_up": c.get("moon_up"), "weather": c.get("weather_summary"),
-                  "weather_hours": c.get("weather_hours"), "targets": c.get("targets"),
+                  "weather_hours": c.get("weather_hours"), "targets": c.get("targets"), "origin": c.get("origin"),
                   "travel": travel, "leave_by": c.get("leave_by"), "candidate_id": c["candidate_id"],
+                  "return_estimated": not travel.get("back_min") and bool(travel.get("go_min")),
                   "sources": ["한국천문연구원 출몰시각", "기상청 단기예보", "카카오 로컬", "카카오모빌리티", "천체 위치 계산(PyEphem)"]},
     }
     plan, overlaps = plans.create(data)

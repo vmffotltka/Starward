@@ -61,4 +61,5 @@ class AgentState(TypedDict, total=False):
     notes: list[str]
     memory_candidates: list[dict]  # 응답에 번호를 붙여 제시한 후보 요약 (맥락에 저장)
     payload: dict                  # 응답 생성에 쓴 계산 결과
+    suggestions: list[str]         # 후속 질문 (LLM 이 만들고 규칙으로 거름, 실패하면 규칙 제안)
     extra_state: Any

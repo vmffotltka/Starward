@@ -66,6 +66,7 @@ copy .env.example .env
 | `DATA_GO_KR_KEY` | [공공데이터포털](https://www.data.go.kr) → `한국천문연구원_출몰시각 정보`, `한국천문연구원_천문현상 정보`, `기상청_단기예보 ((구)_동네예보) 조회서비스` 각각 활용신청(자동승인) → 마이페이지 **일반 인증키(Decoding)** | 승인 직후 수십 분간 `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` 가 날 수 있음 |
 | `KAKAO_REST_API_KEY` | [카카오 디벨로퍼스](https://developers.kakao.com) → 애플리케이션 추가 → **REST API 키** | 로컬 검색·모빌리티 길찾기 공통. 403 이면 콘솔에서 카카오맵 사용 설정 |
 | `GMS_KEY` | [SSAFY GMS](https://gms.ssafy.io/web/) | `GMS_BASE_URL=https://gms.ssafy.io/gmsapi/api.openai.com/v1` |
+| (선택) `NAVER_MAP_CLIENT_ID` | [네이버 클라우드 플랫폼](https://console.ncloud.com) → Maps → Application 등록(Dynamic Map 선택) → Web 서비스 URL 에 `http://localhost:5500` → Client ID | 계획의 출발지→관측지 경로를 실제 지도에 표시. 없으면 실제 경로 모양의 약도로 대신 표시 |
 | (선택) Google Calendar | Google Cloud Console → Calendar API 사용 → OAuth 클라이언트(데스크톱) → `data/google_credentials.json` → `scripts/google_auth.py` → `CALENDAR_PROVIDER=google` | 기본은 로컬 저장소 |
 
 키는 `.env` 에만 두고 소스코드에 쓰지 않습니다. 화면과 `/api/health` 에는 설정 여부만 표시됩니다.
@@ -79,7 +80,8 @@ copy .env.example .env
 | 천문현상 정보 | 한국천문연구원 (공공데이터포털) | 유성우 극대 등 | 〃 |
 | 단기예보 조회서비스 | 기상청 (공공데이터포털) | 구름(SKY)·강수(PTY/POP) | 〃 |
 | 로컬 키워드·주소 검색 | 카카오 | 관측지·출발지 좌표·주소·링크 | 카카오 디벨로퍼스 운영정책 |
-| 미래 운행 정보 길찾기 | 카카오모빌리티 | 출발 시각 기준 이동 시간 | 카카오모빌리티 이용약관 |
+| 미래 운행 정보 길찾기 | 카카오모빌리티 | 출발 시각 기준 이동 시간, 지도에 그릴 경로 선 | 카카오모빌리티 이용약관 |
+| Maps (Dynamic Map, 선택) | 네이버 클라우드 플랫폼 | 계획 화면의 경로 지도 | NAVER Cloud Maps 이용약관 (지도 저작권 표시 유지) |
 | 한국어 위키백과 | 위키미디어 재단 | RAG 지식 문서 | CC BY-SA 4.0 — 응답에 문서 제목·링크 표시 ([목록](docs/rag_sources.md)) |
 
 호출 한도·약관 상세: [docs/api_sources.md](docs/api_sources.md). 응답 캐시(30분)와 같은 실행 안 결과 재사용으로 호출 수를 줄입니다.

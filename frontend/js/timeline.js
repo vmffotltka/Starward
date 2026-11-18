@@ -75,20 +75,23 @@ class Timeline {
       case "run_end":
         this.stage = STAGES.length;
         this.drawStepper(true);
+        this.compact();
         break;
       case "tool_result": {
         const ok = p.ok;
         const how = p.api_calls === 0 && p.cache_hits ? `<span class="cache">캐시</span>` : `API ${p.api_calls ?? "-"}`;
         const err = ok ? "" : ` — ${esc(p.error.code)} ${esc(ERROR_HINT[p.error.code] || "")}`;
-        this.item("tool" + (ok ? "" : " err"),
+        const el = this.item("tool" + (ok ? "" : " err"),
           `<details><summary><span class="${ok ? "ok" : "no"}">${ok ? "●" : "✕"}</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> `
           + `<span class="tn">${esc(p.tool)} · ${fmt.ms(p.elapsed_ms)} · ${how}${p.round ? ` · R${p.round}` : ""}</span>${err}</summary>`
           + `<pre>${esc(JSON.stringify(ok ? summarizeData(p.tool, p.data) : p.error, null, 1))}</pre></details>`);
+        Object.assign(el.dataset, { tool: p.tool, ok: ok ? "1" : "0", cache: p.api_calls === 0 && p.cache_hits ? "1" : "0", ms: p.elapsed_ms || 0 });
         break;
       }
       case "tool_reused":
-        this.item("tool", `<span class="cache">↺</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> <span class="tn">${esc(p.tool)}</span> · `
-          + `<span class="cache">호출 생략 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`);
+        Object.assign(this.item("tool", `<span class="cache">↺</span>`
+          + ` <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> <span class="tn">${esc(p.tool)}</span> · `
+          + `<span class="cache">호출 생략 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`).dataset, { tool: p.tool, ok: "1", reused: "1", ms: 0 });
         break;
       case "llm_decision":
         this.item("llm", `${tag("llm", "LLM")}${p.kind === "intent" ? "의도" : "계획"} <b>${esc(Array.isArray(p.decision) ? p.decision.map((t) => TOOL_LABEL[t] || t).join(" → ") : p.decision)}</b>`
@@ -170,6 +173,32 @@ class Timeline {
     div.className = `tl-item ${cls}`;
     div.innerHTML = html;
     target.appendChild(div);
+    return div;
+  }
+
+  // 실행이 끝나면 단계마다 Tool 호출이 많을 때(4건 이상) 한 줄 요약으로 접는다. 눌러서 펼치면 하나하나 보인다
+  compact() {
+    this.root.querySelectorAll(".tl-step").forEach((step) => {
+      const items = [...step.querySelectorAll(":scope > .tl-item.tool")];
+      if (items.length < 4) return;
+      const by = {};
+      let fail = 0, cache = 0, reused = 0, ms = 0;
+      for (const it of items) {
+        const d = it.dataset;
+        by[d.tool] = (by[d.tool] || 0) + 1;
+        if (d.ok === "0") fail++;
+        if (d.cache === "1") cache++;
+        if (d.reused === "1") reused++;
+        ms += Number(d.ms || 0);
+      }
+      const det = document.createElement("details");
+      det.className = "tl-group" + (fail ? " has-err" : "");
+      det.innerHTML = `<summary><span class="gc">${items.length}</span><span class="gt">Tool 호출</span>
+          ${Object.entries(by).map(([t, n]) => `<span class="gchip">${esc(TOOL_LABEL[t] || t)} <b>${n}</b></span>`).join("")}
+          <span class="gmeta">${fail ? `<span class="no">실패 ${fail}</span> · ` : ""}${cache ? `캐시 ${cache} · ` : ""}${reused ? `재사용 ${reused} · ` : ""}${fmt.ms(ms)}</span></summary>`;
+      items[0].before(det);
+      items.forEach((it) => det.appendChild(it));
+    });
   }
 
   render(events) { this.clear(); events.forEach((e) => this.add(e)); }

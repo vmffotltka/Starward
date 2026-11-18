@@ -66,6 +66,28 @@ def run(a: Args, stats: CallStats) -> dict:
     )
 
 
+def route_path(from_lat: float, from_lon: float, to_lat: float, to_lon: float, max_points: int = 400) -> dict:
+    """지도에 그릴 자동차 경로 (화면 표시용, Tool 아님). 지금 출발 기준 한 번 조회해 30분 캐시."""
+    dep = (now_kst() + timedelta(minutes=10)).replace(second=0, microsecond=0)
+    params = {"origin": f"{from_lon:.6f},{from_lat:.6f}", "destination": f"{to_lon:.6f},{to_lat:.6f}",
+              "departure_time": dep.strftime("%Y%m%d%H%M"), "summary": "false"}
+    key = ("route_path", params["origin"], params["destination"], dep.strftime("%Y%m%d%H"))
+    body = cache.get_or_fetch(key, lambda: kakao_get(URL, params))
+    routes = body.get("routes") or []
+    if not routes or routes[0].get("result_code") != 0:
+        raise ToolError("NO_ROUTE", "자동차 경로를 찾지 못했습니다")
+    pts: list[list[float]] = []
+    for sec in routes[0].get("sections", []):
+        for road in sec.get("roads", []):
+            v = road.get("vertexes", [])
+            pts.extend([round(v[i + 1], 5), round(v[i], 5)] for i in range(0, len(v) - 1, 2))
+    step = max(1, -(-len(pts) // max_points))      # 올림 나눗셈: 점 수를 max_points 이하로
+    path = pts[::step] + ([pts[-1]] if pts and (len(pts) - 1) % step else [])
+    s = routes[0]["summary"]
+    return {"path": path, "duration_min": round(s["duration"] / 60), "distance_km": round(s["distance"] / 1000, 1),
+            "source": "카카오모빌리티 길찾기 (지금 출발 기준 경로)"}
+
+
 TOOL = Tool(
     name="get_drive_time",
     description=(

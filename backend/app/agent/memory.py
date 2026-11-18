@@ -53,4 +53,5 @@ def summarize_candidate(no: int, c: dict) -> dict:
         "moon_up": c.get("moon_up"),
         "dark": c.get("dark"),
         "targets": c.get("targets"),
+        "origin": c.get("origin"),
     }

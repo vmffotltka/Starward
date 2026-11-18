@@ -93,8 +93,10 @@ def build_candidates(state: dict) -> list[dict]:
                 c["travel"] = {**c["travel"], "go_min": est["go_min"],
                                "depart_by": tl.fmt(tl.parse_dt(c["observe"][0]) - timedelta(minutes=est["go_min"]))}
             goal = "moon_ok" if run["moon_policy"] == "ignore" else (cond.get("goal") or "stars")
+            origin = state.get("origin")
             c.update(candidate_id=f'{site["site_id"]}@{n}#{run["round"]}', round=run["round"], site=site,
-                     goal=goal, goal_label=GOAL_LABEL.get(goal, goal))
+                     goal=goal, goal_label=GOAL_LABEL.get(goal, goal),
+                     origin={k: origin.get(k) for k in ("name", "lat", "lon")} if origin else None)
             out.append(c)
     out.sort(key=rank_key)
     return out

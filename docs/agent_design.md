@@ -31,8 +31,11 @@
 | `judge` (F3008) | X | `site_runs`, `extra.schedule`, `conditions` | `candidates[]`, `need_replan`, `stop_reason` | 계산식으로 후보별 판정·원인, 재계획 여부와 전략 결정 |
 | `replan` (F3009) | X | `exec`, `candidates` | `exec`(바뀐 파라미터), `replan_count`, `replan_history` | 규칙으로 고른 전략을 실행 파라미터에 반영 |
 | `targets` | X | `candidates`, `plan` | `candidates[].targets` | 추천 후보(상위 3곳)의 관측 구간에 `get_sky_targets` 호출 → 그 시간에 보이는 행성·별자리·성단을 후보에 붙임 |
-| `respond` (F3011) | O | 전부 | `reply`, `status`, `memory_candidates` | 계산 결과 JSON 으로 응답 문장 생성 (숫자·천체 이름은 그대로) |
-| (`run_turn` 마무리) | X | 최종 상태 | `suggestions[]` | 결과 상태에 맞는 후속 요청 2~3개를 규칙으로 생성 (`agent/suggest.py`) — 화면에서 누르면 바로 전송 |
+| `respond` (F3011) | O | 전부 | `reply`, `status`, `memory_candidates`, `suggestions` | 계산 결과 JSON 으로 응답 문장 생성 (숫자·천체 이름은 그대로). 문장은 토큰 단위로 화면에 스트리밍. 동시에(병렬) 후속 질문 LLM 호출 |
+| (`run_turn` 마무리) | X | 최종 상태 | `suggestions[]` | LLM 후속 질문을 규칙으로 거름(길이·중복·저장 요청 제외, 계획이면 "1번 저장해줘" 앞에), LLM 실패·되묻기·저장·캘린더는 규칙 제안 (`agent/suggest.py`) |
+
+**답변 스트리밍**: `respond` 의 LLM 문장은 `RunEmitter.delta()` 로 조각마다 `stream_bus` 에 흘리고, SSE(`/api/chat/stream`)가 `delta` 이벤트로
+화면에 보낸다. 조각은 실행 기록(trace·로깅 Agent)에는 남기지 않는다. 계산 결과와 어긋나 템플릿으로 바뀐 경우에도 마지막 `result` 가 화면을 덮어써 최종 문장이 기준이 된다.
 | `save` (F3015) | X | `memory.last_candidates`, `save_choice` | `saved_plan`, `overlaps` | 사용자가 고른 후보를 저장 (Tool 아님) |
 | `calendar` (F3023) | X | `calendar_plan_id` | `calendar_result` | `register_calendar(plan_id)` 호출 |
 

@@ -99,7 +99,7 @@ def _ui_candidates(state: dict) -> list[dict]:
                                          "observe_minutes", "clear_minutes", "dark", "moon_up", "leave_by", "arrive_at",
                                          "travel", "reasons", "notes", "goal", "goal_label", "min_observe_min")},
                     "site": c["site"], "weather": c["weather"], "busy": c.get("busy", []),
-                    "targets": c.get("targets"), "targets_moon": c.get("targets_moon"),
+                    "targets": c.get("targets"), "targets_moon": c.get("targets_moon"), "origin": c.get("origin"),
                     "no": rec_no.get(c["candidate_id"])})
     return out
 
