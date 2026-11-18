@@ -25,6 +25,7 @@
 | POST | `/api/schedule` | 일정 추가 | ScheduleIn | 201 object |
 | DELETE | `/api/schedule/{event_id}` | 일정 삭제 | - | 200 Deleted |
 | POST | `/api/plans/{plan_id}/calendar` | 저장한 계획을 캘린더에 등록 (register_calendar Tool, plan_id 만 전달) | - | 200 object |
+| GET | `/api/sky/tonight` ?`lat`, `lon`, `name` | 오늘 밤 어두운 시간·달·시간별 하늘 (천문연 출몰시각 + 기상청 단기예보) | - | 200 object |
 | GET | `/api/health` | 서버 상태와 API 키 설정 여부 (값은 노출 안 함) | - | 200 Health |
 | GET | `/api/tools` | 등록된 Tool 명세 (이름·설명·입력 스키마) | - | 200 [] |
 

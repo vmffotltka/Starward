@@ -39,7 +39,7 @@
       vx: rand(-0.012, 0.012), vy: rand(0.004, 0.02),
       c: pick(COLORS),
     }));
-    nodes = Array.from({ length: Math.min(110, Math.round(area / 15000)) }, () => ({
+    nodes = Array.from({ length: Math.min(90, Math.round(area / 18000)) }, () => ({
       x: Math.random() * W, y: Math.random() * H,
       vx: rand(-0.16, 0.16), vy: rand(-0.16, 0.16),
       r: rand(0.9, 2.1), tw: rand(0.8, 1.8), ph: Math.random() * Math.PI * 2,
@@ -117,8 +117,8 @@
         if (Math.abs(dx) > LINK_DIST || Math.abs(dy) > LINK_DIST) continue;
         const d = Math.hypot(dx, dy);
         if (d < LINK_DIST) {
-          ctx.globalAlpha = (1 - d / LINK_DIST) * 0.32;
-          ctx.strokeStyle = "#a9c1ff";
+          ctx.globalAlpha = (1 - d / LINK_DIST) * 0.24;
+          ctx.strokeStyle = "#dce7ff";
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
@@ -126,7 +126,7 @@
         const d = Math.hypot(a.x - mouse.x, a.y - mouse.y);
         if (d < MOUSE_DIST) {
           ctx.globalAlpha = (1 - d / MOUSE_DIST) * 0.55;
-          ctx.strokeStyle = "#ffe2a8";
+          ctx.strokeStyle = "#f3c66d";
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
         }
       }

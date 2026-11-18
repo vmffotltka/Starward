@@ -3,41 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>천체 관측 플래너 — 계획 관리</title>
+  <title>내 계획 · 천체 관측 플래너</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main class="page" style="max-width: 1060px;">
-    <div class="page-title">
-      <h1>관측 계획</h1>
-      <p>저장한 계획을 밤 날짜별로 확인하고 수정·삭제하거나 캘린더에 등록해요.</p>
+  <main class="app">
+    <div class="app-title">
+      <h1>내 계획</h1>
+      <p>저장한 관측 계획을 고치거나 캘린더에 등록하고, 그 밤의 다른 일정을 관리해요.</p>
     </div>
-    <section class="panel">
-      <div class="panel-head">
-        <span class="icon" aria-hidden="true">🗂️</span> 저장한 관측 계획 <span class="sub" id="count"></span>
-        <div class="right">
-          <input type="date" id="filter" title="밤 날짜로 거르기" aria-label="밤 날짜로 거르기" style="width: 170px; padding: 6px 10px; font-size: 14px;">
-          <button id="clear-filter" class="small">전체</button>
-          <button id="reload" class="small">새로고침</button>
+    <div class="shell split">
+      <section class="pane" aria-label="목록">
+        <div class="pane-head">
+          <div class="tabs" role="tablist">
+            <button class="on" data-tab="plans" role="tab">관측 계획 <span class="mono" id="count"></span></button>
+            <button data-tab="sched" role="tab">내 일정</button>
+          </div>
+          <div class="right" id="filter-box">
+            <input type="date" id="filter" aria-label="밤 날짜로 거르기" style="width:150px;padding:5px 8px;font-size:13px">
+          </div>
         </div>
-      </div>
-      <div class="panel-body" id="list"><div class="empty">불러오는 중…</div></div>
-    </section>
-
-    <section class="panel" style="margin-top: 20px;">
-      <div class="panel-head"><span class="icon" aria-hidden="true">📅</span> 내 일정 <span class="sub" id="sched-provider">관측 계획을 세울 때 이 일정 시간은 피해서 판단해요</span></div>
-      <div class="panel-body">
-        <form id="sched-form" class="form-grid" style="grid-template-columns: 2fr 1fr 1fr auto; margin-top: 0; padding-top: 0; border-top: none; align-items: end;">
-          <label>제목<input name="title" required maxlength="100" placeholder="예: 회식"></label>
-          <label>시작<input name="start" type="datetime-local" required></label>
-          <label>종료<input name="end" type="datetime-local" required></label>
-          <button class="primary" type="submit" style="height: 44px;">일정 추가</button>
-        </form>
-        <div id="sched-list" style="margin-top: 16px;"></div>
-      </div>
-    </section>
+        <div class="pane-body" id="list"><div class="empty">불러오는 중</div></div>
+      </section>
+      <section class="pane" aria-label="상세">
+        <div class="pane-body" id="detail"></div>
+      </section>
+    </div>
   </main>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>

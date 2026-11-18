@@ -271,10 +271,11 @@ def save(state: dict, config, em) -> dict:
         "site_lat": c["site"].get("lat"), "site_lon": c["site"].get("lon"), "site_url": c["site"].get("url"),
         "night_date": c["night"],
         "observe_start": c["observe"][0], "observe_end": c["observe"][1],
-        "depart_at": tl.fmt(obs_s - timedelta(minutes=travel["go_min"])) if travel.get("go_min") else None,
+        "depart_at": travel.get("depart_by") or (tl.fmt(obs_s - timedelta(minutes=travel["go_min"])) if travel.get("go_min") else None),
         "return_at": tl.fmt(obs_e + timedelta(minutes=travel["back_min"])) if travel.get("back_min") else None,
         "goal": c.get("goal"), "status": c["status"],
         "basis": {"dark": c.get("dark"), "moon_up": c.get("moon_up"), "weather": c.get("weather_summary"),
+                  "weather_hours": c.get("weather_hours"),
                   "travel": travel, "leave_by": c.get("leave_by"), "candidate_id": c["candidate_id"],
                   "sources": ["한국천문연구원 출몰시각", "기상청 단기예보", "카카오 로컬", "카카오모빌리티"]},
     }

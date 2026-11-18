@@ -54,12 +54,14 @@
 
 ## 4.5 서비스 구성과 화면 (F3017 ~ F3019)
 
+화면 캡처는 `scripts/capture_screens.py` 로 다시 만들 수 있다 (헤드리스 Edge, 실제 백엔드에 요청을 보내 결과를 찍음).
+
 | 스크린샷 | 내용 |
 |---|---|
-| [00_home.png](../screenshots/00_home.png) | 시작 화면 (밤하늘 배경: 반짝이는 별·별자리 연결·유성, 예시 질문) |
-| [01_chat_result.png](../screenshots/01_chat_result.png) | 대화 + 실행 과정 타임라인(단계·Tool·LLM 판단 이유·재계획 강조), 추천 카드 |
-| [02_plans.png](../screenshots/02_plans.png) | 계획 관리 (시간 겹침, 캘린더 등록, 내 일정) |
-| [03_logs.png](../screenshots/03_logs.png) | 실행 로그 상세 + 로깅 Agent 판정 |
+| [00_home.png](../screenshots/00_home.png) | 홈 (밤하늘 배경: 반짝이는 별·별자리 연결·유성, 오늘 밤 서울 하늘 실시간 카드 — 출몰시각·단기예보 조회) |
+| [01_chat_result.png](../screenshots/01_chat_result.png) | 플래너: 대화 + 실행 단계 표시줄(분석·계획·실행·판단·응답, 재계획 횟수) + 타임라인(Tool·LLM 판단 이유·재계획 강조), 밤 리본이 있는 추천 카드 |
+| [02_plans.png](../screenshots/02_plans.png) | 내 계획 (밤별 묶음, 시간 겹침, 밤 리본, 캘린더 등록 결과 표시, 내 일정 탭) |
+| [03_logs.png](../screenshots/03_logs.png) | 실행 기록 상세 (요청 탭, 로깅 Agent 판정, 실행 단계, 원본 이벤트) |
 | [04_api_docs.png](../screenshots/04_api_docs.png) | FastAPI 문서 (대화·계획·로그·일정 경로 분리) |
 | [05_api_key_missing.png](../screenshots/05_api_key_missing.png) | API 키 누락 안내 (배너 + 답변, 키 값은 노출 안 함) |
 | [06_tool_failure_no_forecast.png](../screenshots/06_tool_failure_no_forecast.png) | Tool 실패 안내 (예보 범위 밖 ×3, 나머지 단계 진행) |

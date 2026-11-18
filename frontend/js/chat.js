@@ -1,45 +1,44 @@
-// 대화 화면 (F3018, F3019)
+// 플래너(대화) 화면 (F3018, F3019)
 renderHeader("chat");
 
 const $messages = document.getElementById("messages");
-const $hero = document.getElementById("hero");
+const $thread = document.getElementById("thread");
+const $intro = document.getElementById("intro");
 const $input = document.getElementById("input");
 const $send = document.getElementById("send");
-const $progress = document.getElementById("progress");
-const $progressText = document.getElementById("progress-text");
+let $progress = null;       // 처리 중에만 대화에 붙는 Agent 의 '생각 중' 말풍선
+let $progressText = null;
 const $metrics = document.getElementById("metrics");
+const $tlEmpty = document.getElementById("tl-empty");
 const $sessionLabel = document.getElementById("session-label");
-const timeline = new Timeline(document.getElementById("timeline"));
+const timeline = new Timeline(document.getElementById("timeline"), document.getElementById("stepper"));
 
 let sessionId = store.get("sessionId");
 let busy = false;
 
-const EXAMPLES = [
-  ["🌌 재계획이 일어나는 요청", "오늘이나 내일 밤 서울에서 출발해서 별 보고 새벽 2시 전엔 집에 와야 해"],
-  ["🔭 관측지를 정한 요청", "오늘 밤 별마로천문대에서 별 보고 싶어. 새벽 4시까지 있을 수 있어"],
-  ["☄️ 유성우", "12월 쌍둥이자리 유성우 보러 가고 싶어. 서울 출발이야"],
-  ["📆 주말 계획", "이번 주 금요일이나 토요일 밤에 별 보러 가고 싶어. 서울 출발, 새벽 2시 전 귀가"],
-  ["🌙 사실 조회", "오늘 서울 월몰 몇 시야?"],
-  ["📚 관측 지식", "광공해가 뭐야? 별 보는 데 왜 문제야?"],
+const PROMPTS = [
+  ["재계획", "오늘이나 내일 밤 서울에서 출발해서 별 보고 새벽 2시 전엔 집에 와야 해"],
+  ["관측지 지정", "오늘 밤 별마로천문대에서 별 보고 싶어. 새벽 4시까지 있을 수 있어"],
+  ["유성우", "12월 쌍둥이자리 유성우 보러 가고 싶어. 서울 출발이야"],
+  ["관측 지식", "광공해가 뭐야? 별 보는 데 왜 문제야?"],
 ];
 const RUN_STATUS = {
   answered: ["추천 완료", "ok"], partial: ["조건부 추천", "partial"], asked: ["추가 정보 필요", "unknown_weather"],
   limit_reached: ["재계획 상한 도달", "fail"], exhausted: ["조건 조정 필요", "fail"], saved: ["저장됨", "ok"],
   error: ["오류", "fail"],
 };
-const GOAL = { milky_way: "은하수", meteor: "유성우", stars: "별 관측", moon_ok: "달빛 무관" };
 
 function updateSessionLabel() {
-  $sessionLabel.textContent = sessionId ? `· 세션 ${sessionId}` : "· 새 세션";
+  $sessionLabel.textContent = sessionId ? `#${sessionId}` : "새 대화";
 }
 
 // 메시지 추가. 카드 등을 덧붙일 수 있게 본문 요소를 돌려준다.
 function addMsg(role, html) {
-  $hero.hidden = true;
+  $intro.hidden = true;
   const div = document.createElement("div");
   div.className = `msg ${role}`;
-  div.innerHTML = (role === "bot" ? `<div class="avatar" aria-hidden="true">✦</div>` : "") + `<div class="body">${html}</div>`;
-  $messages.appendChild(div);
+  div.innerHTML = (role === "bot" ? `<div class="who">${icon("star")}</div>` : "") + `<div class="body">${html}</div>`;
+  $thread.appendChild(div);
   $messages.scrollTop = $messages.scrollHeight;
   return div.querySelector(".body");
 }
@@ -64,47 +63,50 @@ function addMinutes(s, min) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-// 카드의 근거 항목. src = 근거가 된 Tool(외부 API) 출처 (F3011)
-function fact(icon, key, value, src) {
-  return `<div class="fact"><span class="ic" aria-hidden="true">${icon}</span><span><span class="k">${key}${src ? `<span class="src">${src}</span>` : ""}</span>`
-    + `<span class="v">${value}</span></span></div>`;
+// 근거 항목 (src = 근거가 된 외부 데이터, F3011)
+function fact(ic, key, value, src) {
+  return `<div class="fact"><div class="k">${icon(ic)}${key}${src ? `<span class="src">${src}</span>` : ""}</div><div class="v">${value}</div></div>`;
 }
 
 function candidateCard(c, recommended) {
   const t = c.travel || {};
+  const moon = c.moon_up && c.moon_up.length ? c.moon_up.map((m) => `${fmt.hm(m[0])}–${fmt.hm(m[1])}`).join(", ") : "없음";
   const facts = [
-    fact("🌌", "어두운 시간 (천문박명)", `${fmt.hm(c.dark[0])} ~ ${fmt.hm(c.dark[1])}`, "천문연 출몰시각"),
-    fact("🌙", "달이 떠 있는 시간", c.moon_up && c.moon_up.length ? c.moon_up.map((m) => `${fmt.hm(m[0])} ~ ${fmt.hm(m[1])}`).join(", ") : "없음", "천문연 출몰시각"),
-    fact("☁️", "하늘", esc(c.weather?.summary || c.weather?.note || "확인 안 함"), "기상청 단기예보"),
+    fact("dusk", "어두운 시간", `<b>${fmt.hm(c.dark[0])}–${fmt.hm(c.dark[1])}</b>`, "천문연"),
+    fact("moon", "달", moon, "천문연"),
+    fact("cloud", "하늘", esc(c.weather?.summary || c.weather?.note || "확인 안 함"), "기상청"),
   ];
-  if (t.back_min) facts.push(fact("🚗", "귀가", `이동 ${t.back_min}분 → 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`, "카카오모빌리티"));
-  else if (c.leave_by) facts.push(fact("⏱️", "철수 시한", fmt.hm(c.leave_by)));
-  if (t.depart_by) facts.push(fact("🚙", "출발", `이동 ${t.go_min}분 → 늦어도 <b>${fmt.hm(t.depart_by)}</b> 출발`, "카카오모빌리티"));
-  else if (t.go_min) facts.push(fact("🚙", "가는 길", `${t.go_min}분 · ${fmt.hm(t.arrive_at)} 도착`, "카카오모빌리티"));
-  if (c.site.distance_km) facts.push(fact("📍", "출발지에서", `직선 ${c.site.distance_km}km`, "카카오 로컬"));
-  if (c.busy && c.busy.length) facts.push(fact("📅", "그 밤 내 일정", c.busy.map((b) => `${esc(b.title)} ${fmt.hm(b.start)}~${fmt.hm(b.end)}`).join(", "), "캘린더"));
+  if (t.depart_by) facts.push(fact("car", "출발", `이동 ${t.go_min}분 · 늦어도 <b>${fmt.hm(t.depart_by)}</b>`, "카카오모빌리티"));
+  else if (t.go_min) facts.push(fact("car", "가는 길", `${t.go_min}분 · <b>${fmt.hm(t.arrive_at)}</b> 도착`, "카카오모빌리티"));
+  if (t.back_min) facts.push(fact("car", "귀가", `이동 ${t.back_min}분 · 늦어도 <b>${fmt.hm(c.leave_by)}</b> 철수`, "카카오모빌리티"));
+  else if (c.leave_by) facts.push(fact("clock", "철수 시한", `<b>${fmt.hm(c.leave_by)}</b>`));
+  if (c.site.distance_km) facts.push(fact("pin", "거리", `직선 ${c.site.distance_km}km`, "카카오"));
+  if (c.busy && c.busy.length) facts.push(fact("cal", "그 밤 일정", c.busy.map((b) => `${esc(b.title)} ${fmt.hm(b.start)}–${fmt.hm(b.end)}`).join(", "), "캘린더"));
 
-  const when = c.observe
-    ? `<span class="time">${fmt.hm(c.observe[0])}<span class="arrow">→</span>${fmt.hm(c.observe[1])}</span>
-       <span class="night">${fmt.md(c.night)} 밤 · ${esc(c.goal_label)}</span><span class="dur">${c.observe_minutes}분 관측</span>`
-    : `<span class="time" style="color:var(--muted)">관측 불가</span><span class="night">${fmt.md(c.night)} 밤 · ${esc(c.goal_label)}</span>`;
-  const reasons = [...(c.reasons || []), ...(c.notes || [])];
+  const marks = [];
+  if (c.leave_by) marks.push({ at: c.leave_by, label: "철수", cls: "" });
+  if (t.depart_by) marks.push({ at: t.depart_by, label: "출발", cls: "depart" });
+  const time = c.observe
+    ? `<span class="t">${fmt.hm(c.observe[0])}<span>→</span>${fmt.hm(c.observe[1])}</span><span class="sub">${fmt.md(c.night)} 밤 · ${esc(c.goal_label)} · <b class="mono">${c.observe_minutes}분</b></span>`
+    : `<span class="t" style="color:var(--muted)">관측 불가</span><span class="sub">${fmt.md(c.night)} 밤 · ${esc(c.goal_label)}</span>`;
+  const why = [...(c.reasons || []), ...(c.notes || [])];
   const div = document.createElement("div");
-  div.className = `card ${c.status}`;
+  div.className = `cand ${c.status}`;
   div.innerHTML = `
-    <div class="title">
-      ${c.no ? `<span class="no">${c.no}</span>` : ""}
-      ${c.site.url ? `<a href="${esc(c.site.url)}" target="_blank" rel="noopener">${esc(c.site.name)}</a>` : `<span>${esc(c.site.name)}</span>`}
+    <div class="cand-head">
+      ${c.no ? `<span class="rank">${c.no}</span>` : ""}
+      ${c.site.url ? `<a class="name" href="${esc(c.site.url)}" target="_blank" rel="noopener">${esc(c.site.name)}</a>` : `<span class="name">${esc(c.site.name)}</span>`}
       <div class="right">
-        ${c.round ? `<span class="badge replan">↻ 재계획 ${c.round}회차</span>` : ""}
+        ${c.round ? `<span class="badge replan">재계획 R${c.round}</span>` : ""}
         <span class="badge ${c.status}">${STATUS[c.status]}</span>
-        ${recommended ? `<button class="save small primary">저장</button>` : ""}
+        ${recommended ? `<button class="sm gold save">저장</button>` : ""}
       </div>
     </div>
-    <div class="when">${when}</div>
+    <div class="cand-time">${time}</div>
+    ${nightRibbon({ night: c.night, dark: c.dark, moon: c.moon_up || [], observe: c.observe, hours: c.weather?.hours, marks, legend: false })}
     <div class="facts">${facts.join("")}</div>
-    ${c.site.address ? `<div class="addr">📌 ${esc(c.site.address)}</div>` : ""}
-    ${reasons.map((r) => `<div class="reason">${esc(r)}</div>`).join("")}`;
+    ${c.site.address ? `<div class="addr">${icon("pin")}${esc(c.site.address)}</div>` : ""}
+    ${why.map((r) => `<div class="why">${esc(r)}</div>`).join("")}`;
   const btn = div.querySelector(".save");
   if (btn) btn.onclick = () => savePlan(c, btn);
   return div;
@@ -116,20 +118,21 @@ async function savePlan(c, btn) {
     title: `${c.site.name} ${c.night} 관측`,
     site_name: c.site.name, site_address: c.site.address, site_lat: c.site.lat, site_lon: c.site.lon, site_url: c.site.url,
     night_date: c.night, observe_start: c.observe[0], observe_end: c.observe[1],
-    depart_at: t.go_min ? addMinutes(c.observe[0], -t.go_min) : null,
+    depart_at: t.depart_by || (t.go_min ? addMinutes(c.observe[0], -t.go_min) : null),
     return_at: t.back_min ? addMinutes(c.observe[1], t.back_min) : null,
     goal: c.goal, status: c.status,
-    basis: { dark: c.dark, moon_up: c.moon_up, weather: c.weather?.summary, travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id },
+    basis: { dark: c.dark, moon_up: c.moon_up, weather: c.weather?.summary, weather_hours: c.weather?.hours,
+      travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id },
   };
   btn.disabled = true;
   try {
     const r = await api("POST", "/api/plans", body);
     if (r.overlaps.length) {
-      toast(`계획 #${r.plan.id} 저장됨<br>⚠ 같은 날 시간이 겹치는 계획: ${r.overlaps.map((o) => `#${o.id} ${esc(o.title)}`).join(", ")}`, "warn");
+      toast(`계획 #${r.plan.id} 저장됨 — 같은 밤 시간이 겹치는 계획: ${r.overlaps.map((o) => `#${o.id}`).join(", ")}`, "warn");
     } else {
-      toast(`✓ 계획 #${r.plan.id} 저장됨 — <a href="plans.html">계획 관리</a>에서 확인`);
+      toast(`계획 #${r.plan.id} 저장됨 · <a href="plans.html?id=${r.plan.id}">내 계획에서 보기</a>`);
     }
-    btn.textContent = "✓ 저장됨";
+    btn.textContent = "저장됨";
   } catch (e) {
     toast(esc(e.message), "err");
     btn.disabled = false;
@@ -143,7 +146,7 @@ function toolFailureSummary(errors) {
     const key = `${TOOL_LABEL[e.tool] || e.tool || e.step} · ${e.code}`;
     groups[key] = (groups[key] || 0) + 1;
   }
-  return `<div class="tool-fail">⚠ 일부 조회 실패 — 나머지 단계는 계속 진행했어요: ${Object.entries(groups)
+  return `<div class="tool-fail">일부 조회 실패 — 나머지 단계는 계속 진행했어요: ${Object.entries(groups)
     .map(([k, n]) => `${esc(k)}${ERROR_HINT[k.split(" · ")[1]] ? ` (${esc(ERROR_HINT[k.split(" · ")[1]])})` : ""}${n > 1 ? ` ×${n}` : ""}`).join(", ")}</div>`;
 }
 
@@ -152,24 +155,22 @@ function renderResult(r) {
   store.set("sessionId", sessionId);
   updateSessionLabel();
   const st = RUN_STATUS[r.status];
-  const meta = [
-    st ? `<span class="badge ${st[1]}">${st[0]}</span>` : "",
-    r.replan_count ? `<span class="badge replan">↻ 재계획 ${r.replan_count}회</span>` : "",
-  ].join("");
+  const meta = [st ? `<span class="badge ${st[1]}">${st[0]}</span>` : "",
+    r.replan_count ? `<span class="badge replan">재계획 ${r.replan_count}회</span>` : ""].join("");
   const body = addMsg("bot", `<div class="bubble">${md(r.reply)}${toolFailureSummary(r.errors)}${r.intent === "PLAN" ? conditionChips(r.conditions) : ""}</div>
     ${meta ? `<div class="meta">${meta}</div>` : ""}`);
   const rec = r.candidates.filter((c) => c.no).sort((a, b) => a.no - b.no);
   const others = r.candidates.filter((c) => !c.no);
   if (rec.length || others.length) {
     const box = document.createElement("div");
-    box.className = "cards";
-    rec.forEach((c, i) => { const el = candidateCard(c, true); el.style.animationDelay = `${i * 80}ms`; box.appendChild(el); });
+    box.className = "cands";
+    rec.forEach((c, i) => { const el = candidateCard(c, true); el.style.animationDelay = `${i * 70}ms`; box.appendChild(el); });
     if (others.length) {
       const det = document.createElement("details");
-      det.className = "excluded";
-      det.innerHTML = `<summary>제외·기타 후보 ${others.length}개 — 제외 사유 보기</summary>`;
+      det.className = "more";
+      det.innerHTML = `<summary>제외·기타 후보 ${others.length}개와 제외 사유</summary>`;
       const inner = document.createElement("div");
-      inner.className = "cards";
+      inner.className = "cands";
       others.forEach((c) => inner.appendChild(candidateCard(c, false)));
       det.appendChild(inner);
       box.appendChild(det);
@@ -177,9 +178,8 @@ function renderResult(r) {
     body.appendChild(box);
   }
   const m = r.metrics;
-  $metrics.innerHTML = [["⏱ 소요", fmt.ms(m.elapsed_ms)], ["🧠 LLM", `${m.llm_calls}회`], ["🔧 Tool", `${m.tool_calls}회`],
-    ["↻ 재계획", `${r.replan_count}회`]].map(([k, v]) => `<span class="metric">${k} <b>${v}</b></span>`).join("");
-  $messages.scrollTop = $messages.scrollHeight;
+  $metrics.innerHTML = [["소요", fmt.ms(m.elapsed_ms)], ["LLM", `${m.llm_calls}회`], ["Tool", `${m.tool_calls}회`],
+    ["재계획", `${r.replan_count}회`]].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
 }
 
 async function sendStream(message) {
@@ -207,10 +207,10 @@ async function sendStream(message) {
       if (ev === "trace") {
         timeline.add(obj);
         const node = timeline.current();
-        let text = `처리 중 · ${NODE_LABEL[node] || "준비"}`;
-        if (obj.type === "tool_call") text += ` — ${TOOL_LABEL[obj.payload.tool] || obj.payload.tool}`;
-        if (obj.type === "replan") text = `재계획 ${obj.payload.replan_count}회 · ${obj.payload.strategy_label}`;
-        $progressText.textContent = text;
+        let text = NODE_LABEL[node] || "준비 중";
+        if (obj.type === "tool_call") text += ` · ${TOOL_LABEL[obj.payload.tool] || obj.payload.tool}`;
+        if (obj.type === "replan") text = `재계획 ${obj.payload.replan_count} · ${obj.payload.strategy_label}`;
+        if ($progressText) $progressText.textContent = text;
       } else if (ev === "result") {
         result = obj;
       } else if (ev === "error") {
@@ -229,9 +229,10 @@ async function send(message) {
   addMsg("user", `<div class="bubble">${esc(message)}</div>`);
   $input.value = "";
   timeline.clear();
-  $metrics.innerHTML = "";
-  $progress.hidden = false;
-  $progressText.textContent = "처리 중…";
+  $tlEmpty.hidden = true;
+  $metrics.textContent = "처리 중";
+  $progress = addMsg("bot", `<div class="thinking"><div class="spinner"></div><span>준비 중</span></div>`).closest(".msg");
+  $progressText = $progress.querySelector(".thinking span");
   try {
     let r;
     try {
@@ -241,13 +242,17 @@ async function send(message) {
       r = await api("POST", "/api/chat", { session_id: sessionId, message });   // 스트리밍이 안 되면 일반 요청으로
       timeline.render(r.trace);
     }
+    $progress.remove();
     renderResult(r);
   } catch (e) {
-    addMsg("bot", `<div class="bubble">⚠ ${esc(e.message)}</div>`);
+    $progress?.remove();
+    addMsg("bot", `<div class="bubble">${esc(e.message)}</div>`);
+    $metrics.textContent = "오류";
   } finally {
     busy = false;
     $send.disabled = false;
-    $progress.hidden = true;
+    $progress?.remove();
+    $progress = $progressText = null;
     $input.focus();
   }
 }
@@ -260,18 +265,23 @@ document.getElementById("new-session").onclick = () => {
   sessionId = null;
   store.del("sessionId");
   updateSessionLabel();
-  $messages.querySelectorAll(".msg").forEach((m) => m.remove());
-  $hero.hidden = false;
+  $thread.querySelectorAll(".msg").forEach((m) => m.remove());
+  $intro.hidden = false;
   timeline.clear();
-  $metrics.innerHTML = "";
+  $tlEmpty.hidden = false;
+  $metrics.textContent = "대기 중";
 };
-const $examples = document.getElementById("examples");
-EXAMPLES.forEach(([label, q]) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "example";
-  b.innerHTML = `<b>${esc(label)}</b>${esc(q)}`;
-  b.onclick = () => send(q);
-  $examples.appendChild(b);
-});
+document.getElementById("prompts").innerHTML = PROMPTS.map(([k, q], i) =>
+  `<button type="button" class="prompt" data-i="${i}"><span class="eyebrow">${esc(k)}</span>${esc(q)}</button>`).join("");
+document.querySelectorAll(".prompt").forEach((b) => (b.onclick = () => send(PROMPTS[b.dataset.i][1])));
 updateSessionLabel();
+
+// 메인 화면에서 넘어온 질문은 바로 실행
+const q = new URLSearchParams(location.search).get("q");
+if (q) {
+  history.replaceState(null, "", "chat.html");
+  sessionId = null;            // 메인에서 고른 질문은 새 대화로
+  store.del("sessionId");
+  updateSessionLabel();
+  send(q);
+}

@@ -288,7 +288,7 @@ backend/app/
   events/     bus.py
   logging_agent/ agent.py
   storage/    db.py, plans.py, runlogs.py
-frontend/     index.html, plans.html, logs.html, css/, js/
+frontend/     index.html(홈), chat.html(플래너), plans.html, logs.html, css/, js/
 docs/         planning.md, api_sources.md, verification/
 scripts/      check_apis.py
 ```

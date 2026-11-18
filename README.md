@@ -6,7 +6,7 @@
 **달 없는 어두운 시간 × 맑은 하늘 × 실제 이동 시간**을 외부 API 값으로 계산해서 관측 계획을 추천하고 저장하는 Agent 서비스입니다.
 조건을 만족하는 후보가 없으면 원인(달빛·이동 시간·날씨·일정)에 따라 다른 날짜, 더 가까운 관측지, 목표 낮추기로 **재계획**합니다.
 
-![대화 화면](docs/screenshots/01_chat_result.png)
+![플래너 화면](docs/screenshots/01_chat_result.png)
 
 **LLM 만으로 답하면 틀리는 이유**: 그날의 월출·월몰·천문박명 시각, 시간별 구름 예보, 출발 시각별 실제 이동 시간을 LLM 은 모릅니다.
 
@@ -20,7 +20,7 @@
 | 메인 Agent | LangGraph `analyze → plan → execute → judge → (replan) → respond`. 조건 추출(기준·선호·제약), Tool 선택(LLM)+규칙 보정, 앞 결과로 다음 인자 채움, 계산식 판정(충족/부분 충족/날씨 미확인/불충족), 원인별 재계획(상한 3), 대화 맥락 |
 | 로깅 | 이벤트 버스로 실행 이벤트 발행(단계·Tool·LLM 판단과 이유), 로깅 서브 Agent 가 LLM 없이 세션 단위 저장, 조회·삭제(수정 불가) |
 | 계획 | 관측 계획 저장·조회·수정·삭제, 같은 밤 시간 겹침 알림 |
-| 서버·화면 | FastAPI (대화·SSE 스트리밍·계획·로그·일정), HTML/CSS/JS 대화·계획 관리·실행 로그 화면, 실시간 실행 타임라인·재계획 강조·오류 안내 |
+| 서버·화면 | FastAPI (대화·SSE 스트리밍·계획·로그·일정·오늘 밤 하늘), HTML/CSS/JS 홈·플래너(대화)·내 계획·실행 기록 화면, 실시간 실행 단계·타임라인·재계획 강조·오류 안내 |
 
 ### 심화 (F3020 ~ F3023) — 모두 구현
 
@@ -56,7 +56,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe -m http.server 5500 -d frontend
 ```
 
-브라우저에서 `http://localhost:5500` 을 엽니다. 백엔드 주소가 다르면 브라우저 콘솔에서 `localStorage.setItem("apiBase", "http://...")`.
+브라우저에서 `http://localhost:5500` 을 엽니다 (홈 → 플래너 `chat.html` · 내 계획 `plans.html` · 실행 기록 `logs.html`). 백엔드 주소가 다르면 브라우저 콘솔에서 `localStorage.setItem("apiBase", "http://...")`.
 서버 없이 터미널에서 Agent 만 실행: `.\.venv\Scripts\python.exe scripts\chat_cli.py --trace "오늘 밤 별마로천문대에서 별 보고 싶어"`
 
 ## 3. API 키 발급 및 설정
@@ -98,8 +98,8 @@ backend/app/
   logging_agent/     로깅 서브 Agent (수집·저장, 이상 징후 판단)
   storage/           SQLite — 계획, 실행 로그, 판정
   rag/, calendar_sync/
-frontend/            index.html(대화) · plans.html(계획 관리) · logs.html(실행 로그), js/, css/
-scripts/             API 확인, 검증, 시나리오, 비교, 문서 생성, RAG 색인
+frontend/            index.html(홈·오늘 밤 하늘) · chat.html(플래너) · plans.html(내 계획·일정) · logs.html(실행 기록), js/, css/
+scripts/             API 확인, 검증, 시나리오, 비교, 문서 생성, RAG 색인, 화면 캡처(capture_screens.py)
 docs/                산출물 문서, verification/(검증 결과·증빙), screenshots/
 ```
 

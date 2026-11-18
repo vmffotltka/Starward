@@ -79,7 +79,8 @@ def judge(
         partly_or_clear = tl.hourly_to_intervals([tl.parse_dt(h["at"]) for h in hours if h["state"] in ("clear", "partly")])
         covered = tl.hourly_to_intervals([tl.parse_dt(h["at"]) for h in hours])
         unknown_part = tl.subtract([dark], covered)
-        weather.update(checked=True, summary=weather_summary(hours), covered=forecast["data"]["covered"])
+        weather.update(checked=True, summary=weather_summary(hours), covered=forecast["data"]["covered"],
+                       hours=[[h["at"], h["state"]] for h in hours])   # 화면의 밤 리본(시간별 하늘)용
         if forecast["meta"].get("partial"):
             weather["note"] = forecast["meta"].get("estimate_note")
             notes.append(weather["note"])

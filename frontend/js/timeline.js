@@ -1,44 +1,53 @@
-// 실행 과정 타임라인 (F3019): 실행 단계와 Tool 호출 이력을 실행 순서대로, 재계획 지점을 구분해 표시
+// 실행 과정 (F3019): 단계 표시줄 + 실행 순서대로의 상세 이력, 재계획 지점 구분
 const NODE_LABEL = {
-  analyze: "요청 분석", plan: "작업 계획", execute: "Tool 실행", judge: "제약 판단",
-  replan: "재계획", respond: "응답 생성", save: "계획 저장",
+  analyze: "요청 분석", plan: "작업 계획", execute: "Tool 실행", judge: "제약 판단", replan: "재계획",
+  respond: "응답 생성", save: "계획 저장", calendar: "캘린더 등록",
+  planner: "Planner · 작업 목록", worker: "Worker · Tool 수행", verify: "로깅 Agent 검증",
 };
+const STAGES = [
+  ["분석", ["analyze"]], ["계획", ["plan", "planner"]], ["실행", ["execute", "worker", "verify"]],
+  ["판단", ["judge", "replan"]], ["응답", ["respond", "save", "calendar"]],
+];
 const TOOL_LABEL = {
-  search_observation_sites: "관측지 검색",
-  get_dark_windows: "어두운 시간(출몰시각)",
-  get_astro_events: "천문현상",
-  get_sky_forecast: "단기예보",
-  get_drive_time: "이동 시간",
-  search_astro_guide: "지식 문서 검색(RAG)",
-  get_schedule: "내 일정",
-  register_calendar: "캘린더 등록",
+  search_observation_sites: "관측지 검색", get_dark_windows: "어두운 시간", get_astro_events: "천문현상",
+  get_sky_forecast: "단기예보", get_drive_time: "이동 시간", search_astro_guide: "지식 문서",
+  get_schedule: "내 일정", register_calendar: "캘린더 등록",
 };
-NODE_LABEL.calendar = "캘린더 등록";
-NODE_LABEL.planner = "Planner (작업 목록)";
-NODE_LABEL.worker = "Worker (Tool 수행)";
-NODE_LABEL.verify = "로깅 Agent 검증";
 const ERROR_HINT = {
-  NO_API_KEY: "API 키가 설정되지 않음 — 서버 .env 확인",
-  AUTH_ERROR: "API 키 인증 실패",
-  RATE_LIMIT: "호출 한도 초과",
-  NO_FORECAST: "예보 범위 밖 — 날씨는 판단하지 않음",
-  NO_RESULT: "결과 없음",
-  NO_ROUTE: "경로 없음",
-  INVALID_INPUT: "입력값 오류",
-  NETWORK_ERROR: "네트워크 오류",
-  API_ERROR: "외부 API 오류",
+  NO_API_KEY: "API 키 없음 — 서버 .env 확인", AUTH_ERROR: "API 키 인증 실패", RATE_LIMIT: "호출 한도 초과",
+  NO_FORECAST: "예보 범위 밖 — 날씨는 판단하지 않음", NO_RESULT: "결과 없음", NO_ROUTE: "경로 없음",
+  INVALID_INPUT: "입력값 오류", MISSING_ARG: "필수 입력 누락", NETWORK_ERROR: "네트워크 오류", API_ERROR: "외부 API 오류",
+  NO_INDEX: "지식 문서 색인 없음", NO_CALENDAR_AUTH: "캘린더 계정 연결 필요",
 };
+const tag = (kind, text) => `<span class="tag ${kind}">${text}</span>`;
 
 class Timeline {
-  constructor(root) {
+  constructor(root, stepperRoot = null) {
     this.root = root;
     this.root.classList.add("timeline");
-    this.step = null;
-    this.round = 0;
-    this.pendingTools = {};
+    this.stepper = stepperRoot;
+    this.clear();
   }
 
-  clear() { this.root.innerHTML = ""; this.step = null; this.round = 0; }
+  clear() {
+    this.root.innerHTML = "";
+    this.step = null;
+    this.stage = -1;
+    this.replans = 0;
+    this.visited = new Set();
+    this.drawStepper();
+  }
+
+  drawStepper(done = false) {
+    if (!this.stepper) return;
+    this.stepper.innerHTML = STAGES.map(([label], i) => {
+      // 끝난 실행에서 거치지 않은 단계(예: 인사 요청의 계획·실행·판단)는 '건너뜀'으로 흐리게
+      const st = done ? (this.visited.has(i) ? "done" : "skip")
+        : this.visited.has(i) && i !== this.stage ? "done" : i === this.stage ? "active" : "";
+      const n = label === "판단" && this.replans ? `<span class="n">↻${this.replans}</span>` : "";
+      return `<div class="step ${st}"><div class="bar"></div>${label}${n}</div>`;
+    }).join("");
+  }
 
   current() { return this.step ? this.step.dataset.node : null; }
 
@@ -53,6 +62,8 @@ class Timeline {
         div.innerHTML = `<div class="name">${esc(NODE_LABEL[ev.node] || ev.node)}<span class="ms"></span></div>`;
         this.root.appendChild(div);
         this.step = div;
+        const si = STAGES.findIndex(([, nodes]) => nodes.includes(ev.node));
+        if (si >= 0) { this.stage = si; this.visited.add(si); this.drawStepper(); }
         break;
       }
       case "node_end":
@@ -61,92 +72,87 @@ class Timeline {
           this.step.classList.remove("active");
         }
         break;
-      case "tool_call":
-        this.pendingTools[`${p.tool}|${JSON.stringify(p.args)}`] = p.args;
-        if (p.round != null && p.round !== this.round) {
-          this.round = p.round;
-        }
+      case "run_end":
+        this.stage = STAGES.length;
+        this.drawStepper(true);
         break;
       case "tool_result": {
         const ok = p.ok;
-        const cache = p.api_calls === 0 && p.cache_hits ? `<span class="cache">캐시 재사용</span>` : `API ${p.api_calls ?? "-"}회`;
-        const err = !ok ? ` — ${esc(p.error.code)}: ${esc(ERROR_HINT[p.error.code] || "")}` : "";
+        const how = p.api_calls === 0 && p.cache_hits ? `<span class="cache">캐시</span>` : `API ${p.api_calls ?? "-"}`;
+        const err = ok ? "" : ` — ${esc(p.error.code)} ${esc(ERROR_HINT[p.error.code] || "")}`;
         this.item("tool" + (ok ? "" : " err"),
-          `<details><summary><span style="color:${ok ? "var(--ok)" : "var(--fail)"}">${ok ? "✓" : "✗"}</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> <span class="tn">${esc(p.tool)}</span>`
-          + ` · ${fmt.ms(p.elapsed_ms)} · ${cache}${p.round ? ` · 라운드 ${p.round}` : ""}${err}</summary>`
+          `<details><summary><span class="${ok ? "ok" : "no"}">${ok ? "●" : "✕"}</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> `
+          + `<span class="tn">${esc(p.tool)} · ${fmt.ms(p.elapsed_ms)} · ${how}${p.round ? ` · R${p.round}` : ""}</span>${err}</summary>`
           + `<pre>${esc(JSON.stringify(ok ? summarizeData(p.tool, p.data) : p.error, null, 1))}</pre></details>`);
         break;
       }
-      case "task_list":
-        this.item("llm", `📋 Planner 작업 목록 (${p.decided_by === "llm" ? "LLM" : "규칙"}): `
-          + p.tasks.map((t) => `${esc(t.task_id)} ${esc(TOOL_LABEL[t.tool] || t.tool)}`).join(" → ")
-          + `<div class="k">고정 인자: ${esc(p.tasks.filter((t) => t.fixed.length).map((t) => `${t.task_id}[${t.fixed.join(",")}]`).join(" "))}</div>`
-          + (p.reason ? `<div class="k">${esc(p.reason)}</div>` : ""));
-        break;
-      case "worker_decision":
-        this.item(p.action === "retry" ? "llm" : "warn", `🛠 Worker 판단 (${p.decided_by === "llm" ? "LLM" : "규칙"}): `
-          + `<b>${esc(p.action)}</b> ${p.args_patch && Object.keys(p.args_patch).length ? esc(JSON.stringify(p.args_patch)) : ""}`
-          + `<div class="k">${esc(p.reason || "")}</div>`);
-        break;
-      case "escalation":
-        this.item("warn", `⬆ Worker → Planner 보고: ${esc(TOOL_LABEL[p.tool] || p.tool)} ${esc(p.code)} — ${esc(p.reason)}`);
-        break;
-      case "planner_decision":
-        this.item("warn", `📋 Planner 판단 (${p.decided_by === "llm" ? "LLM" : "규칙"}): <b>${esc(p.action)}</b> — ${esc(p.reason || "")}`);
-        break;
-      case "worker_report":
-        this.item("", `📨 Worker 수행 결과: ` + p.tasks.map((t) => `${esc(t.task_id)} ${esc(t.status)}${t.retries ? `(재시도 ${t.retries})` : ""}`).join(", "));
-        break;
-      case "verification":
-        this.item(p.verdict === "이상" ? "replan" : "", `🔎 로깅 Agent 검증: <b>${esc(p.verdict)}</b>`
-          + (p.warnings.length ? ` (${esc(p.warnings.join(", "))})` : ""));
-        break;
-      case "fault_injected":
-        this.item("tool err", `⚠ 검증용 결함 주입: ${esc(p.kind)}`);
-        break;
       case "tool_reused":
         this.item("tool", `<span class="cache">↺</span> <b>${esc(TOOL_LABEL[p.tool] || p.tool)}</b> <span class="tn">${esc(p.tool)}</span> · `
-          + `<span class="cache">호출 안 함 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`);
-        break;
-      case "evaluation_referenced":
-        this.item(p.verdict === "이상" ? "warn" : "", `🔎 직전 실행에 대한 로깅 Agent 판정 참조: <b>${esc(p.verdict)}</b>`
-          + (p.warnings && p.warnings.length ? ` (${esc(p.warnings.join(", "))})` : ""));
+          + `<span class="cache">호출 생략 — 라운드 ${p.from_round ?? 0} 결과 재사용</span>`);
         break;
       case "llm_decision":
-        this.item("llm", `🧠 LLM 판단 <b>${esc(p.kind === "intent" ? "의도" : "계획")}</b>: ${esc(Array.isArray(p.decision) ? p.decision.join(" → ") : p.decision)}`
-          + (p.reason ? `<div class="k">이유: ${esc(p.reason)}</div>` : "")
+        this.item("llm", `${tag("llm", "LLM")}${p.kind === "intent" ? "의도" : "계획"} <b>${esc(Array.isArray(p.decision) ? p.decision.map((t) => TOOL_LABEL[t] || t).join(" → ") : p.decision)}</b>`
+          + (p.reason ? `<div class="k">${esc(p.reason)}</div>` : "")
           + (p.missing && p.missing.length ? `<div class="k">부족한 정보: ${esc(p.missing.join(", "))}</div>` : ""));
         break;
       case "plan_corrected":
-        this.item("warn", `🛠 계획 보정(규칙): ${esc(p.fixes.join(" / "))}`);
+        this.item("warn", `${tag("rule", "규칙")}계획 보정 — ${esc(p.fixes.join(" / "))}`);
         break;
       case "llm_call":
         if (!p.ok) this.item("tool err", `LLM 호출 실패 (${esc(p.error_code)})`);
         break;
       case "judgment":
-        this.item("", `<span class="badge ${p.status}">${STATUS[p.status]}</span> ${esc(p.site)} ${fmt.md(p.night)} 밤`
-          + (p.observe ? ` · ${fmt.hm(p.observe[0])}~${fmt.hm(p.observe[1])} (${p.observe_minutes}분)` : "")
-          + (p.reasons && p.reasons.length ? `<div class="k">${esc(p.reasons[0])}</div>` : ""));
+        this.item("judge", `<div class="jl"><b>${esc(p.site)}</b><span class="badge ${p.status}">${STATUS[p.status]}</span></div>`
+          + `<div class="k">${fmt.md(p.night)} 밤`
+          + (p.observe ? ` · <span class="mono nowrap">${fmt.hm(p.observe[0])}–${fmt.hm(p.observe[1])}</span>` : "")
+          + (p.reasons && p.reasons.length ? ` · ${esc(p.reasons[0])}` : "") + `</div>`);
         break;
       case "replan":
-        this.item("replan", `↻ 재계획 ${p.replan_count}회 — 원인: ${esc(p.cause_label)} → ${esc(p.strategy_label)}`);
+        this.replans = p.replan_count;
+        this.drawStepper();
+        this.item("replan", `↻ 재계획 ${p.replan_count} · ${esc(p.cause_label)} → ${esc(p.strategy_label)}`);
         break;
       case "replan_stop":
-        this.item("warn", p.reason === "limit"
-          ? `■ 재계획 상한 도달 (${p.replan_count}회) — 중단`
-          : `■ 더 바꿀 수 있는 조건이 없어 재계획 중단 (원인: ${esc(p.cause || "-")})`);
+        this.item("warn", p.reason === "limit" ? `재계획 상한(${p.replan_count}회) 도달 — 중단` : `더 바꿀 수 있는 조건이 없어 재계획 중단`);
         break;
       case "llm_output_rejected":
-        this.item("warn", `🛡 LLM 응답이 계산 결과와 달라 규칙 템플릿으로 대체 (${esc(p.reason)})`);
+        this.item("warn", `${tag("rule", "규칙")}LLM 응답이 계산 결과와 달라 템플릿으로 대체`);
         break;
       case "origin_resolved":
-        this.item("", `📍 출발지 좌표: ${esc(p.origin.name)}`);
+        this.item("", `출발지 좌표 · ${esc(p.origin.name)} <span class="tn">${p.origin.lat.toFixed(3)}, ${p.origin.lon.toFixed(3)}</span>`);
         break;
       case "nights_from_events":
-        this.item("", `☄ 천문현상 극대일로 날짜 결정: ${esc(p.nights.join(", "))}`);
+        this.item("", `천문현상 극대일로 날짜 결정 · ${esc(p.nights.join(", "))}`);
         break;
       case "plan_saved":
-        this.item("", `💾 계획 #${p.plan_id} 저장` + (p.overlaps.length ? ` (겹치는 계획 ${p.overlaps.length}개)` : ""));
+        this.item("", `계획 #${p.plan_id} 저장` + (p.overlaps.length ? ` · 시간 겹침 ${p.overlaps.length}건` : ""));
+        break;
+      case "evaluation_referenced":
+        this.item(p.verdict === "이상" ? "warn" : "", `직전 실행 판정 참조 · <b>${esc(p.verdict)}</b>${p.warnings?.length ? ` (${esc(p.warnings.join(", "))})` : ""}`);
+        break;
+      case "task_list":
+        this.item("llm", `${tag(p.decided_by === "llm" ? "llm" : "rule", p.decided_by === "llm" ? "LLM" : "규칙")}작업 목록 · `
+          + p.tasks.map((t) => `${esc(t.task_id)} ${esc(TOOL_LABEL[t.tool] || t.tool)}`).join(" → ")
+          + `<div class="k">고정 인자 ${esc(p.tasks.filter((t) => t.fixed.length).map((t) => `${t.task_id}[${t.fixed.join(",")}]`).join(" "))}</div>`);
+        break;
+      case "worker_decision":
+        this.item(p.action === "retry" ? "llm" : "warn", `${tag(p.decided_by === "llm" ? "llm" : "rule", p.decided_by === "llm" ? "LLM" : "규칙")}Worker · <b>${esc(p.action)}</b> `
+          + `${p.args_patch && Object.keys(p.args_patch).length ? esc(JSON.stringify(p.args_patch)) : ""}<div class="k">${esc(p.reason || "")}</div>`);
+        break;
+      case "escalation":
+        this.item("warn", `Worker → Planner 보고 · ${esc(TOOL_LABEL[p.tool] || p.tool)} ${esc(p.code)} — ${esc(p.reason)}`);
+        break;
+      case "planner_decision":
+        this.item("warn", `${tag(p.decided_by === "llm" ? "llm" : "rule", p.decided_by === "llm" ? "LLM" : "규칙")}Planner · <b>${esc(p.action)}</b> — ${esc(p.reason || "")}`);
+        break;
+      case "worker_report":
+        this.item("", `Worker 수행 결과 · ` + p.tasks.map((t) => `${esc(t.task_id)} ${esc(t.status)}${t.retries ? `(재시도 ${t.retries})` : ""}`).join(", "));
+        break;
+      case "verification":
+        this.item(p.verdict === "이상" ? "replan" : "", `로깅 Agent 검증 · <b>${esc(p.verdict)}</b>${p.warnings.length ? ` (${esc(p.warnings.join(", "))})` : ""}`);
+        break;
+      case "fault_injected":
+        this.item("tool err", `검증용 결함 주입 · ${esc(p.kind)}`);
         break;
       case "node_error":
       case "run_error":
@@ -155,7 +161,7 @@ class Timeline {
       default:
         break;
     }
-    this.root.scrollTop = this.root.scrollHeight;
+    this.root.parentElement && (this.root.parentElement.scrollTop = this.root.parentElement.scrollHeight);
   }
 
   item(cls, html) {

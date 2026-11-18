@@ -3,25 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>천체 관측 플래너 — 실행 로그</title>
+  <title>실행 기록 · 천체 관측 플래너</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main class="page">
-    <div class="grid-2">
-      <section class="panel" aria-label="세션 목록">
-        <div class="panel-head"><span class="icon" aria-hidden="true">🧾</span> 세션 <span class="sub" id="count"></span>
-          <div class="right"><button id="reload" class="small">새로고침</button></div>
+  <main class="app">
+    <div class="app-title">
+      <h1>실행 기록</h1>
+      <p>로깅 Agent 가 저장한 이벤트를 세션·요청 단위로 봐요. 기록은 수정할 수 없고 삭제만 돼요.</p>
+    </div>
+    <div class="shell split">
+      <section class="pane" aria-label="세션 목록">
+        <div class="pane-head"><h2>세션</h2><span class="sub mono" id="count"></span>
+          <div class="right"><button class="sm quiet" id="reload">새로고침</button></div>
         </div>
-        <div class="panel-body" id="sessions"><div class="empty">불러오는 중…</div></div>
+        <div class="pane-body" id="sessions"><div class="empty">불러오는 중</div></div>
       </section>
-      <section class="panel" aria-label="실행 로그 상세">
-        <div class="panel-head"><span class="icon" aria-hidden="true">🛰️</span> 실행 로그 상세 <span class="sub">로깅 Agent 가 저장한 이벤트 · 수정 불가</span>
-          <div class="right"><button class="danger small" id="delete" hidden>이 세션 로그 삭제</button></div>
-        </div>
-        <div class="panel-body" id="detail"><div class="empty"><span class="big">🧾</span>왼쪽에서 세션을 고르면 요청별 실행 단계와<br>Tool 호출, 로깅 Agent 판정이 순서대로 보여요.</div></div>
+      <section class="pane" aria-label="실행 기록 상세">
+        <div class="pane-body" id="detail"></div>
       </section>
     </div>
   </main>
