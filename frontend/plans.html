@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>천체 관측 플래너 — 계획 관리</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="page">
+    <section class="panel" style="max-width: 980px; margin: 0 auto;">
+      <div class="panel-head">
+        저장한 관측 계획 <span class="sub" id="count"></span>
+        <div class="right">
+          <input type="date" id="filter" title="밤 날짜로 거르기" style="width: 160px; padding: 4px 8px;">
+          <button id="clear-filter">전체</button>
+          <button id="reload">새로고침</button>
+        </div>
+      </div>
+      <div class="panel-body" id="list"><div class="empty">불러오는 중…</div></div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/plans.js"></script>
+</body>
+</html>

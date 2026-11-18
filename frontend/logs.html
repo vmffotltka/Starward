@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>천체 관측 플래너 — 실행 로그</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="page">
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">세션 <span class="sub" id="count"></span>
+          <div class="right"><button id="reload">새로고침</button></div>
+        </div>
+        <div class="panel-body" id="sessions"><div class="empty">불러오는 중…</div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">실행 로그 상세 <span class="sub">로깅 Agent 가 저장한 이벤트 (수정 불가)</span>
+          <div class="right"><button class="danger" id="delete" hidden>이 세션 로그 삭제</button></div>
+        </div>
+        <div class="panel-body" id="detail"><div class="empty">왼쪽에서 세션을 고르세요.</div></div>
+      </section>
+    </div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/timeline.js"></script>
+  <script src="js/logs.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+from .. import config  # noqa: F401 - Tool 만 단독으로 불러도 .env 를 읽도록
 from .base import ToolError
 
 TIMEOUT = 10

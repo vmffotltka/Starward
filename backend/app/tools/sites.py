@@ -10,6 +10,7 @@ from .base import CallStats, Tool, ToolError, ok
 from .clients import kakao_get
 
 URL = "https://dapi.kakao.com/v2/local/search/keyword.json"
+ADDR_URL = "https://dapi.kakao.com/v2/local/search/address.json"
 
 
 class Args(BaseModel):
@@ -103,7 +104,17 @@ def resolve_place(query: str) -> dict:
 
     실패하면 ToolError 를 그대로 던진다.
     """
-    docs = _search({"query": query, "size": 15}, None)
+    # 1) 지역명이면 주소 검색 (마지막 지역명이 입력과 정확히 맞을 때만: '양평' -> '양평동1가' 같은 오인 방지)
+    q = query.strip()
+    key = ("kakao_addr", q)
+    addr = cache.get_or_fetch(key, lambda: kakao_get(ADDR_URL, {"query": q, "size": 1}).get("documents", []))
+    if addr:
+        last = addr[0]["address_name"].split()[-1]
+        if last == q or (last[:-1] == q and last[-1] in "시군구도동읍면"):
+            return {"name": addr[0]["address_name"], "address": addr[0]["address_name"],
+                    "lat": float(addr[0]["y"]), "lon": float(addr[0]["x"])}
+    # 2) 아니면 장소 키워드 검색 첫 결과 (역·건물 등)
+    docs = _search({"query": q, "size": 15}, None)
     if not docs:
         raise ToolError("NO_RESULT", f"출발지 '{query}' 위치를 찾지 못했습니다")
     s = _to_site(docs[0])
