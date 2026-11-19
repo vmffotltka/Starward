@@ -745,6 +745,13 @@ details.more[open] > summary::before { content: "− "; }
 .sim-toggles { display: flex; gap: 10px; font-size: 12.5px; color: var(--text-2); }
 .sim-toggles label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 .sim-toggles input { width: auto; accent-color: var(--gold); }
+.sim.embedded { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; }
+.sim-page { margin-left: auto; flex: none; }
+.sim-page + .sim-x { margin-left: 0; }
+.photo-note { color: var(--violet) !important; background: rgba(185, 162, 255, 0.14) !important; }
+.seg { display: inline-flex; padding: 3px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); }
+.seg button { border: none; background: transparent; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; color: var(--muted); }
+.seg button.on { background: var(--gold); color: var(--gold-ink); }
 .sim-hint { position: absolute; right: 18px; bottom: 86px; font-size: 11.5px; color: var(--faint); pointer-events: none; }
 @keyframes fadein { from { opacity: 0; } }
 

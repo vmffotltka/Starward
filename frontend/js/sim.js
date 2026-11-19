@@ -28,17 +28,33 @@ const lerp = (a, b, f) => a + (b - a) * f;
 const mix = (c1, c2, f) => c1.map((v, i) => Math.round(lerp(v, c2[i], f)));
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-// opts: {lat, lon, date, name, at, focus:{key?, name, ra?, dec?}, bortle, bortleNote}
-async function openSkySim(opts) {
+// 맨눈 한계보다 어두운 6~8등급 별 (은하수 알갱이 · 사진 모드). 시뮬레이터를 처음 열 때만 받는다
+let _faintP = null;
+const loadFaint = () => (_faintP ||= fetch("data/sky_faint.json").then((r) => r.json()).catch(() => []));
+
+// 밤하늘 페이지 주소 (같은 장소·밤·시각·대상으로)
+function skyPageUrl(o) {
+  const q = new URLSearchParams({ lat: o.lat, lon: o.lon, date: o.date, name: o.name || "" });
+  if (o.at) q.set("at", o.at);
+  if (o.focus?.key) q.set("focus", o.focus.key);
+  if (o.focus?.name) q.set("fname", o.focus.name);
+  if (o.bortle) q.set("b", o.bortle);
+  return `sky.html?${q}`;
+}
+
+// opts: {lat, lon, date, name, at, focus:{key?, name, ra?, dec?}, bortle, bortleNote, photo}
+// host 를 주면 그 안에 붙는다(밤하늘 페이지). 없으면 화면 전체를 덮는 창. 돌려주는 값: {destroy()}
+async function openSkySim(opts, host = null) {
   await SKY.ready;
   if (!SKY.data) return toast("별 자료를 불러오지 못했어요", "err");
+  const faint = await loadFaint();
   const wrap = document.createElement("div");
-  wrap.className = "sim";
+  wrap.className = host ? "sim embedded" : "sim";
   wrap.innerHTML = `<canvas></canvas>
     <div class="sim-top">
       <div class="sim-title"><b>${esc(opts.name || "관측지")}</b><span>${fmt.day(opts.date)} 밤 · 하늘 시뮬레이터</span></div>
       <div class="sim-info" id="sim-info">하늘을 계산하는 중</div>
-      <button class="quiet sim-x" aria-label="닫기">✕</button>
+      ${host ? "" : `<a class="btn sm sim-page" href="${esc(skyPageUrl(opts))}">전체 페이지로 ↗</a><button class="quiet sim-x" aria-label="닫기">✕</button>`}
     </div>
     <div class="sim-bottom">
       <button class="sm gold" id="sim-play">▶ 재생</button>
@@ -52,11 +68,13 @@ async function openSkySim(opts) {
         <label><input type="checkbox" data-t="clouds" checked>구름</label>
       </div>
       <select id="sim-quality" aria-label="하늘 밝기">${SIM_QUALITY.map(([b, l]) => `<option value="${b}">${l} 하늘</option>`).join("")}</select>
+      <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-m="eye" class="on">맨눈</button><button type="button" data-m="photo">사진 느낌</button></div>
       ${opts.focus ? `<button class="sm" id="sim-focus">${icon("scope")} ${esc(opts.focus.name)} 보기</button>` : ""}
     </div>
     <div class="sim-hint">끌어서 둘러보기 · 휠로 확대/축소 · ← → 시간</div>`;
-  document.body.appendChild(wrap);
-  document.body.style.overflow = "hidden";
+  (host || document.body).appendChild(wrap);
+  if (!host) document.body.style.overflow = "hidden";
+  let photo = !!opts.photo;
   const canvas = wrap.querySelector("canvas"), ctx = canvas.getContext("2d");
   const $info = wrap.querySelector("#sim-info"), $time = wrap.querySelector("#sim-time"), $range = wrap.querySelector("#sim-range");
   const $play = wrap.querySelector("#sim-play"), $speed = wrap.querySelector("#sim-speed"), $q = wrap.querySelector("#sim-quality");
@@ -104,8 +122,9 @@ async function openSkySim(opts) {
     return h ? { state: h[1], text: h[2], density: CLOUD_DENSITY[h[1]] ?? 0.5 } : null;
   };
   // 시간이 바뀔 때만 별 고도·방위를 다시 계산
-  const starN = SKY.data.stars.length;
+  const starN = SKY.data.stars.length, faintN = faint.length;
   const sAlt = new Float32Array(starN), sAz = new Float32Array(starN);
+  const fAlt = new Float32Array(faintN), fAz = new Float32Array(faintN);
   let computedFor = null, S = null;
   const compute = () => {
     if (computedFor === t) return;
@@ -113,6 +132,7 @@ async function openSkySim(opts) {
     const date = new Date(t);
     const st = SKY.data.stars;
     for (let i = 0; i < starN; i++) { const [alt, az] = altAz(st[i][0], st[i][1], opts.lat, opts.lon, date); sAlt[i] = alt; sAz[i] = az; }
+    for (let i = 0; i < faintN; i++) { const [alt, az] = altAz(faint[i][0], faint[i][1], opts.lat, opts.lon, date); fAlt[i] = alt; fAz[i] = az; }
     const tk = trackAt(t);
     const [sunAlt, sunAz] = altAz(tk.sun[0], tk.sun[1], opts.lat, opts.lon, date);
     const [moonAlt, moonAz] = altAz(tk.moon[0], tk.moon[1], opts.lat, opts.lon, date);
@@ -152,7 +172,8 @@ async function openSkySim(opts) {
 
   const render = () => {
     compute();
-    const P = view(), lim = limitMag(), ppd = pxPerDeg();
+    // 사진 느낌: 장노출처럼 2.3등급 더 어두운 별까지 (맨눈 기준 숫자는 따로 표시)
+    const P = view(), eyeLim = limitMag(), lim = photo ? Math.min(8.6, eyeLim + 2.3) : eyeLim, ppd = pxPerDeg();
     const sa = (S.sunAlt * 180) / Math.PI;
     const night = sa < -18 ? 1 : sa > -6 ? 0 : (-6 - sa) / 12;
     const moonLight = S.moonAlt > 0 ? S.illum * Math.sin(S.moonAlt) : 0;
@@ -202,7 +223,7 @@ async function openSkySim(opts) {
           for (const q of pts) { if (!started) { ctx.moveTo(q[0], q[1]); started = true; } else ctx.lineTo(q[0], q[1]); }
           ctx.closePath();
         }
-        ctx.fillStyle = `rgba(190,205,255,${0.05 * a * (0.8 + lvl.level * 0.15)})`;
+        ctx.fillStyle = `rgba(${photo ? "205,200,255" : "190,205,255"},${(photo ? 0.085 : 0.05) * a * (0.8 + lvl.level * 0.15)})`;
         ctx.fill("evenodd");
       }
       ctx.filter = "none";
@@ -210,19 +231,38 @@ async function openSkySim(opts) {
     // 3) 별: 지평선 쪽은 대기를 더 두껍게 지나 어두워진다(감쇠). 한계 등급보다 어두우면 그리지 않는다
     let visible = 0;
     const st = SKY.data.stars, zoom = Math.max(0.8, Math.min(1.8, 90 / fov));
+    // 3-1) 한계 등급 바로 아래의 별들: 하나하나는 안 보여도 하늘을 오돌토돌하게 반짝이게 하는 알갱이 (6~8등급 + 6등급 목록의 희미한 별)
+    if (lim > 4) {
+      const dust = (alt, az, m0) => {
+        if (alt < 0.03) return;
+        const m = m0 + 0.28 * (Math.min(30, 1 / Math.sin(alt)) - 1);
+        const d = m - lim;
+        if (d > 2.4) return;
+        const q = P(alt, az);
+        if (!q || q[0] < 0 || q[0] > W || q[1] < 0 || q[1] > H) return;
+        const a = d <= 0 ? 0.6 : 0.42 * Math.pow(10, -0.4 * d * 1.5);
+        if (a < 0.02) return;
+        ctx.globalAlpha = a;
+        const s = d <= 0 ? 1.5 * zoom : 1.1;
+        ctx.fillRect(q[0] - s / 2, q[1] - s / 2, s, s);
+      };
+      ctx.fillStyle = "#dfe6ff";
+      for (let i = 0; i < faintN; i++) dust(fAlt[i], fAz[i], faint[i][2]);
+      for (let i = 0; i < starN; i++) if (st[i][2] > lim - 0.3) dust(sAlt[i], sAz[i], st[i][2]);
+    }
     for (let i = 0; i < starN; i++) {
       const alt = sAlt[i];
       if (alt < 0.005) continue;
       const air = Math.min(30, 1 / Math.sin(alt));
       const m = st[i][2] + 0.28 * (air - 1);
-      if (m > lim) continue;
+      if (m <= eyeLim) visible++;
+      if (m > lim - 0.3) continue;
       const q = P(alt, sAz[i]);
-      if (!q || q[0] < -5 || q[0] > W + 5 || q[1] < -5 || q[1] > H + 5) { visible++; continue; }
-      visible++;
-      // 한계 등급보다 얼마나 밝은가(등급 차)로 크기·밝기. 한계 근처 별은 희미한 점, 1등성은 크고 번진다
+      if (!q || q[0] < -5 || q[0] > W + 5 || q[1] < -5 || q[1] > H + 5) continue;
+      // 한계 등급보다 얼마나 밝은가(등급 차)로 크기·밝기. 한계 근처 별은 작은 점, 1등성은 크고 번진다
       const over = lim - m;
-      const r = Math.min(4.6, 0.75 + over * 0.5) * zoom;
-      ctx.globalAlpha = Math.min(1, 0.32 + over * 0.2);
+      const r = Math.min(5, 0.9 + over * 0.55) * zoom;
+      ctx.globalAlpha = Math.min(1, 0.55 + over * 0.18);
       ctx.fillStyle = starColor(st[i][3]);
       ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.fill();
       if (over > 2.5) {
@@ -335,7 +375,8 @@ async function openSkySim(opts) {
     const ma = Math.round((S.moonAlt * 180) / Math.PI);
     $info.innerHTML = `<span>${phase}</span><span>달 ${Math.round(S.illum * 100)}%${ma > 0 ? ` · 고도 ${ma}°` : " · 지평선 아래"}</span>
       <span>구름 ${cl ? esc(cl.text || cl.state) : "예보 없음"}</span>
-      <span>맨눈 한계 <b>${lim > 7 ? "-" : lim.toFixed(1)}</b>등급 · 보이는 별 약 <b>${visible.toLocaleString()}</b>개</span>
+      <span>맨눈 한계 <b>${eyeLim > 7.5 ? "-" : eyeLim.toFixed(1)}</b>등급 · 맨눈에 보이는 별 약 <b>${visible.toLocaleString()}</b>개</span>
+      ${photo ? `<span class="photo-note">사진(장노출) 느낌 — 실제 맨눈보다 많이 보여요</span>` : ""}
       <span class="dim">하늘 밝기 ${esc(SIM_QUALITY.find(([b]) => b === bortle)?.[1] || "")}${opts.bortleNote ? ` (${esc(opts.bortleNote)})` : ""}</span>`;
     const d = new Date(t);
     $time.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -389,21 +430,32 @@ async function openSkySim(opts) {
   $q.onchange = () => { bortle = Number($q.value); opts.bortleNote = null; dirty = true; };
   wrap.querySelectorAll("[data-t]").forEach((c) => (c.onchange = () => { show[c.dataset.t] = c.checked; dirty = true; }));
   wrap.querySelector("#sim-focus")?.addEventListener("click", lookAtFocus);
+  const seg = wrap.querySelectorAll(".seg [data-m]");
+  const setMode = (m) => { photo = m === "photo"; seg.forEach((b) => b.classList.toggle("on", b.dataset.m === m)); dirty = true; };
+  seg.forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+  setMode(photo ? "photo" : "eye");
   const onKey = (e) => {
-    if (e.key === "Escape") close();
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && e.target !== $range) return;
+    if (e.key === "Escape" && !host) close();
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { t = Math.min(T1, Math.max(T0, t + (e.key === "ArrowRight" ? 15 : -15) * 60000)); $range.value = Math.round((t - T0) / 60000); dirty = true; }
   };
   const close = () => {
     cancelAnimationFrame(raf);
     window.removeEventListener("resize", resize);
     document.removeEventListener("keydown", onKey);
-    document.body.style.overflow = "";
+    if (!host) document.body.style.overflow = "";
     wrap.remove();
   };
-  wrap.querySelector(".sim-x").onclick = close;
+  wrap.querySelector(".sim-x")?.addEventListener("click", close);
   window.addEventListener("resize", resize);
   document.addEventListener("keydown", onKey);
   raf = requestAnimationFrame(loop);
+  return {
+    destroy: close,
+    // 밤하늘 페이지에서 고른 천체 쪽으로 시선 돌리기 / 시각 바꾸기
+    focus(f) { opts.focus = f; lookAtFocus(); },
+    setTime(iso) { t = Math.min(T1, Math.max(T0, new Date(iso).getTime())); $range.value = Math.round((t - T0) / 60000); dirty = true; },
+  };
 }
 
 function drawSimMoon(ctx, x, y, r, illum, waxing, label) {

@@ -209,6 +209,16 @@ def write_doc(images: dict) -> None:
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     import sys
+    if "faint" in sys.argv[1:] or "sky" in sys.argv[1:]:
+        # 하늘 시뮬레이터 배경용: 6~8등급 별 (맨눈 한계보다 어두운 별 — 은하수 알갱이·사진 모드). 시뮬레이터만 불러온다
+        stars = get(CELESTIAL + "stars.8.json")["features"]
+        ra = lambda lon: round(lon + 360 if lon < 0 else lon, 2)
+        faint = [[ra(s["geometry"]["coordinates"][0]), round(s["geometry"]["coordinates"][1], 2), round(s["properties"]["mag"], 1)]
+                 for s in stars if 6.0 < s["properties"]["mag"] <= 8.0]
+        (DATA_DIR / "sky_faint.json").write_text(json.dumps(faint, separators=(",", ":")), encoding="utf-8")
+        print(f"  6~8등급 별 {len(faint)}개 -> sky_faint.json")
+        if "faint" in sys.argv[1:]:
+            return
     if "sky" in sys.argv[1:]:           # 별·별자리·은하수만 다시 받기
         print("별자리·별·은하수")
         (DATA_DIR / "sky_data.json").write_text(json.dumps(fetch_sky(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
