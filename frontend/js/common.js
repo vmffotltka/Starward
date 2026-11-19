@@ -327,6 +327,16 @@ function placePicker(el, onChange) {
   draw();
 }
 
+// 스크롤해서 화면에 들어오는 섹션을 한 번만 살짝 떠오르게 (홈·볼거리처럼 스크롤형 페이지)
+function setupReveal() {
+  const targets = document.querySelectorAll("main.landing .section, main.page .events, main.page #gallery, footer.site");
+  if (!targets.length || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((ents) => ents.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -8% 0px" });
+  targets.forEach((t) => { t.classList.add("reveal"); io.observe(t); });
+}
+
 // ------------------------------------------------------------------ 상단 바
 function renderHeader(active) {
   const header = document.createElement("header");
@@ -355,6 +365,7 @@ function renderHeader(active) {
     </nav>
     <div class="status" id="health"><span class="dot"></span><span class="txt">연결 확인 중</span></div>`;
   document.body.prepend(header);
+  setupReveal();
   const banner = document.createElement("div");
   banner.className = "banner";
   banner.id = "banner";

@@ -33,6 +33,25 @@
 
 **LLM 만으로 답하면 틀리는 이유**: 그날의 월출·월몰·천문박명 시각, 시간별 구름 예보, 출발 시각별 실제 이동 시간을 LLM 은 모릅니다.
 
+## 화면 둘러보기
+
+홈에서 시작해 상단 메뉴로 이동합니다. 어느 화면에서든 "계획 짜기"를 누르면 플래너로 이어집니다.
+
+<table>
+<tr>
+<td width="25%"><a href="docs/screenshots/00_home.png"><img src="docs/screenshots/00_home.png" alt="홈"></a><br><b>홈</b> <code>index.html</code><br><sub>오늘 밤 하늘(어두운 시간·달·구름·볼거리), 이번 주 밤하늘 가이드, 예시 질문</sub></td>
+<td width="25%"><a href="docs/screenshots/01_chat_result.png"><img src="docs/screenshots/01_chat_result.png" alt="플래너"></a><br><b>플래너</b> <code>chat.html</code><br><sub>대화로 관측 계획 요청 → 추천 카드(일정·하늘·볼거리)와 Agent 실행 과정</sub></td>
+<td width="25%"><a href="docs/screenshots/02_plans.png"><img src="docs/screenshots/02_plans.png" alt="내 계획"></a><br><b>내 계획</b> <code>plans.html</code><br><sub>저장한 계획 보기·수정·삭제, 일정 짜기, 캘린더 등록, 내 일정</sub></td>
+<td width="25%"><a href="docs/screenshots/03_logs.png"><img src="docs/screenshots/03_logs.png" alt="실행 기록"></a><br><b>실행 기록</b> <code>logs.html</code><br><sub>요청별 실행 흐름·Tool 호출·로깅 Agent 판정 (수정 불가, 삭제만)</sub></td>
+</tr>
+<tr>
+<td><a href="docs/screenshots/10_guide_page.png"><img src="docs/screenshots/10_guide_page.png" alt="볼거리"></a><br><b>볼거리</b> <code>guide.html</code><br><sub>앞으로 10밤 볼 수 있는 행성·성단·별자리, 천문현상 → 보러 가기</sub></td>
+<td><a href="docs/screenshots/11_observatories.png"><img src="docs/screenshots/11_observatories.png" alt="천문대"></a><br><b>천문대</b> <code>observatories.html</code><br><sub>주변 천문대 지도 → 오늘 밤 그곳 하늘·이동 시간 → 계획 짜기</sub></td>
+<td><a href="docs/screenshots/12_sky_page.png"><img src="docs/screenshots/12_sky_page.png" alt="밤하늘"></a><br><b>밤하늘</b> <code>sky.html</code><br><sub>그 장소·그 밤에 실제로 보이는 하늘 미리 보기 (시간 재생)</sub></td>
+<td><sub><b>필수 화면</b>: 플래너 · 내 계획 · 실행 기록<br><b>확장 화면</b>: 홈 · 볼거리 · 천문대 · 밤하늘<br><br>요구사항별 화면은 <a href="#2-요구사항별-구현과-화면">2장</a></sub></td>
+</tr>
+</table>
+
 ## 1. 기능
 
 ### 필수 (F3001 ~ F3019)

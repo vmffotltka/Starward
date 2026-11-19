@@ -891,7 +891,53 @@ footer.site { border-top: 1px solid var(--line); padding: 26px 7vw 34px; color: 
 @keyframes flow { to { background-position: -200% 0; } }
 @keyframes bob { 50% { transform: translateY(5px); } }
 @keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ------------------------------------------------ 움직임 (과하지 않게: 0.15~0.6초, 위치 이동은 2~10px 안쪽)
+   1) 화면에 들어올 때 살짝 떠오름  2) 누를 수 있는 카드·목록은 호버 때 살짝 올라오고 테두리가 밝아짐
+   3) 메뉴 밑줄은 가운데서 펼쳐짐   4) 스크롤해서 보이는 섹션은 한 번만 떠오름 (js: .reveal → .in)          */
+@keyframes fadeup { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes shine { from { background-position: -160% 0; } to { background-position: 260% 0; } }
+main.app .shell > .pane, main.app .app-title { animation: fadeup .45s ease both; }
+main.app .shell > .pane:nth-child(2) { animation-delay: .06s; }
+main.app .shell > .pane:nth-child(3) { animation-delay: .12s; }
+.page-hero, .hero > div, .tonight { animation: fadeup .55s ease both; }
+.tonight { animation-delay: .1s; }
+.tl-item, .tl-group { animation: fadeup .3s ease both; }
+.tl-step::before { transition: background .2s, box-shadow .2s; }
+
+/* 호버: 누를 수 있는 것만 */
+.cand, .tcard, .gi, .conv, .row, .prompt, .example-list a, .steps4 > div, .night-tabs button, .ev-note, .stat, .g-row, .te-stop, .place-results .place {
+  transition: transform .18s ease, border-color .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.tcard:hover, .example-list a:hover, .prompt:hover, .night-tabs button:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(2, 6, 22, 0.45); }
+.gi:hover, .conv:hover, .row:hover { transform: translateX(2px); }
+.steps4 > div:hover, .ev-note:hover { transform: translateY(-2px); border-color: var(--line-2); }
+.cand.r1:hover, .cand.r2:hover, .cand.r3:hover { border-color: color-mix(in srgb, var(--rk) 55%, transparent); box-shadow: 0 10px 30px rgba(2, 6, 22, 0.35); }
+.sky-thumb img { transition: transform .4s ease; }
+.tcard:hover .sky-thumb img, .gi:hover .sky-thumb img, .tg:hover .sky-thumb img { transform: scale(1.06); }
+.tcard.clickable:hover .sky-thumb.figure .cfig { filter: drop-shadow(0 0 6px rgba(140, 207, 255, 0.5)); }
+
+/* 금색 버튼: 호버 때 빛이 한 번 지나감 */
+.btn.gold, button.gold { position: relative; overflow: hidden; }
+.btn.gold::after, button.gold::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%) no-repeat; background-size: 60% 100%; }
+.btn.gold:hover::after, button.gold:hover::after { opacity: 1; animation: shine .7s ease; }
+.btn, button { transition: background .15s, border-color .15s, color .15s, transform .1s, box-shadow .15s; }
+.btn:not(.quiet):hover, button:not(.quiet):not(:disabled):hover { box-shadow: 0 4px 14px rgba(2, 6, 22, 0.35); }
+
+/* 상단 메뉴: 밑줄이 가운데서 펼쳐짐 */
+header.top nav a { position: relative; border-bottom-color: transparent !important; }
+header.top nav a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--gold);
+  transform: scaleX(0); transition: transform .22s ease; }
+header.top nav a:hover::after { transform: scaleX(.5); }
+header.top nav a.active::after { transform: scaleX(1); }
+header.top nav a .ic { transition: transform .2s ease; }
+header.top nav a:hover .ic { transform: translateY(-1px) rotate(-6deg); }
+
+/* 스크롤해서 보이는 섹션 */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 
 /* ------------------------------------------------ 반응형 */
 @media (max-width: 1100px) {
