@@ -135,6 +135,11 @@ function renderRun(run) {
         ev && ev.warning_count ? `경고 ${ev.warning_count}건` : "")}
     </div>
     ${ev && (ev.verdict !== "정상" || ev.diagnosis) ? verdictHtml(ev) : ""}
+    ${(() => {   // 이 요청에서 계산한 볼거리 (get_sky_targets 결과 중 첫 번째 = 1순위 후보 또는 첫 밤)
+      const tg = results.find((e) => e.payload.tool === "get_sky_targets" && e.payload.ok && e.payload.data?.targets?.length);
+      return tg ? targetList(tg.payload.data.targets, { max: 6, compact: true, title: "이 요청에서 계산한 볼거리",
+        sub: `${fmt.hm(tg.payload.data.window[0])}–${fmt.hm(tg.payload.data.window[1])} · get_sky_targets` }) : "";
+    })()}
     <div class="section-label">실행 흐름 <span class="dim">· 막대를 누르면 아래 상세로 이동</span></div>
     ${gantt(run.events)}
     <div class="section-label">상세 <span class="dim">· Tool 호출은 단계별로 묶어 두었어요 (눌러서 펼치기)</span></div>

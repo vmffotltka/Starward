@@ -62,6 +62,24 @@ CREATE TABLE IF NOT EXISTS events (
     payload_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id, run_id, seq);
+
+-- 대화 (플래너 화면의 대화 목록). 실행 로그(sessions/runs/events, 로깅 Agent 소유)와 따로 둔다
+CREATE TABLE IF NOT EXISTS conversations (
+    session_id   TEXT PRIMARY KEY,
+    title        TEXT,
+    memory_json  TEXT,                 -- 대화 맥락 (조건·직전 후보·최근 대화) — 서버를 다시 켜도 이어서 대화
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS conversation_turns (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id   TEXT NOT NULL,
+    run_id       TEXT,
+    user_message TEXT NOT NULL,
+    result_json  TEXT,                 -- 화면을 다시 그릴 응답 (답변·후보 카드·조건). Tool 원본 응답은 넣지 않음
+    created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_turns_session ON conversation_turns(session_id, id);
 """
 
 _init_lock = threading.Lock()

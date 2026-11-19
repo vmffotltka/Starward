@@ -147,7 +147,19 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .app-title p { margin: 0; color: var(--muted); font-size: 14px; }
 .app-title .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .shell { flex: 1; min-height: 0; display: grid; gap: 16px; }
-.shell.chat { grid-template-columns: minmax(0, 1fr) 410px; }
+.shell.chat { grid-template-columns: 250px minmax(0, 1fr) 390px; }
+/* 대화 목록 */
+.pane.sessions { background: rgba(20, 30, 66, 0.88); }
+.pane.sessions .pane-body { padding: 10px; }
+.conv { position: relative; padding: 10px 34px 10px 12px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+.conv:hover { background: rgba(255, 255, 255, 0.06); }
+.conv.on { background: rgba(100, 118, 236, 0.2); border-color: rgba(125, 104, 224, 0.5); }
+.conv .ct { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.conv .cs { font-size: 11.5px; color: var(--faint); margin-top: 3px; font-family: var(--mono); }
+.conv .cdel { position: absolute; right: 6px; top: 8px; padding: 2px 6px; font-size: 11px; opacity: 0; color: var(--muted); }
+.conv:hover .cdel, .conv:focus-within .cdel { opacity: 1; }
+.conv .cdel:hover { color: var(--rose); background: rgba(255, 157, 176, 0.12); }
+@media (max-width: 1360px) { .shell.chat { grid-template-columns: 210px minmax(0, 1fr) 350px; } }
 .shell.split { grid-template-columns: 360px minmax(0, 1fr); }
 .pane {
   position: relative; min-height: 0; display: flex; flex-direction: column; background: var(--pane);
@@ -294,6 +306,71 @@ details.more[open] > summary::before { content: "− "; }
 .tg.tg-c .how { margin: 0; align-self: center; }
 .tg.tg-c .when { grid-column: 2 / 4; text-align: left; font-size: 11.5px; color: var(--muted); }
 
+/* ------------------------------------------------ 천체 그림 (사진 · 별자리 선 · 별) */
+.tg { grid-template-columns: 46px 1fr auto; }
+.tg.tg-c { grid-template-columns: 40px 1fr auto; }
+.sky-thumb { --kc2: var(--kc, var(--sky)); grid-row: span 2; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #1a2a62, #070c24); border: 1px solid var(--line); position: relative; flex: none; }
+.tg.tg-c .sky-thumb { width: 40px; height: 40px; }
+.sky-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sky-thumb.figure { padding: 2px; }
+.sky-thumb.glyph::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--kc2); box-shadow: 0 0 12px var(--kc2), 0 0 24px var(--kc2); }
+.sky-thumb.mini { width: 26px; height: 26px; border-radius: 50%; grid-row: auto; margin-right: -8px; border: 2px solid var(--pane); }
+.cfig { width: 100%; height: 100%; }
+.cfig .cl polyline { fill: none; stroke: rgba(160, 196, 255, 0.55); stroke-width: 1; stroke-linejoin: round; }
+.cfig circle { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.6)); }
+.cfig circle.hl { filter: drop-shadow(0 0 4px #ffd479); }
+.cfig text { fill: var(--muted); font-size: 9px; }
+.tg > .sky-thumb { margin-top: 1px; }
+
+/* 홈: 볼거리 미리보기 줄 · 하늘 지도 · 사진 카드 */
+.tn-more { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 9px 12px; border-radius: 12px; text-decoration: none; color: var(--text-2);
+  background: rgba(185, 162, 255, 0.1); border: 1px solid rgba(185, 162, 255, 0.35); font-size: 13.5px; }
+.tn-more:hover { background: rgba(185, 162, 255, 0.18); color: var(--text); }
+.tn-more span:not(.sky-thumb) { margin-left: 10px; }
+.tn-more b { color: var(--violet); }
+.tn-more > .ic { margin-left: auto; color: var(--violet); }
+.sky-sec { max-width: 1320px; padding-top: 70px; }
+.sky-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+.chart-card { padding: 18px; border-radius: 18px; background: var(--pane); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
+.chart-wrap { max-width: 520px; margin: 0 auto; }
+.skychart { width: 100%; height: auto; display: block; }
+.skychart .rim { stroke: rgba(196, 212, 255, 0.35); stroke-width: 1.5; }
+.skychart .ring { fill: none; stroke: rgba(196, 212, 255, 0.08); stroke-dasharray: 3 5; }
+.skychart .clines path { fill: none; stroke: rgba(150, 185, 255, 0.28); stroke-width: 0.9; }
+.skychart .clines path.hot { stroke: rgba(140, 207, 255, 0.75); stroke-width: 1.3; }
+.skychart .cn { fill: rgba(200, 215, 255, 0.55); font-size: 11px; text-anchor: middle; font-family: var(--font); }
+.skychart .cn.hot { fill: var(--sky); font-weight: 700; font-size: 12px; }
+.skychart .body circle { fill: #ffc65a; stroke: #fff3cf; stroke-width: 1; filter: drop-shadow(0 0 5px #ffb84a); }
+.skychart .body.moon circle { fill: #f4efdc; stroke: none; filter: drop-shadow(0 0 10px rgba(255, 245, 220, 0.8)); }
+.skychart .body text { fill: #ffe0a0; font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: #0a1232; stroke-width: 3px; }
+.skychart .dso circle { fill: none; stroke: var(--violet); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.skychart .dso text { fill: #d9ccff; font-size: 11px; paint-order: stroke; stroke: #0a1232; stroke-width: 3px; }
+.skychart .dir { fill: var(--gold); font-size: 13px; font-weight: 700; text-anchor: middle; }
+.chart-ctl { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.chart-ctl .mono { font-size: 20px; font-weight: 600; color: var(--gold-2); min-width: 64px; }
+.chart-ctl input[type="range"] { flex: 1; accent-color: var(--gold); padding: 0; background: none; border: none; }
+.chart-ctl .dim { font-family: var(--mono); font-size: 11.5px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.lg-body { background: #ffc65a; } .lg-moon { background: #f4efdc; } .lg-dso { border: 1.5px dashed var(--violet); } .lg-hot { background: var(--sky); border-radius: 2px !important; height: 3px !important; vertical-align: 3px !important; }
+.tgallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tcard { --kc: var(--sky); border-radius: 14px; overflow: hidden; background: var(--pane); border: 1px solid var(--line); display: flex; flex-direction: column; transition: transform .15s, border-color .15s; }
+.tcard:hover { transform: translateY(-2px); border-color: var(--line-2); }
+.tcard.planet { --kc: #ffc36b; } .tcard.deep_sky { --kc: var(--violet); } .tcard.constellation { --kc: var(--sky); } .tcard.star { --kc: #dfe8ff; } .tcard.moon { --kc: #eef0f8; }
+.sky-thumb.big { width: 100%; height: 132px; border-radius: 0; border: none; border-bottom: 1px solid var(--line); grid-row: auto; }
+.sky-thumb.big.figure { padding: 10px 18px; }
+.tc-body { padding: 10px 12px 12px; }
+.tc-k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--kc); letter-spacing: .04em; }
+.tc-k .how { margin-left: auto; font-size: 10.5px; padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; }
+.tcard h4 { margin: 3px 0 2px; font-size: 15.5px; }
+.tc-when { font-size: 12px; color: var(--gold-2); }
+.tcard p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.credit { margin-top: 16px; font-size: 11.5px; color: var(--faint); }
+.credits { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.credits th, .credits td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.credits th { color: var(--muted); font-weight: 600; }
+
 /* ------------------------------------------------ 후보 카드 탭 (일정 · 하늘 · 볼거리) */
 .ctabs { display: flex; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid var(--line); }
 .ctabs button { border: none; background: transparent; border-radius: 0; padding: 8px 12px 9px; font-size: 13.5px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -304,8 +381,9 @@ details.more[open] > summary::before { content: "− "; }
 .cpanel { animation: rise .25s ease both; }
 
 /* ------------------------------------------------ 일정표: 출발 → 도착 → 관측 → 철수 → 귀가 */
-.trip { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; position: relative; }
-.trip li { --tc: var(--sky); position: relative; padding: 22px 10px 4px 0; min-width: 0; }
+.trip { list-style: none; margin: 0; padding: 0; display: flex; gap: 0; position: relative; }
+.trip li { --tc: var(--sky); position: relative; padding: 22px 10px 4px 0; min-width: 0; flex: 1 1 0; }
+.trip li.obs { flex: 1.75 1 0; }       /* '18:50–01:21' 처럼 시각이 두 개라 더 넓게 */
 .trip li::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: linear-gradient(90deg, var(--tc), color-mix(in srgb, var(--tc) 25%, transparent)); }
 .trip li::after { content: ""; position: absolute; left: 0; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 0 3px rgba(10, 16, 42, 0.9), 0 0 10px var(--tc); }
 .trip li:last-child::before { right: auto; width: 0; }
@@ -579,10 +657,12 @@ footer.site { border-top: 1px solid var(--line); padding: 26px 7vw 34px; color: 
 @media (max-width: 1100px) {
   main.app { height: auto; overflow: visible; }
   .shell.chat, .shell.split { grid-template-columns: 1fr; }
-  .shell.chat > .pane:first-child { height: 76vh; }
+  .shell.chat > .chatpane { height: 76vh; }
+  .shell.chat > .pane.sessions { max-height: 220px; }
   .shell.split > .pane { max-height: 70vh; }
   .hero { grid-template-columns: 1fr; padding-top: 30px; }
   .steps4, .example-list { grid-template-columns: 1fr 1fr; }
+  .sky-grid { grid-template-columns: 1fr; }
   header.top { gap: 18px; padding: 0 16px; }
 }
 @media (max-width: 680px) {
@@ -595,7 +675,7 @@ footer.site { border-top: 1px solid var(--line); padding: 26px 7vw 34px; color: 
   .cta-band { flex-direction: column; align-items: flex-start; }
   .tg-list.compact, .stats { grid-template-columns: 1fr 1fr; }
   .edit-grid { grid-template-columns: 1fr; }
-  .trip { grid-auto-flow: row; }
+  .trip { flex-direction: column; }
   .g-row, .g-axis { grid-template-columns: 90px 1fr 50px; }
   .g-cnt { display: none; }
 }

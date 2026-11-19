@@ -96,8 +96,10 @@
   function drawMoon() {
     if (!moon) return;
     const { x, y, r, illum, waxing } = moon;
+    const fade = Math.max(0, 1 - window.scrollY / 380);     // 아래로 내리면 사라진다 (제목과 겹치지 않게)
+    if (fade <= 0) return;
     ctx.save();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = fade;
     const halo = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * (3 + illum * 3));
     halo.addColorStop(0, `rgba(255,244,214,${0.10 + illum * 0.22})`);
     halo.addColorStop(1, "rgba(255,244,214,0)");

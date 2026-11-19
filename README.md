@@ -83,6 +83,8 @@ copy .env.example .env
 | 미래 운행 정보 길찾기 | 카카오모빌리티 | 출발 시각 기준 이동 시간, 지도에 그릴 경로 선 | 카카오모빌리티 이용약관 |
 | Maps (Dynamic Map, 선택) | 네이버 클라우드 플랫폼 | 계획 화면의 경로 지도 | NAVER Cloud Maps 이용약관 (지도 저작권 표시 유지) |
 | 한국어 위키백과 | 위키미디어 재단 | RAG 지식 문서 | CC BY-SA 4.0 — 응답에 문서 제목·링크 표시 ([목록](docs/rag_sources.md)) |
+| 천체 사진 | 위키미디어 공용 (NASA·ESA·ESO 등) | 행성·성단·성운 사진 | 퍼블릭 도메인·CC 만 사용, 저작자·라이선스 표시 ([목록](docs/image_sources.md), 홈 화면 '저작자·라이선스 목록') |
+| 별자리 선·별 위치 | d3-celestial (Olaf Frohn) | 별자리 그림, 오늘 밤 하늘 지도 | BSD-3-Clause |
 
 호출 한도·약관 상세: [docs/api_sources.md](docs/api_sources.md). 응답 캐시(30분)와 같은 실행 안 결과 재사용으로 호출 수를 줄입니다.
 
@@ -100,8 +102,9 @@ backend/app/
   logging_agent/     로깅 서브 Agent (수집·저장, 이상 징후 판단)
   storage/           SQLite — 계획, 실행 로그, 판정
   rag/, calendar_sync/
-frontend/            index.html(홈·오늘 밤 하늘) · chat.html(플래너) · plans.html(내 계획·일정) · logs.html(실행 기록), js/, css/
-scripts/             API 확인, 검증, 시나리오, 비교, 문서 생성, RAG 색인, 화면 캡처(capture_screens.py)
+frontend/            index.html(홈·오늘 밤 하늘 지도·볼거리 사진) · chat.html(플래너·대화 목록) · plans.html(내 계획·일정) · logs.html(실행 기록),
+                     js/, css/, img/sky/(천체 사진), data/(별자리 선·별·사진 출처)
+scripts/             API 확인, 검증, 시나리오, 비교, 문서 생성, RAG 색인, 화면 캡처(capture_screens.py), 천체 자료 받기(fetch_sky_assets.py)
 docs/                산출물 문서, verification/(검증 결과·증빙), screenshots/
 ```
 

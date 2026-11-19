@@ -20,7 +20,18 @@ def empty() -> dict:
 
 def load(session_id: str) -> dict:
     with _lock:
-        return copy.deepcopy(_store.get(session_id) or empty())
+        mem = _store.get(session_id)
+    if mem is None:
+        # 서버를 다시 켠 뒤 예전 대화를 이어 갈 때: 저장해 둔 대화 맥락을 불러온다
+        try:
+            from ..storage import conversations
+            mem = conversations.load_memory(session_id)
+        except Exception:  # noqa: BLE001 - 저장소 문제로 대화가 막히지 않게
+            mem = None
+        if mem is not None:
+            with _lock:
+                _store[session_id] = mem
+    return copy.deepcopy({**empty(), **mem} if mem else empty())
 
 
 def save(session_id: str, mem: dict) -> None:

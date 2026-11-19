@@ -44,11 +44,28 @@
         </div>
         <div id="tn-ribbon"></div>
         <div class="verdict-line" id="tn-verdict"></div>
-        <div id="tn-targets"></div>
+        <a class="tn-more" id="tn-more" href="#tonight-sky" hidden></a>
         <div class="foot">실시간 조회 · 한국천문연구원 출몰시각 · 기상청 단기예보 (공공누리 제1유형) · 천체 위치 계산</div>
         <div style="margin-top:14px"><a class="btn sm" id="tn-plan" href="chat.html">이 조건으로 계획 세우기 →</a></div>
       </aside>
-      <a class="scroll-cue" href="#how">SCROLL <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg></a>
+      <a class="scroll-cue" href="#tonight-sky">SCROLL <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg></a>
+    </section>
+
+    <section class="section sky-sec" id="tonight-sky">
+      <div class="eyebrow">Tonight's sky</div>
+      <h2 id="sky-title">오늘 밤 서울 하늘에서 볼 수 있는 것</h2>
+      <p class="lede">어두운 시간 동안 실제로 높이 뜨는 행성·성단·별자리예요. 하늘 지도의 막대를 움직이면 시간에 따라 하늘이 돌아가요.
+        가운데가 머리 위, 가장자리가 지평선이에요.</p>
+      <div class="sky-grid">
+        <div class="chart-card">
+          <div id="sky-chart"><div class="empty">하늘 지도를 그리는 중</div></div>
+          <div class="chart-legend"><span><i class="lg-body"></i>행성</span><span><i class="lg-moon"></i>달</span><span><i class="lg-dso"></i>성단·성운</span>
+            <span><i class="lg-hot"></i>오늘 볼거리 별자리</span></div>
+        </div>
+        <div id="sky-gallery"></div>
+      </div>
+      <p class="credit">사진: NASA·ESA·ESO 등 위키미디어 공용 자유 라이선스 이미지 (<a href="#" id="credit-link">저작자·라이선스 목록</a>) ·
+        별자리 선·별 위치: d3-celestial (BSD-3-Clause) · 위치 계산: PyEphem</p>
     </section>
 
     <section class="section" id="how">
@@ -85,6 +102,7 @@
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/starfield.js"></script>
+  <script src="js/sky.js"></script>
   <script src="js/home.js"></script>
 </body>
 </html>

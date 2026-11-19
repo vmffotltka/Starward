@@ -14,10 +14,15 @@
 <body>
   <main class="app">
     <div class="shell chat">
+      <aside class="pane sessions" aria-label="대화 목록">
+        <div class="pane-head"><h2>대화</h2><span class="sub mono" id="conv-count"></span>
+          <div class="right"><button class="sm gold" id="new-session" title="대화 맥락을 비우고 새로 시작">+ 새 대화</button></div>
+        </div>
+        <div class="pane-body" id="conv-list"><div class="empty">불러오는 중</div></div>
+      </aside>
       <section class="pane gold chatpane" aria-label="관측 계획 대화">
         <div class="pane-head">
-          <span class="pi gold" id="pi-chat"></span><h2>관측 플래너</h2><span class="sub mono" id="session-label"></span>
-          <div class="right"><button class="sm" id="new-session" title="대화 맥락을 비우고 새로 시작">새 대화</button></div>
+          <span class="pi gold" id="pi-chat"></span><h2 id="chat-title">관측 플래너</h2><span class="sub mono" id="session-label"></span>
         </div>
         <div class="pane-body" id="messages" aria-live="polite">
           <div class="thread" id="thread">
@@ -54,6 +59,7 @@
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/starfield.js"></script>
+  <script src="js/sky.js"></script>
   <script src="js/timeline.js"></script>
   <script src="js/map.js"></script>
   <script src="js/chat.js"></script>

@@ -1,0 +1,167 @@
+"""화면용 천체 자료 내려받기 (한 번 실행해 frontend/ 에 저장, 저작자·라이선스는 docs/image_sources.md).
+
+1) 사진: 영어 위키백과 문서의 대표 이미지(위키미디어 공용) 썸네일 — 행성·달·성단·성운·은하
+   저작자·라이선스를 위키미디어 메타데이터에서 그대로 가져오고, 자유 라이선스(퍼블릭 도메인·CC)가 아니면 받지 않는다.
+2) 별자리 선·별: d3-celestial (Olaf Frohn, BSD-3-Clause) 의 constellations.lines.json / constellations.json / stars.6.json
+   → 5등급보다 밝은 별만 남겨 frontend/data/sky_data.json 으로 줄인다.
+
+    python scripts/fetch_sky_assets.py          (pillow 가 있으면 PNG 썸네일을 JPEG 로 줄인다: pip install pillow)
+"""
+from __future__ import annotations
+
+import html
+import io
+import json
+import re
+import time
+from pathlib import Path
+
+import requests
+
+try:
+    from PIL import Image
+except ImportError:      # 없으면 받은 그대로 저장
+    Image = None
+
+ROOT = Path(__file__).resolve().parents[1]
+IMG_DIR = ROOT / "frontend" / "img" / "sky"
+DATA_DIR = ROOT / "frontend" / "data"
+UA = {"User-Agent": "StargazingPlanner/1.0 (SSAFY student project; educational use)"}
+WIKI = "https://en.wikipedia.org/w/api.php"
+CELESTIAL = "https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/data/"
+THUMB = 400
+
+# key -> (영어 위키백과 문서, 한국어 이름)
+OBJECTS = {
+    "mercury": ("Mercury (planet)", "수성"), "venus": ("Venus", "금성"), "mars": ("Mars", "화성"),
+    "jupiter": ("Jupiter", "목성"), "saturn": ("Saturn", "토성"), "uranus": ("Uranus", "천왕성"), "moon": ("Moon", "달"),
+    "m45": ("Pleiades", "플레이아데스 성단"), "m31": ("Andromeda Galaxy", "안드로메다 은하"), "m42": ("Orion Nebula", "오리온 대성운"),
+    "double_cluster": ("Double Cluster", "페르세우스 이중성단"), "m44": ("Beehive Cluster", "프레세페 성단"),
+    "m13": ("Messier 13", "헤르쿨레스 구상성단"), "m57": ("Ring Nebula", "고리 성운"), "m27": ("Dumbbell Nebula", "아령 성운"),
+    "m8": ("Lagoon Nebula", "석호 성운"), "m81": ("Messier 81", "보데 은하"), "milkyway": ("Milky Way", "은하수"),
+}
+FREE = re.compile(r"public domain|^pd|cc[ -]?by|cc0|cc-by-sa|gfdl", re.I)
+
+
+def strip(s: str | None) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
+
+def get(url: str, params: dict | None = None, as_json: bool = True):
+    """위키미디어는 짧은 시간에 많이 부르면 잠시 막으므로, 실패하면 기다렸다 다시 부른다."""
+    for i in range(5):
+        r = requests.get(url, params=params, headers=UA, timeout=60)
+        if r.ok:
+            try:
+                return r.json() if as_json else r.content
+            except ValueError:
+                pass
+        time.sleep(3 * (i + 1))
+    raise RuntimeError(f"요청 실패: {url} ({r.status_code})")
+
+
+def save_image(key: str, data: bytes) -> str:
+    """가능하면 JPEG(품질 82)로 다시 저장해 용량을 줄인다. 투명 배경은 밤하늘 색으로 채운다."""
+    if Image is None:
+        ext = ".png" if data[:4] == b"\x89PNG" else ".jpg"
+        (IMG_DIR / f"{key}{ext}").write_bytes(data)
+        return ext
+    im = Image.open(io.BytesIO(data))
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGB", im.size, (8, 13, 34))
+        bg.paste(im, mask=im.split()[-1])
+        im = bg
+    im.convert("RGB").save(IMG_DIR / f"{key}.jpg", "JPEG", quality=82, optimize=True, progressive=True)
+    return ".jpg"
+
+
+def fetch_images() -> dict:
+    IMG_DIR.mkdir(parents=True, exist_ok=True)
+    titles = "|".join(t for t, _ in OBJECTS.values())
+    for old in IMG_DIR.glob("*"):
+        old.unlink()
+    r = get(WIKI, {"action": "query", "prop": "pageimages", "piprop": "thumbnail|name", "pithumbsize": THUMB,
+                   "titles": titles, "redirects": 1, "format": "json"})
+    by_title = {p["title"]: p for p in r["query"]["pages"].values()}
+    for red in r["query"].get("redirects", []) + r["query"].get("normalized", []):
+        if red["to"] in by_title:
+            by_title[red["from"]] = by_title[red["to"]]
+    out = {}
+    for key, (title, ko) in OBJECTS.items():
+        page = by_title.get(title)
+        if not page or "thumbnail" not in page:
+            print(f"  - {key}: 대표 이미지 없음")
+            continue
+        fname = page["pageimage"]
+        time.sleep(1)
+        meta = get(WIKI, {"action": "query", "titles": f"File:{fname}", "prop": "imageinfo",
+                          "iiprop": "extmetadata|url", "format": "json"})
+        info = next(iter(meta["query"]["pages"].values()))["imageinfo"][0]
+        em = info.get("extmetadata", {})
+        lic = strip(em.get("LicenseShortName", {}).get("value"))
+        if not FREE.search(lic):
+            print(f"  - {key}: 자유 라이선스가 아니라 건너뜀 ({lic})")
+            continue
+        ext = save_image(key, get(page["thumbnail"]["source"], as_json=False))
+        out[key] = {"file": f"img/sky/{key}{ext}", "name": ko, "title": fname.replace("_", " "),
+                    "artist": strip(em.get("Artist", {}).get("value"))[:120] or "Wikimedia Commons",
+                    "license": lic, "source": info.get("descriptionurl")}
+        print(f"  + {key:<15} {lic:<22} {out[key]['artist'][:50]}")
+    return out
+
+
+def fetch_sky() -> dict:
+    lines = get(CELESTIAL + "constellations.lines.json")["features"]
+    names = {f["id"]: f for f in get(CELESTIAL + "constellations.json")["features"]}
+    stars = get(CELESTIAL + "stars.6.json")["features"]
+    ra = lambda lon: round(lon + 360 if lon < 0 else lon, 3)      # d3-celestial 경도(-180~180) -> 적경(0~360도)
+    cons = {}
+    for f in lines:
+        n = names.get(f["id"], {}).get("properties", {})
+        c = names.get(f["id"], {}).get("geometry", {}).get("coordinates", [0, 0])
+        cons[f["id"]] = {"ko": n.get("ko") or n.get("name"), "en": n.get("name"), "rank": int(n.get("rank", 3)),
+                         "center": [ra(c[0]), round(c[1], 3)],
+                         "lines": [[[ra(p[0]), round(p[1], 3)] for p in seg] for seg in f["geometry"]["coordinates"]]}
+    bright = [[ra(s["geometry"]["coordinates"][0]), round(s["geometry"]["coordinates"][1], 3), s["properties"]["mag"],
+               float(s["properties"].get("bv") or 0.6)]
+              for s in stars if s["properties"]["mag"] <= 5.0]
+    print(f"  별자리 {len(cons)}개, 별 {len(bright)}개 (5등급 이하)")
+    return {"constellations": cons, "stars": bright,
+            "source": "d3-celestial (Olaf Frohn), BSD-3-Clause — https://github.com/ofrohn/d3-celestial"}
+
+
+def write_doc(images: dict) -> None:
+    rows = "\n".join(f"| {v['name']} | [{v['title']}]({v['source']}) | {v['artist']} | {v['license']} |" for v in images.values())
+    (ROOT / "docs" / "image_sources.md").write_text(f"""# 천체 사진·별자리 자료 출처
+
+`scripts/fetch_sky_assets.py` 가 받아 `frontend/img/sky/`, `frontend/data/` 에 저장한다. 화면에서는 썸네일(가로 {THUMB}px)만 쓴다.
+저작자·라이선스는 위키미디어 공용 메타데이터에서 그대로 가져왔고, 자유 라이선스가 아닌 이미지는 받지 않는다.
+
+## 사진 (위키미디어 공용 — 영어 위키백과 문서 대표 이미지)
+
+| 대상 | 파일 | 저작자 | 라이선스 |
+|---|---|---|---|
+{rows}
+
+## 별자리 선·별 위치
+
+- [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) — BSD-3-Clause. 별자리 선(`constellations.lines.json`),
+  별자리 이름(한국어 포함, `constellations.json`), 별 목록(`stars.6.json`, 5등급보다 밝은 별만 사용).
+- 별자리 그림과 하늘 지도는 이 좌표로 화면에서 직접 그린다 (사진 아님).
+""", encoding="utf-8")
+
+
+def main():
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    print("사진")
+    images = fetch_images()
+    (DATA_DIR / "sky_images.json").write_text(json.dumps(images, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("별자리·별")
+    (DATA_DIR / "sky_data.json").write_text(json.dumps(fetch_sky(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_doc(images)
+    print("완료 -> frontend/img/sky, frontend/data, docs/image_sources.md")
+
+
+if __name__ == "__main__":
+    main()

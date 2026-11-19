@@ -34,6 +34,10 @@
 | `respond` (F3011) | O | 전부 | `reply`, `status`, `memory_candidates`, `suggestions` | 계산 결과 JSON 으로 응답 문장 생성 (숫자·천체 이름은 그대로). 문장은 토큰 단위로 화면에 스트리밍. 동시에(병렬) 후속 질문 LLM 호출 |
 | (`run_turn` 마무리) | X | 최종 상태 | `suggestions[]` | LLM 후속 질문을 규칙으로 거름(길이·중복·저장 요청 제외, 계획이면 "1번 저장해줘" 앞에), LLM 실패·되묻기·저장·캘린더는 규칙 제안 (`agent/suggest.py`) |
 
+**대화 저장 (대화 목록)**: `run_turn` 이 끝날 때마다 `storage/conversations.py` 에 요청 문장·화면용 응답 요약(답변·후보 카드·조건)과
+대화 맥락(memory)을 저장한다. 플래너 왼쪽 대화 목록에서 예전 대화를 다시 열 수 있고, 서버를 다시 켠 뒤에도 `memory.load` 가 저장된 맥락을
+불러와 "1번 저장해줘" 같은 후속 요청이 이어진다. 실행 로그(로깅 Agent 소유, 수정 불가)와는 따로 저장·삭제한다.
+
 **답변 스트리밍**: `respond` 의 LLM 문장은 `RunEmitter.delta()` 로 조각마다 `stream_bus` 에 흘리고, SSE(`/api/chat/stream`)가 `delta` 이벤트로
 화면에 보낸다. 조각은 실행 기록(trace·로깅 Agent)에는 남기지 않는다. 계산 결과와 어긋나 템플릿으로 바뀐 경우에도 마지막 `result` 가 화면을 덮어써 최종 문장이 기준이 된다.
 | `save` (F3015) | X | `memory.last_candidates`, `save_choice` | `saved_plan`, `overlaps` | 사용자가 고른 후보를 저장 (Tool 아님) |

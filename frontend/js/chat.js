@@ -319,6 +319,9 @@ async function send(message) {
     $progress = null;                     // 이 메시지는 이제 답변이다 (아래 finally 에서 지우지 않게)
     streamBubble = null;
     renderResult(r, msg);
+    const $title = document.getElementById("chat-title");
+    if ($title.textContent === "관측 플래너") $title.textContent = message.slice(0, 40);
+    loadConversations();
   } catch (e) {
     $progress?.remove();
     addMsg("bot", `<div class="bubble">${esc(e.message)}</div>`);
@@ -337,16 +340,98 @@ document.getElementById("composer").addEventListener("submit", (e) => { e.preven
 $input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($input.value); }
 });
-document.getElementById("new-session").onclick = () => {
-  sessionId = null;
-  store.del("sessionId");
-  updateSessionLabel();
-  $thread.querySelectorAll(".msg").forEach((m) => m.remove());
-  $intro.hidden = false;
+function resetView() {
+  $thread.querySelectorAll(".msg, .suggest").forEach((m) => m.remove());
   timeline.clear();
   $tlEmpty.hidden = false;
   $metrics.textContent = "대기 중";
-};
+}
+function startNew() {
+  if (busy) return;
+  sessionId = null;
+  store.del("sessionId");
+  updateSessionLabel();
+  resetView();
+  $intro.hidden = false;
+  document.getElementById("chat-title").textContent = "관측 플래너";
+  markActive();
+  $input.focus();
+}
+document.getElementById("new-session").onclick = startNew;
+
+// ------------------------------------------------------------ 왼쪽 대화 목록
+const $convList = document.getElementById("conv-list");
+let conversations = [];
+
+function ago(s) {
+  const min = Math.round((Date.now() - new Date(s).getTime()) / 60000);
+  if (min < 1) return "방금";
+  if (min < 60) return `${min}분 전`;
+  if (min < 60 * 24) return `${Math.round(min / 60)}시간 전`;
+  return fmt.dt(s).slice(5, 10).replace("-", "/");
+}
+function markActive() {
+  $convList.querySelectorAll(".conv").forEach((el) => el.classList.toggle("on", el.dataset.id === sessionId));
+}
+async function loadConversations() {
+  try {
+    conversations = await api("GET", "/api/conversations");
+  } catch (e) {
+    $convList.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    return;
+  }
+  document.getElementById("conv-count").textContent = conversations.length || "";
+  if (!conversations.length) {
+    $convList.innerHTML = `<div class="empty">아직 대화가 없어요.<br>질문을 보내면 여기에 쌓여요.</div>`;
+    return;
+  }
+  $convList.innerHTML = conversations.map((c) => `
+    <div class="conv" data-id="${esc(c.session_id)}" role="button" tabindex="0">
+      <div class="ct">${esc(c.title || "(제목 없음)")}</div>
+      <div class="cs">${c.turns > 1 ? `<span>요청 ${c.turns}</span> · ` : ""}<span>${ago(c.updated_at)}</span></div>
+      <button class="cdel quiet sm" title="대화 삭제" aria-label="대화 삭제">✕</button>
+    </div>`).join("");
+  $convList.querySelectorAll(".conv").forEach((el) => {
+    el.onclick = () => openConversation(el.dataset.id);
+    el.onkeydown = (e) => { if (e.key === "Enter") openConversation(el.dataset.id); };
+    el.querySelector(".cdel").onclick = (e) => { e.stopPropagation(); deleteConversation(el.dataset.id); };
+  });
+  markActive();
+}
+
+async function openConversation(id) {
+  if (busy) return;
+  let conv;
+  try { conv = await api("GET", `/api/conversations/${encodeURIComponent(id)}`); } catch (e) { toast(esc(e.message), "err"); return; }
+  sessionId = id;
+  store.set("sessionId", id);
+  updateSessionLabel();
+  resetView();
+  document.getElementById("chat-title").textContent = conv.title || "관측 플래너";
+  markActive();
+  for (const t of conv.turns) {
+    addMsg("user", `<div class="bubble">${esc(t.user_message)}</div>`);
+    renderResult({ ...t.result, session_id: id, suggestions: [] });
+  }
+  // 마지막 요청의 실행 과정은 실행 로그에서 다시 그린다 (로깅 Agent 가 저장한 그대로)
+  try {
+    const log = await api("GET", `/api/logs/${encodeURIComponent(id)}`);
+    const last = log.runs[log.runs.length - 1];
+    if (last) { $tlEmpty.hidden = true; timeline.render(last.events); }
+  } catch { /* 실행 로그가 지워졌으면 과정만 비워 둔다 */ }
+  $messages.scrollTop = $messages.scrollHeight;
+}
+
+async function deleteConversation(id) {
+  const c = conversations.find((x) => x.session_id === id);
+  if (!(await confirmDialog("대화 삭제", `<b>${esc(c?.title || id)}</b> 대화를 목록에서 삭제할까요?<br>저장한 계획과 실행 기록은 그대로 남아요.`))) return;
+  try {
+    await api("DELETE", `/api/conversations/${encodeURIComponent(id)}`);
+    toast("대화 삭제됨");
+    if (id === sessionId) startNew();
+    loadConversations();
+  } catch (e) { toast(esc(e.message), "err"); }
+}
 document.getElementById("prompts").innerHTML = PROMPTS.map(([k, q, c], i) =>
   `<button type="button" class="prompt" data-i="${i}" style="--c:${c}"><span class="eyebrow">${esc(k)}</span>${esc(q)}</button>`).join("");
 document.getElementById("pi-chat").innerHTML = icon("chat");
@@ -375,10 +460,14 @@ updateSessionLabel();
 
 // 메인 화면에서 넘어온 질문은 바로 실행
 const q = new URLSearchParams(location.search).get("q");
-if (q) {
-  history.replaceState(null, "", "chat.html");
-  sessionId = null;            // 메인에서 고른 질문은 새 대화로
-  store.del("sessionId");
-  updateSessionLabel();
-  send(q);
-}
+loadConversations().then(() => {
+  if (q) {
+    history.replaceState(null, "", "chat.html");
+    sessionId = null;            // 메인에서 고른 질문은 새 대화로
+    store.del("sessionId");
+    updateSessionLabel();
+    send(q);
+  } else if (sessionId && conversations.some((c) => c.session_id === sessionId)) {
+    openConversation(sessionId);  // 마지막으로 보던 대화를 다시 연다
+  }
+});

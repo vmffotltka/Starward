@@ -17,49 +17,49 @@ from .base import CallStats, Tool, ToolError, ok
 STEP_MIN = 30
 KST = timedelta(hours=9)
 
-# 행성: (ephem 클래스, 이름, 보는 법, 한 줄 안내, 최소 고도)
+# 행성: (ephem 클래스, key, 이름, 보는 법, 한 줄 안내, 최소 고도)  — key 는 화면이 사진·그림을 찾는 이름
 PLANETS = [
-    (ephem.Venus, "금성", "맨눈", "해 진 뒤·뜨기 전 가장 밝게 빛나는 별", 5),
-    (ephem.Jupiter, "목성", "맨눈", "쌍안경으로 보면 옆에 작은 위성 4개가 줄지어 보임", 10),
-    (ephem.Saturn, "토성", "맨눈", "작은 망원경으로도 고리가 보임", 10),
-    (ephem.Mars, "화성", "맨눈", "붉은빛으로 반짝이지 않는 별", 10),
-    (ephem.Mercury, "수성", "맨눈", "지평선 가까이 잠깐 보여 낮은 시야가 필요", 5),
-    (ephem.Uranus, "천왕성", "쌍안경", "청록색 점 — 위치를 알고 찾아야 함", 20),
+    (ephem.Venus, "venus", "금성", "맨눈", "해 진 뒤·뜨기 전 가장 밝게 빛나는 별", 5),
+    (ephem.Jupiter, "jupiter", "목성", "맨눈", "쌍안경으로 보면 옆에 작은 위성 4개가 줄지어 보임", 10),
+    (ephem.Saturn, "saturn", "토성", "맨눈", "작은 망원경으로도 고리가 보임", 10),
+    (ephem.Mars, "mars", "화성", "맨눈", "붉은빛으로 반짝이지 않는 별", 10),
+    (ephem.Mercury, "mercury", "수성", "맨눈", "지평선 가까이 잠깐 보여 낮은 시야가 필요", 5),
+    (ephem.Uranus, "uranus", "천왕성", "쌍안경", "청록색 점 — 위치를 알고 찾아야 함", 20),
 ]
 
-# 성단·성운·은하 (J2000): 이름, 적경(시), 적위(도), 보는 법, 안내, 달빛에 약함
+# 성단·성운·은하 (J2000): key, 이름, 적경(시), 적위(도), 보는 법, 안내, 달빛에 약함
 DEEP_SKY = [
-    ("플레이아데스 성단 (M45, 좀생이별)", 3.79, 24.12, "맨눈", "맨눈으로 6~7개, 쌍안경으로 수십 개의 푸른 별 무리", False),
-    ("안드로메다 은하 (M31)", 0.712, 41.27, "맨눈", "어두운 하늘에서 맨눈으로 보이는 약 250만 광년 떨어진 은하", True),
-    ("오리온 대성운 (M42)", 5.588, -5.39, "쌍안경", "오리온 허리띠 아래 칼자루 자리의 흐릿한 빛", False),
-    ("페르세우스 이중성단", 2.33, 57.13, "쌍안경", "쌍안경 한 시야에 두 성단이 나란히", False),
-    ("프레세페 성단 (M44)", 8.67, 19.98, "쌍안경", "게자리 가운데 벌집처럼 모인 별", False),
-    ("헤르쿨레스 구상성단 (M13)", 16.695, 36.46, "망원경", "수십만 개 별이 공 모양으로 모인 성단", True),
-    ("고리 성운 (M57)", 18.893, 33.03, "망원경", "거문고자리의 작은 연기 고리", True),
-    ("아령 성운 (M27)", 19.993, 22.72, "망원경", "여우자리의 행성상성운", True),
-    ("석호 성운 (M8)", 18.06, -24.38, "쌍안경", "궁수자리 은하수 속 밝은 성운", True),
-    ("보데 은하 (M81)", 9.926, 69.07, "망원경", "북두칠성 위쪽의 나선은하", True),
-    ("은하수 중심 (궁수자리)", 17.76, -28.94, "맨눈", "달 없는 어두운 하늘에서 가장 짙은 은하수", True),
+    ("m45", "플레이아데스 성단 (M45, 좀생이별)", 3.79, 24.12, "맨눈", "맨눈으로 6~7개, 쌍안경으로 수십 개의 푸른 별 무리", False),
+    ("m31", "안드로메다 은하 (M31)", 0.712, 41.27, "맨눈", "어두운 하늘에서 맨눈으로 보이는 약 250만 광년 떨어진 은하", True),
+    ("m42", "오리온 대성운 (M42)", 5.588, -5.39, "쌍안경", "오리온 허리띠 아래 칼자루 자리의 흐릿한 빛", False),
+    ("double_cluster", "페르세우스 이중성단", 2.33, 57.13, "쌍안경", "쌍안경 한 시야에 두 성단이 나란히", False),
+    ("m44", "프레세페 성단 (M44)", 8.67, 19.98, "쌍안경", "게자리 가운데 벌집처럼 모인 별", False),
+    ("m13", "헤르쿨레스 구상성단 (M13)", 16.695, 36.46, "망원경", "수십만 개 별이 공 모양으로 모인 성단", True),
+    ("m57", "고리 성운 (M57)", 18.893, 33.03, "망원경", "거문고자리의 작은 연기 고리", True),
+    ("m27", "아령 성운 (M27)", 19.993, 22.72, "망원경", "여우자리의 행성상성운", True),
+    ("m8", "석호 성운 (M8)", 18.06, -24.38, "쌍안경", "궁수자리 은하수 속 밝은 성운", True),
+    ("m81", "보데 은하 (M81)", 9.926, 69.07, "망원경", "북두칠성 위쪽의 나선은하", True),
+    ("milkyway", "은하수 중심 (궁수자리)", 17.76, -28.94, "맨눈", "달 없는 어두운 하늘에서 가장 짙은 은하수", True),
 ]
 
-# 대표 별자리: 이름, 기준 적경(시), 적위(도), 찾는 법
+# 대표 별자리: key(IAU 약자), 이름, 기준 적경(시), 적위(도), 찾는 법
 CONSTELLATIONS = [
-    ("오리온자리", 5.58, 3.0, "허리띠 세 별이 나란한 겨울 대표 별자리"),
-    ("카시오페이아자리", 1.0, 60.0, "W 모양 — 북극성을 찾는 길잡이"),
-    ("북두칠성 (큰곰자리)", 12.0, 55.0, "국자 모양 일곱 별 — 북극성 찾기"),
-    ("백조자리", 20.6, 42.0, "은하수 위의 큰 십자가, 여름의 대삼각형"),
-    ("전갈자리", 16.9, -30.0, "붉은 안타레스가 심장인 S자 별자리"),
-    ("사자자리", 10.7, 15.0, "물음표를 뒤집은 머리 모양"),
-    ("페가수스자리", 23.0, 20.0, "가을의 대사각형"),
-    ("쌍둥이자리", 7.1, 22.0, "카스토르·폴룩스 두 별이 나란히"),
-    ("황소자리", 4.7, 16.0, "붉은 알데바란과 V자 히아데스 성단"),
-    ("거문고자리", 18.8, 36.0, "직녀성 베가가 있는 작은 평행사변형"),
-    ("큰개자리", 6.8, -22.0, "밤하늘에서 가장 밝은 별 시리우스"),
-    ("궁수자리", 19.0, -28.0, "주전자 모양 — 은하수 중심 방향"),
-    ("목동자리", 14.7, 31.0, "주황빛 아르크투루스가 있는 연 모양"),
-    ("처녀자리", 13.4, -4.0, "봄의 대곡선 끝 스피카"),
-    ("마차부자리", 5.5, 42.0, "노란 카펠라가 있는 오각형"),
-    ("독수리자리", 19.8, 8.0, "견우성 알타이르"),
+    ("Ori", "오리온자리", 5.58, 3.0, "허리띠 세 별이 나란한 겨울 대표 별자리"),
+    ("Cas", "카시오페이아자리", 1.0, 60.0, "W 모양 — 북극성을 찾는 길잡이"),
+    ("UMa", "북두칠성 (큰곰자리)", 12.0, 55.0, "국자 모양 일곱 별 — 북극성 찾기"),
+    ("Cyg", "백조자리", 20.6, 42.0, "은하수 위의 큰 십자가, 여름의 대삼각형"),
+    ("Sco", "전갈자리", 16.9, -30.0, "붉은 안타레스가 심장인 S자 별자리"),
+    ("Leo", "사자자리", 10.7, 15.0, "물음표를 뒤집은 머리 모양"),
+    ("Peg", "페가수스자리", 23.0, 20.0, "가을의 대사각형"),
+    ("Gem", "쌍둥이자리", 7.1, 22.0, "카스토르·폴룩스 두 별이 나란히"),
+    ("Tau", "황소자리", 4.7, 16.0, "붉은 알데바란과 V자 히아데스 성단"),
+    ("Lyr", "거문고자리", 18.8, 36.0, "직녀성 베가가 있는 작은 평행사변형"),
+    ("CMa", "큰개자리", 6.8, -22.0, "밤하늘에서 가장 밝은 별 시리우스"),
+    ("Sgr", "궁수자리", 19.0, -28.0, "주전자 모양 — 은하수 중심 방향"),
+    ("Boo", "목동자리", 14.7, 31.0, "주황빛 아르크투루스가 있는 연 모양"),
+    ("Vir", "처녀자리", 13.4, -4.0, "봄의 대곡선 끝 스피카"),
+    ("Aur", "마차부자리", 5.5, 42.0, "노란 카펠라가 있는 오각형"),
+    ("Aql", "독수리자리", 19.8, 8.0, "견우성 알타이르"),
 ]
 
 # 밝은 별: ephem 별 이름, 한국어 이름
@@ -158,14 +158,14 @@ def run(a: Args, stats: CallStats) -> dict:
 
     targets: list[dict] = []
     seen_planets: list[tuple[dict, object]] = []
-    for cls, name, how, note, min_alt in PLANETS:
+    for cls, key, name, how, note, min_alt in PLANETS:
         body = cls()
         info = _summarize(_track(obs, body, times), min_alt)
         if info:
             obs.date = ephem.Date(tl.parse_dt(info["best_at"]) - KST)
             body.compute(obs)
             abbr = ephem.constellation(body)[0]
-            t = {"name": name, "kind": "planet", "how": how, "note": note,
+            t = {"key": key, "name": name, "kind": "planet", "how": how, "note": note,
                  "constellation": CONST_KO.get(abbr, ephem.constellation(body)[1]), "mag": round(body.mag, 1), **info}
             # 행성끼리 3° 안으로 붙어 있으면 (근접) 함께 보라고 알려 준다
             for other, obody in seen_planets:
@@ -178,31 +178,32 @@ def run(a: Args, stats: CallStats) -> dict:
             seen_planets.append((t, body))
             targets.append(t)
 
-    for name, ra, dec, how, note, faint in DEEP_SKY:
+    for key, name, ra, dec, how, note, faint in DEEP_SKY:
         if faint and bright_moon:
             continue        # 밝은 달이 떠 있으면 흐린 성운·은하는 빼고
         info = _summarize(_track(obs, _fixed(ra, dec), times), 25)
         if info:
-            targets.append({"name": name, "kind": "deep_sky", "how": how, "note": note, **info})
+            targets.append({"key": key, "name": name, "kind": "deep_sky", "how": how, "note": note, **info})
 
-    for name, ra, dec, note in CONSTELLATIONS:
+    for key, name, ra, dec, note in CONSTELLATIONS:
         info = _summarize(_track(obs, _fixed(ra, dec), times), 30)
         if info:
-            targets.append({"name": name, "kind": "constellation", "how": "맨눈", "note": note, **info})
+            targets.append({"key": key, "name": name, "kind": "constellation", "how": "맨눈", "note": note, **info})
 
     stars = []
     for en, ko in STARS:
         star = ephem.star(en)
         info = _summarize(_track(obs, star, times), 20)
         if info:
-            stars.append({"name": ko, "kind": "star", "how": "맨눈", "note": f"{CONST_KO.get(ephem.constellation(star)[0], '')}의 밝은 별".strip(),
+            stars.append({"key": ephem.constellation(star)[0], "star": en, "ra": round(math.degrees(star.a_ra), 3),
+                          "dec": round(math.degrees(star.a_dec), 3), "name": ko, "kind": "star", "how": "맨눈", "note": f"{CONST_KO.get(ephem.constellation(star)[0], '')}의 밝은 별".strip(),
                           "mag": round(star.mag, 1), **info})
     stars.sort(key=lambda x: x["mag"])
     targets.extend(stars[:4])
 
     if moon_up:
         info = _summarize(mtrack, 0)
-        targets.append({"name": "달", "kind": "moon", "how": "맨눈", **info,
+        targets.append({"key": "moon", "name": "달", "kind": "moon", "how": "맨눈", **info,
                         "note": f"밝기 {round(illum * 100)}% — 쌍안경으로 크레이터" if illum > 0.15 else "가는 초승달·그믐달"})
 
     if not targets:
@@ -229,6 +230,20 @@ def run(a: Args, stats: CallStats) -> dict:
     return ok({"window": [a.start, a.end], "moon": {"illumination": illum, "waxing": waxing, "up": bool(moon_up)},
                "targets": chosen, "total": len(targets)},
               source="천체 위치 계산 (PyEphem, 로컬)")
+
+
+def bodies_at(lat: float, lon: float, at) -> list[dict]:
+    """하늘 지도용: 그 시각 행성·달의 적경·적위(J2000, 도)와 밝기. (화면 표시용, Tool 아님)"""
+    obs = ephem.Observer()
+    obs.lat, obs.lon, obs.pressure = str(lat), str(lon), 0
+    obs.date = ephem.Date(at - KST)
+    out = []
+    for cls, key, name, *_ in PLANETS + [(ephem.Moon, "moon", "달")]:
+        b = cls()
+        b.compute(obs)
+        out.append({"key": key, "name": name, "ra": round(math.degrees(b.a_ra), 3), "dec": round(math.degrees(b.a_dec), 3),
+                    "mag": round(b.mag, 1), **({"illumination": round(b.moon_phase, 2)} if key == "moon" else {})})
+    return out
 
 
 TOOL = Tool(

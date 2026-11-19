@@ -165,7 +165,7 @@ def run_turn(session_id: str | None, message: str) -> dict:
     elapsed = round((time.perf_counter() - t0) * 1000)
     em.emit("run_end", None, status=final.get("status"), intent=intent, replan_count=final.get("replan_count", 0),
             elapsed_ms=elapsed, llm_calls=em.llm_calls, tool_calls=em.tool_calls)
-    return {
+    result = {
         "session_id": session_id,
         "run_id": em.run_id,
         "intent": intent,
@@ -188,3 +188,10 @@ def run_turn(session_id: str | None, message: str) -> dict:
                     "llm_calls_by_node": _llm_by_node(em.trace)},
         "trace": em.trace,
     }
+    # 대화 목록·다시 보기용 저장 (실패해도 응답은 그대로)
+    try:
+        from ..storage import conversations
+        conversations.save_turn(session_id, message, result, memory.load(session_id))
+    except Exception as e:  # noqa: BLE001
+        print(f"[agent] 대화 저장 실패: {type(e).__name__}", file=sys.stderr)
+    return result

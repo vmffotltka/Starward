@@ -164,17 +164,32 @@ const KIND_LABEL = { planet: "행성", deep_sky: "성단·성운", constellation
 const shortName = (n) => n.replace(/\s*\(.*?\)\s*/g, " ").trim();      // "플레이아데스 성단 (M45, 좀생이별)" -> "플레이아데스 성단"
 function targetList(targets, { max = 6, title = "볼거리", sub = "이 시간대에 높이 뜨는 천체 · 천체 위치 계산", compact = false } = {}) {
   if (!targets || !targets.length) return "";
+  const thumb = (t) => (typeof skyThumb === "function" ? skyThumb(t) : "<i></i>");
   const rows = targets.slice(0, max).map((t) => compact
     ? `<div class="tg tg-c ${esc(t.kind)}" title="${esc(t.name)} — ${esc(t.note || "")}">
-        <i></i><div class="nm">${esc(shortName(t.name))}</div><span class="how">${esc(t.how)}</span>
+        ${thumb(t)}<div class="nm">${esc(shortName(t.name))}</div><span class="how">${esc(t.how)}</span>
         <div class="when">${fmt.hm(t.best_at)} · ${esc(t.dir)} ${t.alt}°</div></div>`
     : `<div class="tg ${esc(t.kind)}" title="${esc(KIND_LABEL[t.kind] || "")}${t.constellation ? " · " + esc(t.constellation) : ""}">
-        <i></i>
+        ${thumb(t)}
         <div class="nm">${esc(t.name)}</div>
         <div class="when">${fmt.hm(t.best_at)} · ${esc(t.dir)} ${t.alt}°</div>
         <div class="nt"><span class="how">${esc(t.how)}</span>${esc(t.note || "")}</div>
       </div>`).join("");
   return `<div class="targets"><div class="tg-head">${icon("scope")}${esc(title)}<span>${esc(sub)}</span></div><div class="tg-list${compact ? " compact" : ""}">${rows}</div></div>`;
+}
+
+// 사진이 크게 들어가는 볼거리 카드 (홈 갤러리)
+function targetCards(targets, max = 9) {
+  if (!targets || !targets.length) return "";
+  return `<div class="tgallery">${targets.slice(0, max).map((t) => `
+    <article class="tcard ${esc(t.kind)}">
+      ${typeof skyThumb === "function" ? skyThumb(t, "big") : ""}
+      <div class="tc-body">
+        <div class="tc-k">${esc(KIND_LABEL[t.kind] || "")}<span class="how">${esc(t.how)}</span></div>
+        <h4>${esc(shortName(t.name))}</h4>
+        <div class="tc-when mono">${fmt.hm(t.best_at)} · ${esc(t.dir)}쪽 ${t.alt}°</div>
+        <p>${esc(t.note || "")}</p>
+      </div></article>`).join("")}</div>`;
 }
 
 // ------------------------------------------------------------------ 일정표: 출발 → 도착 → 관측 → 철수 → 귀가
@@ -214,7 +229,7 @@ function modal({ title, body = "", confirmText = "확인", cancelText = "취소"
     wrap.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head"><h3 id="modal-title">${title}</h3><button class="quiet sm x" aria-label="닫기">✕</button></div>
         <div class="modal-body">${body}</div>
-        <div class="modal-foot"><button class="quiet" data-act="cancel">${cancelText}</button>
+        <div class="modal-foot">${cancelText ? `<button class="quiet" data-act="cancel">${cancelText}</button>` : ""}
           <button class="${danger ? "danger solid" : "gold"}" data-act="ok">${confirmText}</button></div></div>`;
     document.body.appendChild(wrap);
     requestAnimationFrame(() => wrap.classList.add("on"));
@@ -229,7 +244,8 @@ function modal({ title, body = "", confirmText = "확인", cancelText = "취소"
     document.addEventListener("keydown", onKey);
     wrap.addEventListener("mousedown", (e) => { if (e.target === wrap) close(false); });
     wrap.querySelector(".x").onclick = () => close(false);
-    wrap.querySelector('[data-act="cancel"]').onclick = () => close(false);
+    const cancel = wrap.querySelector('[data-act="cancel"]');
+    if (cancel) cancel.onclick = () => close(false);
     const ok = wrap.querySelector('[data-act="ok"]');
     ok.onclick = async () => {
       if (onConfirm) {

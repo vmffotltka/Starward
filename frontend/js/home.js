@@ -43,7 +43,14 @@ async function loadTonight(place = SEOUL) {
     document.getElementById("tn-verdict").innerHTML = r.hours.length
       ? `어두운 시간 중 예보가 있는 <b>${inDark.length}시간</b> 가운데 <b>${clear}시간</b>이 맑음 예보예요. 달이 진 뒤인 <b class="mono">${moonless}</b>가 가장 어두워요.`
       : "오늘 밤 예보를 아직 불러오지 못했어요. 어두운 시간과 달 시각만 표시했어요.";
-    document.getElementById("tn-targets").innerHTML = targetList(r.targets, { max: 6, title: "오늘 밤 볼거리", sub: "가장 높이 뜨는 시각 · 방향 · 고도", compact: true });
+    const $more = document.getElementById("tn-more");
+    if (r.targets.length) {
+      $more.hidden = false;
+      $more.innerHTML = `${r.targets.slice(0, 4).map((t) => skyThumb(t, "mini")).join("")}<span>오늘 밤 볼거리 <b>${r.targets.length}</b>개 · 하늘 지도 보기</span>${icon("down")}`;
+    }
+    document.getElementById("sky-title").textContent = `오늘 밤 ${place.name} 하늘에서 볼 수 있는 것`;
+    document.getElementById("sky-gallery").innerHTML = targetCards(r.targets, 9);
+    skyChart(document.getElementById("sky-chart"), { lat: place.lat, lon: place.lon, start: n.dark_start, end: n.dark_end, bodies: r.bodies, targets: r.targets });
     const q = `오늘 밤 ${place.name}에서 출발해서 별 보러 가고 싶어. 새벽 2시 전엔 집에 와야 해`;
     document.getElementById("tn-plan").href = `chat.html?q=${encodeURIComponent(q)}`;
   } catch (e) {
@@ -71,3 +78,14 @@ $loc.onclick = () => {
   }, { timeout: 10000, maximumAge: 600000 });
 };
 loadTonight();
+
+// 사진 저작자·라이선스 (docs/image_sources.md 와 같은 내용)
+document.getElementById("credit-link").onclick = async (e) => {
+  e.preventDefault();
+  await SKY.ready;
+  const rows = Object.values(SKY.images).map((v) => `<tr><td>${esc(v.name)}</td><td><a href="${esc(v.source)}" target="_blank" rel="noopener">${esc(v.title)}</a></td>
+    <td>${esc(v.artist)}</td><td class="nowrap">${esc(v.license)}</td></tr>`).join("");
+  modal({ title: "사진·자료 출처", wide: true, confirmText: "닫기", cancelText: "",
+    body: `<table class="credits"><thead><tr><th>대상</th><th>파일 (위키미디어 공용)</th><th>저작자</th><th>라이선스</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="dim" style="margin-top:12px">별자리 선·별 위치: d3-celestial (Olaf Frohn, BSD-3-Clause) · 행성·별 위치 계산: PyEphem</p>` });
+};

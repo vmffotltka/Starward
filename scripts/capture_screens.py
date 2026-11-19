@@ -90,13 +90,22 @@ async def new_chat(p: Page, q: str, api_base: str | None = None):
         await p.js(f"store.set('apiBase', {json.dumps(api_base)}); true")
     await p.goto(f"{WEB}/chat.html?q={quote(q)}")
     await p.wait("document.querySelector('.msg.user')", 15)
-    await p.wait("!document.querySelector('.msg .thinking') && document.querySelectorAll('.msg.bot').length", 180)
+    # 답변 스트리밍이 끝나고(커서 사라짐) 최종 결과가 그려질 때까지
+    await p.wait("!document.querySelector('.msg .thinking, .caret') && document.querySelectorAll('.msg.bot').length"
+                 " && document.getElementById('metrics').textContent.includes('소요')", 180)
 
 
 async def home(p):
     await p.goto(f"{WEB}/index.html")
     await p.wait("document.querySelector('.tonight .rb-row')", 40)
     await p.shot("00_home.png", 2.5)
+
+
+async def sky(p):
+    await p.goto(f"{WEB}/index.html")
+    await p.wait("document.querySelector('#sky-chart svg circle') && document.querySelector('.tcard .sky-thumb.done')", 40)
+    await p.js("window.scrollTo(0, document.getElementById('tonight-sky').offsetTop - 20); true")
+    await p.shot("07_tonight_sky.png", 2)
 
 
 async def chat(p):
@@ -144,7 +153,7 @@ async def toolfail(p):
     await p.shot("06_tool_failure_no_forecast.png")
 
 
-SHOTS = {"home": home, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
+SHOTS = {"home": home, "sky": sky, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
 
 
 async def main(names):

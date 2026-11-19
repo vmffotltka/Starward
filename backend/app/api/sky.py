@@ -4,7 +4,9 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 
 from ..config import now_kst
+from ..domain import timeline as tl
 from ..tools import registry
+from ..tools.sky_targets import bodies_at
 from ..tools.base import ToolError
 from ..tools.sites import reverse_region
 
@@ -21,13 +23,18 @@ def tonight(lat: float = Query(37.5665, ge=33, le=39), lon: float = Query(126.97
     targets, moon = [], None
     if night and night.get("dark_start") and night.get("dark_end"):
         tg = registry.call("get_sky_targets", {"lat": lat, "lon": lon, "start": night["dark_start"],
-                                               "end": night["dark_end"], "limit": 6})
+                                               "end": night["dark_end"], "limit": 9})
         if tg["ok"]:
             targets, moon = tg["data"]["targets"], tg["data"]["moon"]
+    # 하늘 지도: 어두운 시간 가운데 시각의 행성·달 위치 (별은 화면이 별 목록으로 직접 계산)
+    bodies = []
+    if night and night.get("dark_start") and night.get("dark_end"):
+        s, e = tl.parse_dt(night["dark_start"]), tl.parse_dt(night["dark_end"])
+        bodies = bodies_at(lat, lon, s + (e - s) / 2)
     return {
         "place": name, "lat": lat, "lon": lon, "date": today, "night": night,
         "hours": [[h["at"], h["state"]] for h in fc["data"]["hours"]] if fc["ok"] else [],
-        "targets": targets, "moon": moon,
+        "targets": targets, "moon": moon, "bodies": bodies,
         "errors": [r["error"]["message"] for r in (dark, fc) if not r["ok"]],
         "sources": ["한국천문연구원 출몰시각", "기상청 단기예보", "천체 위치 계산(PyEphem)"],
     }

@@ -30,6 +30,9 @@
 | GET | `/api/client-config` | 화면 설정 (네이버 지도 Client ID — 브라우저에서 쓰는 공개 키, 도메인으로 제한됨) | - | 200 object |
 | GET | `/api/route` ?`from_lat`, `from_lon`, `to_lat`, `to_lon` | 출발지 → 관측지 자동차 경로 선 (카카오모빌리티, 지금 출발 기준) | - | 200 object |
 | GET | `/api/places` ?`q` | 장소 검색 (계획의 관측지를 지도에서 바꿀 때, 카카오 로컬) | - | 200 [] |
+| GET | `/api/conversations` ?`limit` | 대화 목록 (최근 순) | - | 200 [] |
+| GET | `/api/conversations/{session_id}` | 대화 다시 보기 (요청과 응답 요약) | - | 200 object |
+| DELETE | `/api/conversations/{session_id}` | 대화 삭제 (대화 맥락도 함께 지움. 실행 로그는 실행 기록 화면에서 따로 삭제) | - | 200 object |
 | GET | `/api/health` | 서버 상태와 API 키 설정 여부 (값은 노출 안 함) | - | 200 Health |
 | GET | `/api/tools` | 등록된 Tool 명세 (이름·설명·입력 스키마) | - | 200 [] |
 

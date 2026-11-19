@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+os.environ.setdefault("SAVE_CONVERSATIONS", "off")   # 검증 실행은 화면 대화 목록에 남기지 않음
 import sys
 import uuid
 from pathlib import Path
