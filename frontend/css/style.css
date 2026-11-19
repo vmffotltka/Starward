@@ -9,11 +9,12 @@
   --sky-mid: #0e1736;
   --sky-low: #080d22;
 
-  --pane: rgba(31, 45, 92, 0.9);
-  --pane-hi: rgba(45, 63, 122, 0.92);
-  --pane-deep: rgba(17, 26, 60, 0.92);
-  --card: #283c78;
-  --well: rgba(10, 17, 44, 0.5);
+  /* 밝기 층: 창(가장 어두움) < 카드·말풍선(한 단계 밝게) — 입력칸·표 칸은 다시 어둡게 */
+  --pane: rgba(12, 20, 49, 0.93);
+  --pane-hi: rgba(27, 40, 84, 0.92);
+  --pane-deep: rgba(9, 15, 39, 0.94);
+  --card: #17244f;
+  --well: rgba(4, 8, 26, 0.6);
   --line: rgba(196, 212, 255, 0.16);
   --line-2: rgba(196, 212, 255, 0.3);
 
@@ -149,7 +150,7 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .shell { flex: 1; min-height: 0; display: grid; gap: 16px; }
 .shell.chat { grid-template-columns: 250px minmax(0, 1fr) 390px; }
 /* 대화 목록 */
-.pane.sessions { background: rgba(14, 22, 52, 0.92); }
+.pane.sessions { background: var(--pane); }
 .sessions-foot { padding: 8px 10px; display: flex; justify-content: center; }
 .sessions-foot button { color: var(--faint); font-weight: 500; }
 .sessions-foot button:hover { color: var(--rose); background: rgba(255, 157, 176, 0.08); }
@@ -176,13 +177,13 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .pane.console { background: var(--pane-deep); }
 /* 대화 패널: 가장 밝은 면 + 금색 테두리 빛 — 화면에서 가장 먼저 눈에 들어오게 */
 /* 대화 패널: 배경 밤하늘과 이어지는 깊은 남색 + 금색 테두리 빛으로 구분 (글자는 밝게) */
-.pane.chatpane { background: linear-gradient(180deg, rgba(17, 27, 62, 0.95) 0%, rgba(12, 19, 46, 0.95) 100%); border-color: rgba(246, 201, 107, 0.32);
+.pane.chatpane { background: var(--pane); border-color: rgba(246, 201, 107, 0.32);
   box-shadow: var(--shadow), 0 0 0 1px rgba(246, 201, 107, 0.06), 0 0 44px rgba(246, 201, 107, 0.07); }
 .pane.chatpane .pane-head { background: rgba(255, 255, 255, 0.03); }
 .pane.chatpane .pane-head h2 { font-size: 16px; }
 .pane.chatpane .pane-foot { background: rgba(6, 10, 30, 0.45); }
 .pane.chatpane .msg.bot .bubble { background: rgba(255, 255, 255, 0.045); border-color: rgba(196, 212, 255, 0.16); color: var(--text); }
-.pane.chatpane .cand { background: rgba(31, 46, 96, 0.7); }
+.pane.chatpane .cand { background: var(--card); }
 .pane.chatpane .cand:not(.r1):not(.r2):not(.r3) { background: rgba(255, 255, 255, 0.04); }
 .pane.chatpane .prompt { background: rgba(255, 255, 255, 0.05); }
 .pane.chatpane .prompt:hover { background: rgba(255, 255, 255, 0.09); }
@@ -250,7 +251,7 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .prompt { text-align: left; white-space: normal; display: block; padding: 14px 16px; border-radius: 12px; background: var(--pane-hi);
   border: 1px solid var(--line); border-left: 3px solid var(--c, var(--gold)); font-weight: 500; color: var(--text-2); line-height: 1.5; }
 .prompt .eyebrow { display: block; margin-bottom: 4px; font-size: 10.5px; color: var(--c, var(--gold)); }
-.prompt:hover { color: var(--text); background: #33498c; border-color: var(--line-2); border-left-color: var(--c, var(--gold)); }
+.prompt:hover { color: var(--text); background: #22336b; border-color: var(--line-2); border-left-color: var(--c, var(--gold)); }
 .thinking { display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--text-2); }
 .msg .thinking { min-height: 32px; }
 .spinner { width: 14px; height: 14px; border: 2px solid rgba(246, 201, 107, 0.25); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; }
@@ -273,7 +274,7 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .cand-time .sub { color: var(--text-2); font-size: 13.5px; }
 .cand-time .sub b { color: var(--gold-2); }
 /* 칸 수가 3의 배수가 아니어도 빈 칸이 튀지 않게: 바탕은 한 색, 칸 사이 선은 각 칸의 오른쪽·아래 테두리로 */
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: rgba(14, 22, 52, 0.75); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 12px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: rgba(6, 11, 32, 0.55); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 12px; }
 .fact { padding: 9px 11px; font-size: 13px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
 .fact .k { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 600; }
 .fact .k .ic { color: var(--fc, var(--sky)); width: 13px; height: 13px; }
@@ -619,7 +620,7 @@ details.more[open] > summary::before { content: "− "; }
 /* ------------------------------------------------ 대화 상자 */
 .modal-wrap { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(4, 7, 22, 0); backdrop-filter: blur(0); transition: background .18s, backdrop-filter .18s; }
 .modal-wrap.on { background: rgba(4, 7, 22, 0.62); backdrop-filter: blur(4px); }
-.modal { width: min(440px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; border-radius: 16px; background: #22346b; border: 1px solid var(--line-2);
+.modal { width: min(440px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; border-radius: 16px; background: #111b3f; border: 1px solid var(--line-2);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform: translateY(10px) scale(.98); opacity: 0; transition: transform .18s, opacity .18s; }
 .modal.wide { width: min(980px, 100%); }
 .modal-wrap.on .modal { transform: none; opacity: 1; }
@@ -643,7 +644,7 @@ details.more[open] > summary::before { content: "− "; }
 
 /* ------------------------------------------------ 알림 (화면 오른쪽 위에 고정) */
 #toasts { position: fixed; top: calc(var(--header-h) + 14px); right: 22px; z-index: 100; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
-.toast { padding: 12px 16px; border-radius: 11px; font-size: 14px; line-height: 1.5; background: #2c4280; border: 1px solid var(--line-2);
+.toast { padding: 12px 16px; border-radius: 11px; font-size: 14px; line-height: 1.5; background: #1a2758; border: 1px solid var(--line-2);
   border-left: 3px solid var(--ok); box-shadow: 0 14px 34px rgba(2, 6, 22, 0.55); animation: slide .25s ease both; }
 .toast.warn { border-left-color: var(--warn); }
 .toast.err { border-left-color: var(--bad); }
@@ -664,7 +665,7 @@ main.landing { position: relative; }
 .moon-ph { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-family: var(--mono); }
 .moon-ph svg { width: 26px; height: 26px; }
 .tonight .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
-.tonight .cell { background: rgba(12, 20, 50, 0.8); padding: 10px 12px; }
+.tonight .cell { background: rgba(5, 10, 30, 0.6); padding: 10px 12px; }
 .tonight .cell .k { font-size: 11px; color: var(--muted); font-weight: 600; }
 .tonight .cell .v { font-family: var(--mono); font-size: 19px; font-weight: 600; margin-top: 2px; }
 .tonight .cell.hl .v { color: var(--gold-2); }
