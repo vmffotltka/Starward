@@ -1,9 +1,10 @@
 // 천체 그림: 사진(위키미디어 공용, docs/image_sources.md) · 별자리 선 그림 · 오늘 밤 하늘 지도
 // 별자리 선·별 좌표는 d3-celestial (BSD-3-Clause) 에서 받아 frontend/data/sky_data.json 으로 줄여 둔 것.
-const SKY = { data: null, images: {} };
+const SKY = { data: null, images: {}, info: {} };
 SKY.ready = Promise.all([
   fetch("data/sky_data.json").then((r) => r.json()).then((d) => (SKY.data = d)).catch(() => null),
   fetch("data/sky_images.json").then((r) => r.json()).then((d) => (SKY.images = d)).catch(() => null),
+  fetch("data/sky_info.json").then((r) => r.json()).then((d) => (SKY.info = d)).catch(() => null),
 ]).then(() => { hydrateSky(document); observeSky(); });
 
 // 예전에 저장한 계획처럼 key 가 없는 대상은 이름으로 찾는다
@@ -37,7 +38,7 @@ function hydrateSky(root) {
     } else if (SKY.data && SKY.data.constellations[key]) {
       const hl = el.dataset.ra ? [Number(el.dataset.ra), Number(el.dataset.dec)] : null;
       // 작은 칸은 그림판을 작게 잡아 선·별이 상대적으로 굵게 보이게
-      const big = el.classList.contains("big");
+      const big = el.classList.contains("big") || el.classList.contains("sky-hero");
       el.innerHTML = constellationSVG(key, { highlight: hl, w: big ? 120 : 52, h: big ? 90 : 52 });
       el.classList.add("figure");
     } else {
@@ -93,6 +94,94 @@ function constellationSVG(abbr, { w = 120, h = 90, highlight = null, label = fal
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(hl ? r + 1.6 : r).toFixed(1)}" fill="${hl ? "#ffd479" : starColor(s ? s[3] : 0.6)}"${hl ? ' class="hl"' : ""}/>`;
   }).join("");
   return `<svg class="cfig" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet"><g class="cl">${lines}</g>${stars}${label ? `<text x="${w / 2}" y="${h - 4}" text-anchor="middle">${esc(c.ko)}</text>` : ""}</svg>`;
+}
+
+// ------------------------------------------------------------ 볼거리 가이드: 목록 → 상세 → 그 밤 계획으로
+// 데이터: GET /api/sky/upcoming (밤별 어두운 시간·달, 천체별 밤마다 가장 높이 뜨는 시각·방향)
+const KIND_KO = { planet: "행성", deep_sky: "성단·성운", constellation: "별자리", star: "밝은 별", moon: "달" };
+const infoKey = (o) => (o.star ? `star:${o.star}` : skyKey(o));
+const dayLabel = (iso) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일 밤`;
+
+// 계획 요청 문장. 행성·달·밝은 별은 달빛이 있어도 잘 보이고, 성운·은하는 달 없는 시간이 필요하다는 걸 함께 말한다
+function planPrompt(o, date = null, origin = null) {
+  const what = shortName(o.name);
+  const tail = o.kind === "deep_sky" ? " 달 없는 어두운 시간으로 찾아줘." : ["planet", "moon", "star"].includes(o.kind) ? " 달빛은 괜찮아." : "";
+  return `${date ? `${dayLabel(date)}에 ` : ""}${what} 보러 가고 싶어.${origin ? ` ${origin} 출발이야.` : ""}${tail}`;
+}
+
+// 추천 밤: 성운·은하는 달이 가장 어두운 밤, 그 밖에는 가장 높이 뜨는 밤
+function bestNight(o, nights) {
+  const moon = Object.fromEntries(nights.map((n) => [n.date, n.moon ? n.moon.illumination : 0.5]));
+  const vis = o.nights.filter((x) => x.alt >= 20);
+  if (!vis.length) return o.nights[0]?.date || null;
+  const score = (x) => (o.kind === "deep_sky" ? moon[x.date] * 100 - x.alt * 0.1 : -x.alt + moon[x.date] * 5);
+  return vis.reduce((a, b) => (score(b) < score(a) ? b : a)).date;
+}
+
+function guideList(el, data, { onOpen } = {}) {
+  const today = data.nights[0]?.date;
+  const moon0 = data.nights[0]?.moon;
+  let filter = "all";
+  const draw = () => {
+    const objs = data.objects.filter((o) => filter === "all" || o.kind === filter);
+    const tonight = objs.filter((o) => o.nights[0].date === today);
+    const later = objs.filter((o) => o.nights[0].date !== today);
+    const item = (o) => {
+      const n = o.nights[0];
+      return `<button type="button" class="gi ${esc(o.kind)}" data-id="${esc(o.id)}">${skyThumb(o)}
+        <span class="gi-t">${esc(shortName(o.name))}</span>
+        <span class="gi-s">${n.date === today ? `<span class="mono">${fmt.hm(n.best_at)}</span> · ${esc(n.dir)} ${n.alt}°` : `${fmt.md(n.date)} 밤부터`} · ${esc(o.how)}</span></button>`;
+    };
+    el.innerHTML = `<div class="g-filter">${[["all", "전체"], ["planet", "행성"], ["deep_sky", "성단"], ["constellation", "별자리"], ["star", "별"]]
+      .map(([k, l]) => `<button type="button" class="${filter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
+      ${tonight.length ? `<div class="g-sec">오늘 밤${moon0 ? ` <span class="g-moon">${moonGlyph(moon0.illumination, moon0.waxing)}달 ${Math.round(moon0.illumination * 100)}%</span>` : ""}</div>${tonight.map(item).join("")}` : ""}
+      ${later.length ? `<div class="g-sec">곧 볼 수 있어요</div>${later.map(item).join("")}` : ""}
+      ${objs.length ? "" : `<div class="empty">이 종류는 이번 주에 높이 뜨는 게 없어요</div>`}`;
+    el.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f; draw(); }));
+    el.querySelectorAll(".gi").forEach((b) => (b.onclick = () => onOpen && onOpen(data.objects.find((o) => o.id === b.dataset.id))));
+  };
+  draw();
+}
+
+// 상세: 사진·그림, 설명(한국어 위키백과), 밤별로 언제 어디에 뜨는지, 그 밤 계획 짜기
+function openSkyDetail(o, { nights = [], place = "서울", onPlan } = {}) {
+  const info = SKY.info[infoKey(o)];
+  const by = Object.fromEntries(o.nights.map((n) => [n.date, n]));
+  const best = bestNight(o, nights);
+  const t0 = o.nights[0];
+  const rows = nights.map((n) => {
+    const v = by[n.date];
+    const m = n.moon;
+    const moonless = n.moonless && n.moonless.length ? `달 없는 ${fmt.hm(n.moonless[0][0])}–${fmt.hm(n.moonless[n.moonless.length - 1][1])}` : "밤새 달이 떠 있음";
+    return `<tr class="${v ? "" : "off"}${n.date === best ? " best" : ""}">
+      <td>${fmt.day(n.date)}${n.date === best ? ' <span class="badge ok">추천</span>' : ""}</td>
+      <td class="mono">${v ? `${fmt.hm(v.best_at)} · ${esc(v.dir)} ${v.alt}°` : "낮게 떠서 어려움"}</td>
+      <td class="mono">${v ? `${fmt.hm(v.visible[0])}–${fmt.hm(v.visible[1])}` : "-"}</td>
+      <td class="moon">${m ? `<span class="mw">${moonGlyph(m.illumination, m.waxing)}<span>${Math.round(m.illumination * 100)}%</span></span>` : "-"}<div class="dim">${moonless}</div></td>
+      <td>${v && onPlan ? `<button type="button" class="sm" data-plan="${n.date}">이 밤 계획</button>` : ""}</td></tr>`;
+  }).join("");
+  const body = `<div class="sd">
+      <div class="sd-visual">${skyThumb(o, "sky-hero")}
+        ${SKY.images[skyKey(o)] && !o.star ? `<div class="sd-credit">사진: ${esc(SKY.images[skyKey(o)].artist)} · ${esc(SKY.images[skyKey(o)].license)}</div>` : ""}</div>
+      <div class="sd-info">
+        <div class="sd-tags"><span class="badge plain">${esc(KIND_KO[o.kind] || "")}</span><span class="badge ${o.how === "맨눈" ? "ok" : o.how === "쌍안경" ? "unknown_weather" : "partial"}">${esc(o.how)}으로 보기</span>
+          ${o.constellation ? `<span class="badge plain">${esc(o.constellation)}</span>` : ""}</div>
+        <p class="sd-tip">${icon("scope")}${esc(o.note || "")}</p>
+        <p class="sd-desc">${esc(info ? info.extract : "설명 자료가 없어요.")}</p>
+        ${info ? `<div class="sd-src">출처: <a href="${esc(info.url)}" target="_blank" rel="noopener">한국어 위키백과 「${esc(info.title)}」</a> (CC BY-SA 4.0)</div>` : ""}
+        <div class="sd-now"><b>오늘 밤</b> ${t0.date === nights[0]?.date ? `<span class="mono">${fmt.hm(t0.best_at)}</span>에 ${esc(t0.dir)}쪽 ${t0.alt}° 높이 — 가장 잘 보여요` : `${fmt.md(t0.date)} 밤부터 높이 떠요`}</div>
+      </div></div>
+    <div class="section-label">밤별로 보기 <span class="dim">· ${esc(place)} 기준 · 가장 높이 뜨는 시각 · 달 밝기</span></div>
+    <table class="sd-table"><thead><tr><th>밤</th><th>가장 높이</th><th>보이는 시간</th><th>달</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  return modal({
+    title: esc(shortName(o.name)), body, wide: true, cancelText: "닫기",
+    confirmText: onPlan && best ? `${fmt.md(best)} 밤에 보러 가는 계획 짜기 →` : "닫기",
+    onOpen: (root) => root.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => {
+      root.querySelector('[data-act="cancel"]').click();
+      onPlan(b.dataset.plan, o);
+    })),
+    onConfirm: () => { if (onPlan && best) setTimeout(() => onPlan(best, o), 200); },
+  });
 }
 
 // ------------------------------------------------------------ 오늘 밤 하늘 지도 (천정이 가운데, 가장자리가 지평선)

@@ -131,6 +131,49 @@ def fetch_sky() -> dict:
             "source": "d3-celestial (Olaf Frohn), BSD-3-Clause — https://github.com/ofrohn/d3-celestial"}
 
 
+# 설명: 한국어 위키백과 요약 (CC BY-SA 4.0, 문서 링크와 함께 표시). key -> 찾아볼 문서 제목 후보
+INFO_TITLES = {
+    "mercury": ["수성"], "venus": ["금성"], "mars": ["화성"], "jupiter": ["목성"], "saturn": ["토성"], "uranus": ["천왕성"], "moon": ["달"],
+    "m45": ["플레이아데스 성단", "플레이아데스"], "m31": ["안드로메다 은하", "안드로메다은하"], "m42": ["오리온 대성운", "오리온 성운"],
+    "double_cluster": ["페르세우스자리 이중성단", "이중성단"], "m44": ["벌집 성단", "프레세페 성단", "M44"],
+    "m13": ["헤르쿨레스자리 구상성단", "M13 (천체)", "메시에 13"], "m57": ["고리 성운"], "m27": ["아령 성운"], "m8": ["석호 성운"],
+    "m81": ["보데 은하", "M81"], "milkyway": ["우리은하", "은하수"],
+    "Ori": ["오리온자리"], "Cas": ["카시오페이아자리"], "UMa": ["큰곰자리"], "Cyg": ["백조자리"], "Sco": ["전갈자리"], "Leo": ["사자자리"],
+    "Peg": ["페가수스자리"], "Gem": ["쌍둥이자리"], "Tau": ["황소자리"], "Lyr": ["거문고자리"], "CMa": ["큰개자리"], "Sgr": ["궁수자리"],
+    "Boo": ["목동자리"], "Vir": ["처녀자리"], "Aur": ["마차부자리"], "Aql": ["독수리자리"],
+    "star:Sirius": ["시리우스"], "star:Arcturus": ["아르크투루스"], "star:Vega": ["베가 (항성)", "직녀성"], "star:Capella": ["카펠라"],
+    "star:Rigel": ["리겔"], "star:Procyon": ["프로키온"], "star:Betelgeuse": ["베텔게우스"], "star:Altair": ["알타이르", "견우성"],
+    "star:Aldebaran": ["알데바란"], "star:Antares": ["안타레스"], "star:Spica": ["스피카"], "star:Pollux": ["폴룩스 (항성)", "폴룩스"],
+    "star:Fomalhaut": ["포말하우트"], "star:Deneb": ["데네브"], "star:Regulus": ["레굴루스"],
+}
+KO_SUMMARY = "https://ko.wikipedia.org/api/rest_v1/page/summary/"
+
+
+def fetch_info() -> dict:
+    path = DATA_DIR / "sky_info.json"
+    out = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}     # 이미 받은 건 다시 받지 않는다
+    for key, titles in INFO_TITLES.items():
+        if key in out:
+            print(f"  = {key:<16} {out[key]['title']}")
+            continue
+        for t in titles:
+            for wait in (0, 5, 15, 30):           # 너무 빨리 부르면 429 -> 기다렸다 다시
+                time.sleep(wait or 1.0)
+                r = requests.get(KO_SUMMARY + requests.utils.quote(t.replace(" ", "_")), headers=UA, timeout=30)
+                if r.status_code != 429 and r.status_code < 500:
+                    break
+            if r.status_code != 200:
+                continue
+            d = r.json()
+            if d.get("type") == "disambiguation" or not d.get("extract"):
+                continue
+            out[key] = {"title": d.get("title"), "extract": d["extract"].strip()[:700],
+                        "url": d.get("content_urls", {}).get("desktop", {}).get("page")}
+            break
+        print(f"  {'+' if key in out else '-'} {key:<16} {out.get(key, {}).get('title', '(없음)')}")
+    return out
+
+
 def write_doc(images: dict) -> None:
     rows = "\n".join(f"| {v['name']} | [{v['title']}]({v['source']}) | {v['artist']} | {v['license']} |" for v in images.values())
     (ROOT / "docs" / "image_sources.md").write_text(f"""# 천체 사진·별자리 자료 출처
@@ -154,6 +197,13 @@ def write_doc(images: dict) -> None:
 
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    import sys
+    if "info" in sys.argv[1:]:          # 설명만 다시 받기
+        print("설명 (한국어 위키백과)")
+        (DATA_DIR / "sky_info.json").write_text(json.dumps(fetch_info(), ensure_ascii=False, indent=1), encoding="utf-8")
+        return
+    print("설명 (한국어 위키백과)")
+    (DATA_DIR / "sky_info.json").write_text(json.dumps(fetch_info(), ensure_ascii=False, indent=1), encoding="utf-8")
     print("사진")
     images = fetch_images()
     (DATA_DIR / "sky_images.json").write_text(json.dumps(images, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -48,14 +48,51 @@ async function loadTonight(place = SEOUL) {
       $more.hidden = false;
       $more.innerHTML = `${r.targets.slice(0, 4).map((t) => skyThumb(t, "mini")).join("")}<span>오늘 밤 볼거리 <b>${r.targets.length}</b>개 · 하늘 지도 보기</span>${icon("down")}`;
     }
-    document.getElementById("sky-title").textContent = `오늘 밤 ${place.name} 하늘에서 볼 수 있는 것`;
-    document.getElementById("sky-gallery").innerHTML = targetCards(r.targets, 9);
-    skyChart(document.getElementById("sky-chart"), { lat: place.lat, lon: place.lon, start: n.dark_start, end: n.dark_end, bodies: r.bodies, targets: r.targets });
+    loadWeek(place);
     const q = `오늘 밤 ${place.name}에서 출발해서 별 보러 가고 싶어. 새벽 2시 전엔 집에 와야 해`;
     document.getElementById("tn-plan").href = `chat.html?q=${encodeURIComponent(q)}`;
   } catch (e) {
     grid.innerHTML = `<div class="cell" style="grid-column:1/-1"><div class="k">불러오지 못함</div><div class="v" style="font-size:14px;font-family:var(--font)">${esc(e.message)}</div></div>`;
   }
+}
+
+// ------------------------------------------------------------ 이번 주 밤하늘 가이드 (밤 고르기 → 하늘 지도·볼거리 카드 → 상세 → 계획)
+async function loadWeek(place) {
+  document.getElementById("sky-title").textContent = `이번 주 ${place.name} 밤하늘 가이드`;
+  let data;
+  try {
+    data = await api("GET", `/api/sky/upcoming?lat=${place.lat}&lon=${place.lon}&name=${encodeURIComponent(place.name)}`);
+  } catch (e) {
+    document.getElementById("sky-gallery").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    return;
+  }
+  const $tabs = document.getElementById("night-tabs");
+  const show = (i) => {
+    const n = data.nights[i];
+    $tabs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("on", j === i));
+    // 그 밤에 보이는 천체: 밤별 값(가장 높이 뜨는 시각·방향)을 카드에 맞는 모양으로
+    const list = data.objects.filter((o) => o.nights.some((x) => x.date === n.date))
+      .map((o) => ({ ...o, ...o.nights.find((x) => x.date === n.date) }));
+    document.getElementById("sky-gallery").innerHTML = targetCards(list, 9)
+      + (list.length > 9 ? `<a class="more-link" href="chat.html">${list.length - 9}개 더 · 플래너의 볼거리 탭에서 보기 →</a>` : "");
+    document.querySelectorAll("#sky-gallery .tcard[data-id]").forEach((c) => {
+      const open = () => openSkyDetail(data.objects.find((o) => o.id === c.dataset.id), {
+        nights: data.nights, place: data.place,
+        onPlan: (date, o) => { location.href = `chat.html?q=${encodeURIComponent(planPrompt(o, date, place.name))}`; },
+      });
+      c.onclick = open;
+      c.onkeydown = (e) => { if (e.key === "Enter") open(); };
+    });
+    skyChart(document.getElementById("sky-chart"), { lat: place.lat, lon: place.lon, start: n.dark[0], end: n.dark[1], bodies: n.bodies, targets: list });
+  };
+  $tabs.innerHTML = data.nights.map((n, i) => {
+    const m = n.moon;
+    const d = new Date(n.date + "T12:00");
+    return `<button type="button" data-i="${i}"><span class="nt-d">${i === 0 ? "오늘" : i === 1 ? "내일" : `${d.getMonth() + 1}/${d.getDate()}`}</span>
+      <span class="nt-w">${"일월화수목금토"[d.getDay()]}</span>${m ? `${moonGlyph(m.illumination, m.waxing)}<span class="nt-m">${Math.round(m.illumination * 100)}%</span>` : ""}</button>`;
+  }).join("");
+  $tabs.querySelectorAll("button").forEach((b) => (b.onclick = () => show(Number(b.dataset.i))));
+  show(0);
 }
 
 const $loc = document.getElementById("tn-locate");

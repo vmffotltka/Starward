@@ -27,6 +27,7 @@
 | DELETE | `/api/schedule/{event_id}` | 일정 삭제 | - | 200 Deleted |
 | POST | `/api/plans/{plan_id}/calendar` | 저장한 계획을 캘린더에 등록 (register_calendar Tool, plan_id 만 전달) | - | 200 object |
 | GET | `/api/sky/tonight` ?`lat`, `lon`, `name` | 오늘 밤 어두운 시간·달·시간별 하늘·볼거리 (천문연 출몰시각 + 기상청 단기예보 + 천체 위치 계산) | - | 200 object |
+| GET | `/api/sky/upcoming` ?`lat`, `lon`, `name`, `days` | 오늘부터 며칠 밤 동안 볼 수 있는 천체 (밤별 가장 높이 뜨는 시각·방향, 달 밝기) — 볼거리 가이드 | - | 200 object |
 | GET | `/api/geo/region` ?`lat`, `lon` | 좌표 -> 지역 이름 (브라우저 '내 위치'를 출발지로 쓸 때, 카카오 로컬) | - | 200 object |
 | GET | `/api/client-config` | 화면 설정 (네이버 지도 Client ID — 브라우저에서 쓰는 공개 키, 도메인으로 제한됨) | - | 200 object |
 | GET | `/api/route` ?`from_lat`, `from_lon`, `to_lat`, `to_lon` | 출발지 → 관측지 자동차 경로 선 (카카오모빌리티, 지금 출발 기준) | - | 200 object |

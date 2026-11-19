@@ -1,0 +1,132 @@
+[
+  {
+    "check": "health: 키 설정 여부만 노출 (값 없음)",
+    "pass": true,
+    "note": "{\"DATA_GO_KR_KEY\": true, \"KAKAO_REST_API_KEY\": true, \"GMS_KEY\": true}"
+  },
+  {
+    "check": "health: 로깅 Agent 구독 중",
+    "pass": true,
+    "note": "{\"running\": true, \"received\": 65, \"stored\": 65, \"failed\": 0, \"evaluated\": 1, \"diagnosed\": 0}"
+  },
+  {
+    "check": "tools: 외부 API 툴 5종 + 로컬 서버 API 툴 구분 등록",
+    "pass": true,
+    "note": "external=['search_observation_sites', 'get_dark_windows', 'get_astro_events', 'get_sky_forecast', 'get_drive_time'] local=['search_astro_guide', 'get_sky_targets', 'get_schedule', 'register_calendar']"
+  },
+  {
+    "check": "대화·계획·로그 API 가 서로 다른 경로",
+    "pass": true,
+    "note": "/api/chat /api/chat/stream /api/client-config /api/conversations /api/conversations/{session_id} /api/geo/region /api/health /api/logs /api/logs/runs/{run_id}/evaluate /api/logs/runs/{run_id}/evaluation /api/logs/{session_id} /api/places /api/plans /api/plans/{plan_id} /api/plans/{plan_id}/calendar /api/route /api/schedule /api/schedule/{event_id} /api/sky/tonight /api/sky/upcoming /api/tools /api/trip"
+  },
+  {
+    "check": "이벤트: 단계 진입·종료 발행",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "이벤트: Tool 호출 요청·응답·소요 시간",
+    "pass": true,
+    "note": "tool_result 5건"
+  },
+  {
+    "check": "이벤트: LLM 판단과 이유 (의도 분류·계획)",
+    "pass": true,
+    "note": "intent=PLAN; plan=['search_observation_sites', 'get_dark_windows', 'get_sky_forecast', 'get_sky_targets']"
+  },
+  {
+    "check": "이벤트: 모든 이벤트에 세션 식별자",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "로그: 발행한 이벤트가 모두 저장됨",
+    "pass": true,
+    "note": "발행 32 / 저장 32"
+  },
+  {
+    "check": "로그: 상세가 실행 순서대로",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "로그: 세션별로 분리 (다른 세션과 섞이지 않음)",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "로그: 목록 조회",
+    "pass": true,
+    "note": "6개 세션"
+  },
+  {
+    "check": "로그: 수정 API 없음 (PUT/PATCH 405)",
+    "pass": true,
+    "note": "PUT 405, PATCH 405"
+  },
+  {
+    "check": "로그: 삭제",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "로깅 Agent: LLM 호출 코드 없음",
+    "pass": true,
+    "note": "__future__:annotations; :sys; :threading; concurrent.futures:ThreadPoolExecutor; config:env_int,env_str; events.bus:EventBus,bus; storage:evaluations,runlogs; :evaluator"
+  },
+  {
+    "check": "계획: 저장 (핵심 값 + 생성 일시)",
+    "pass": true,
+    "note": "#28 검증용 관측지 2026-11-19 관측"
+  },
+  {
+    "check": "계획: 같은 날 시간이 겹치면 저장하고 겹침 알림",
+    "pass": true,
+    "note": "[{\"id\": 28, \"title\": \"검증용 관측지 2026-11-19 관측\", \"span\": [\"2026-11-19T21:00\", \"2026-11-19T23:00\"]}]"
+  },
+  {
+    "check": "계획: 목록·상세 조회",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "계획: 핵심 값 수정",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "계획: 잘못된 값 거부 (종료 < 시작)",
+    "pass": true,
+    "note": "관측 종료 시각이 시작 시각보다 빠릅니다"
+  },
+  {
+    "check": "계획: 필수 값 누락 거부 (오류 상세 숨김)",
+    "pass": true,
+    "note": "입력값을 확인해 주세요: night_date, observe_start, observe_end"
+  },
+  {
+    "check": "계획: 삭제",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "스트리밍: 실행 이벤트 실시간 수신 후 최종 결과",
+    "pass": true,
+    "note": "이벤트 10건"
+  },
+  {
+    "check": "분리: 이 프로세스에는 구독자가 없음",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "check": "분리: 로깅 Agent 없이도 메인 Agent 정상 응답",
+    "pass": true,
+    "note": "status=chat"
+  },
+  {
+    "check": "분리: 로깅 Agent 가 고장 나도 메인 Agent 정상 응답",
+    "pass": true,
+    "note": "status=chat"
+  }
+]

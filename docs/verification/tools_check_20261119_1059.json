@@ -1,0 +1,1624 @@
+{
+  "registered_tools": [
+    {
+      "name": "search_observation_sites",
+      "kind": "external",
+      "requirement": "F3004",
+      "source": "카카오 로컬 키워드 검색",
+      "description": "관측 장소를 정하지 않았을 때 출발지 근처의 천문대·관측지 후보를 찾거나, 사용자가 말한 특정 장소의 위치(좌표)·주소·링크가 필요할 때 호출한다. 결과의 lat/lon 은 다른 Tool 의 입력으로 쓴다.",
+      "inputs": {
+        "query": {
+          "type": "string",
+          "required": false,
+          "description": "검색어. 관측지를 정하지 않았으면 '천문대', 특정 장소면 그 이름 (예: '별마로천문대')"
+        },
+        "origin_lat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "required": false,
+          "description": "출발지 위도. 주면 가까운 순으로 정렬"
+        },
+        "origin_lon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "required": false,
+          "description": "출발지 경도"
+        },
+        "min_km": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "required": false,
+          "description": "출발지로부터 최소 직선거리(km). 도심 불빛을 피해야 하는 관측(은하수·유성우)이면 지정"
+        },
+        "max_km": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "required": false,
+          "description": "출발지로부터 최대 직선거리(km)"
+        },
+        "observatory_only": {
+          "type": "boolean",
+          "required": false,
+          "description": "카카오 분류가 '천문대'인 곳만. 천문대가 아닌 특정 장소를 찾을 때는 false"
+        },
+        "exclude_ids": {
+          "type": "array",
+          "required": false,
+          "description": "이미 본 관측지 site_id (재계획 시 제외)"
+        },
+        "size": {
+          "type": "integer",
+          "required": false,
+          "description": "돌려줄 관측지 수"
+        }
+      },
+      "output": "sites[]: site_id, name, address, lat, lon, url, category, distance_km"
+    },
+    {
+      "name": "get_dark_windows",
+      "kind": "external",
+      "requirement": "F3002",
+      "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
+      "description": "관측할 밤 날짜(또는 범위)와 위치 좌표가 정해졌을 때, 각 밤에 하늘이 완전히 어둡고(천문박명 이후) 달이 없는 시간대 후보를 구해야 하면 호출한다. 월출·월몰 시각을 물을 때도 쓴다. 날씨(구름)는 알려주지 않는다.",
+      "inputs": {
+        "lat": {
+          "type": "number",
+          "required": true,
+          "description": "관측 위치 위도 (관측지 검색 결과의 lat)"
+        },
+        "lon": {
+          "type": "number",
+          "required": true,
+          "description": "관측 위치 경도 (관측지 검색 결과의 lon)"
+        },
+        "dates": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "required": false,
+          "description": "밤 날짜 목록 YYYY-MM-DD. 각 날짜는 그날 저녁~다음날 새벽을 뜻함. 생략하면 오늘부터 3밤"
+        },
+        "moon_policy": {
+          "type": "string",
+          "required": false,
+          "description": "avoid: 달이 떠 있는 시간 제외(은하수·유성우·별 관측) / ignore: 달빛 무관(달·밝은 별)"
+        }
+      },
+      "output": "nights[]: night_id, dark_start/end, moon_up[], windows[](달 없는 어두운 구간), window_minutes, longest_minutes, sun_moon{}"
+    },
+    {
+      "name": "get_astro_events",
+      "kind": "external",
+      "requirement": "F3002 (보충)",
+      "source": "한국천문연구원 천문현상 정보 (공공데이터포털)",
+      "description": "사용자가 유성우·행성 근접·합삭 같은 천문 현상을 보고 싶어 하거나 '이번 달 볼 만한 현상'을 물을 때, 또는 날짜를 정하지 않아 현상이 있는 밤을 후보에 넣어야 할 때 호출한다.",
+      "inputs": {
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "required": false,
+          "description": "연도. 생략하면 올해"
+        },
+        "month": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "required": false,
+          "description": "월. 생략하면 이번 달"
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "required": false,
+          "description": "현상 이름으로 거르기 (예: '유성우', '쌍둥이자리')"
+        }
+      },
+      "output": "notes[](월간 설명), events[]: date, time, name"
+    },
+    {
+      "name": "get_sky_forecast",
+      "kind": "external",
+      "requirement": "F3003",
+      "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
+      "description": "후보 밤과 관측지 좌표가 정해진 뒤, 그 밤 시간대(18시~다음날 07시)에 구름·비 때문에 관측이 막히는지 판단해야 할 때 호출한다. 오늘부터 약 4일 뒤까지만 예보가 있으며, 그 밖이면 NO_FORECAST 를 돌려준다.",
+      "inputs": {
+        "lat": {
+          "type": "number",
+          "required": true,
+          "description": "관측지 위도"
+        },
+        "lon": {
+          "type": "number",
+          "required": true,
+          "description": "관측지 경도"
+        },
+        "date": {
+          "type": "string",
+          "required": true,
+          "description": "밤 날짜 YYYY-MM-DD (그날 18시 ~ 다음날 07시를 조회)"
+        }
+      },
+      "output": "hours[]: at, sky(1맑음/3구름많음/4흐림), pty, pop, state(clear/partly/cloudy/rain); covered; meta.partial/estimated"
+    },
+    {
+      "name": "get_drive_time",
+      "kind": "external",
+      "requirement": "F3004 (보조)",
+      "source": "카카오모빌리티 미래 운행 정보 길찾기",
+      "description": "출발지와 관측지가 정해졌고 귀가 시각이나 출발 시각 제약이 있을 때, 그 시각에 출발하면 자동차로 얼마나 걸리는지 확인해야 하면 호출한다. 귀가편은 depart_at 에 철수 예정 시각을 넣는다.",
+      "inputs": {
+        "from_lat": {
+          "type": "number",
+          "required": true,
+          "description": "출발 위도"
+        },
+        "from_lon": {
+          "type": "number",
+          "required": true,
+          "description": "출발 경도"
+        },
+        "to_lat": {
+          "type": "number",
+          "required": true,
+          "description": "도착 위도"
+        },
+        "to_lon": {
+          "type": "number",
+          "required": true,
+          "description": "도착 경도"
+        },
+        "depart_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "required": false,
+          "description": "출발 예정 시각 YYYY-MM-DDTHH:MM. 귀가편이면 철수 예정 시각. 생략하면 지금"
+        }
+      },
+      "output": "duration_min, distance_km, depart_at, arrive_at; meta.estimated/estimate_note"
+    },
+    {
+      "name": "search_astro_guide",
+      "kind": "local",
+      "requirement": "F3022",
+      "source": "천체 관측 지식 Vector DB (한국어 위키백과, Chroma)",
+      "description": "외부 API 로 확인할 수 없는 천체·관측 지식을 물을 때 호출한다. 예: 유성우가 생기는 원리, 은하수·성운·행성 설명, 광공해·박명·시상 같은 관측 조건의 뜻, 쌍안경·망원경·천체사진 등 관측 요령. 날짜별 시각·날씨·위치는 다른 Tool 을 쓴다.",
+      "inputs": {
+        "query": {
+          "type": "string",
+          "required": true,
+          "description": "찾을 내용 (사용자 질문 그대로 또는 핵심어)"
+        },
+        "k": {
+          "type": "integer",
+          "required": false,
+          "description": "가져올 근거 문단 수"
+        }
+      },
+      "output": "hits[]: title, url, text(근거 문단), score; 색인 없으면 NO_INDEX"
+    },
+    {
+      "name": "get_sky_targets",
+      "kind": "local",
+      "requirement": "F3001 확장 · 관측 대상",
+      "source": "천체 위치 계산 (PyEphem, 로컬)",
+      "description": "관측지 좌표와 관측 시간대(start~end)에 하늘에서 실제로 볼 수 있는 행성·밝은 별·별자리·성단·성운을 계산한다. '오늘 밤 뭐 볼 수 있어?', '어떤 별자리가 보여?' 같은 질문, 관측 계획의 볼거리 안내에 쓴다. 가장 높이 뜨는 시각·방향·고도와 맨눈/쌍안경/망원경 구분을 준다.",
+      "inputs": {
+        "lat": {
+          "type": "number",
+          "required": true,
+          "description": "위도 (관측지)"
+        },
+        "lon": {
+          "type": "number",
+          "required": true,
+          "description": "경도 (관측지)"
+        },
+        "start": {
+          "type": "string",
+          "required": true,
+          "description": "관측 시작 (KST, YYYY-MM-DDTHH:MM)"
+        },
+        "end": {
+          "type": "string",
+          "required": true,
+          "description": "관측 끝 (KST, YYYY-MM-DDTHH:MM)"
+        },
+        "limit": {
+          "type": "integer",
+          "required": false,
+          "description": "돌려줄 대상 수"
+        }
+      },
+      "output": "targets[]: name, kind(planet/deep_sky/constellation/star/moon), how(맨눈/쌍안경/망원경), best_at, alt, dir, visible[], note; moon{illumination, up}"
+    },
+    {
+      "name": "get_schedule",
+      "kind": "local",
+      "requirement": "F3023",
+      "source": "일정 저장소 (로컬 / Google Calendar)",
+      "description": "관측할 밤에 사용자의 다른 일정(약속·업무)이 있는지 확인해야 할 때, 또는 사용자가 그날 밤 일정을 물을 때 호출한다.",
+      "inputs": {
+        "date": {
+          "type": "string",
+          "required": true,
+          "description": "밤 날짜 YYYY-MM-DD (그날 17시 ~ 다음날 09시의 일정을 조회)"
+        }
+      },
+      "output": "events[]: id, title, start, end, location, provider, link; window"
+    },
+    {
+      "name": "register_calendar",
+      "kind": "local",
+      "requirement": "F3023",
+      "source": "일정 저장소 (로컬 / Google Calendar)",
+      "description": "사용자가 저장한 관측 계획을 캘린더에 등록해 달라고 할 때 호출한다. 계획 식별자(plan_id)만 받는다.",
+      "inputs": {
+        "plan_id": {
+          "type": "integer",
+          "required": true,
+          "description": "저장된 관측 계획의 식별자"
+        }
+      },
+      "output": "plan_id, event{id, title, start, end, link}"
+    }
+  ],
+  "checks": [
+    {
+      "check": "관측지 검색 (서울시청 기준 30~120km)",
+      "tool": "search_observation_sites",
+      "args": {
+        "query": "천문대",
+        "origin_lat": 37.56682420267543,
+        "origin_lon": 126.978652258823,
+        "min_km": 30,
+        "max_km": 120
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "5곳: 분당어린이천문대(31.2km), 경희대학교 국제캠퍼스 천문대(37.6km), 용인어린이천문대(37.7km), 동두천기상대 별자리천체관측소(38.0km), 석정천문대(39.2km)",
+      "response": {
+        "ok": true,
+        "data": {
+          "query": "천문대",
+          "sites": [
+            {
+              "site_id": "11608547",
+              "name": "분당어린이천문대",
+              "address": "경기 용인시 처인구 모현읍 오산로 132-1",
+              "lat": 37.32329737803905,
+              "lon": 127.15511078687585,
+              "url": "http://place.map.kakao.com/11608547",
+              "category": "여행 > 관광,명소 > 천문대",
+              "distance_km": 31.2
+            },
+            {
+              "site_id": "25682793",
+              "name": "경희대학교 국제캠퍼스 천문대",
+              "address": "경기 용인시 기흥구 덕영대로 1732",
+              "lat": 37.2386982436235,
+              "lon": 127.081881911418,
+              "url": "http://place.map.kakao.com/25682793",
+              "category": "여행 > 관광,명소 > 천문대",
+              "distance_km": 37.6
+            },
+            {
+              "site_id": "612697709",
+              "name": "용인어린이천문대",
+              "address": "경기 용인시 기흥구 지삼로98번길 11",
+              "lat": 37.24943485628342,
+              "lon": 127.12875212678792,
+              "url": "http://place.map.kakao.com/612697709",
+              "category": "여행 > 관광,명소 > 천문대",
+              "distance_km": 37.7
+            },
+            {
+              "site_id": "1478170861",
+              "name": "동두천기상대 별자리천체관측소",
+              "address": "경기 동두천시 방죽로 16-47",
+              "lat": 37.9020630977275,
+              "lon": 127.061103493402,
+              "url": "http://place.map.kakao.com/1478170861",
+              "category": "여행 > 관광,명소 > 천문대",
+              "distance_km": 38.0
+            },
+            {
+              "site_id": "1410840952",
+              "name": "석정천문대",
+              "address": "경기 김포시 대곶면 대곶로331번길 10",
+              "lat": 37.6735573216108,
+              "lon": 126.55403387513,
+              "url": "http://place.map.kakao.com/1410840952",
+              "category": "여행 > 관광,명소 > 천문대",
+              "distance_km": 39.2
+            }
+          ]
+        },
+        "meta": {
+          "sorted_by_distance": true,
+          "candidates_considered": 57,
+          "distance_note": "거리는 출발지 기준 직선거리이며, 실제 이동 시간은 get_drive_time 으로 확인",
+          "tool": "search_observation_sites",
+          "source": "카카오 로컬 키워드 검색",
+          "elapsed_ms": 1089,
+          "api_calls": 4,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "어두운 시간 (분당어린이천문대 좌표로)",
+      "tool": "get_dark_windows",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585,
+        "dates": [
+          "2026-11-19",
+          "2026-11-20"
+        ]
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "2026-11-19: [['2026-11-20T02:04', '2026-11-20T05:44']] / 2026-11-20: [['2026-11-21T03:09', '2026-11-21T05:45']]",
+      "response": {
+        "ok": true,
+        "data": {
+          "lat": 37.32329737803905,
+          "lon": 127.15511078687585,
+          "moon_policy": "avoid",
+          "nights": [
+            {
+              "night_id": "2026-11-19",
+              "date": "2026-11-19",
+              "dark_start": "2026-11-19T18:49",
+              "dark_end": "2026-11-20T05:44",
+              "moon_up": [
+                [
+                  "2026-11-19T18:49",
+                  "2026-11-20T02:04"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-20T02:04",
+                  "2026-11-20T05:44"
+                ]
+              ],
+              "window_minutes": 220,
+              "longest_minutes": 220,
+              "sun_moon": {
+                "sunset": "2026-11-19T17:19",
+                "moonrise": "2026-11-19T13:57",
+                "moonset": "2026-11-19T01:02",
+                "next_moonrise": "2026-11-20T14:22",
+                "next_moonset": "2026-11-20T02:04",
+                "sunrise": "2026-11-20T07:15"
+              }
+            },
+            {
+              "night_id": "2026-11-20",
+              "date": "2026-11-20",
+              "dark_start": "2026-11-20T18:49",
+              "dark_end": "2026-11-21T05:45",
+              "moon_up": [
+                [
+                  "2026-11-20T18:49",
+                  "2026-11-21T03:09"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-21T03:09",
+                  "2026-11-21T05:45"
+                ]
+              ],
+              "window_minutes": 156,
+              "longest_minutes": 156,
+              "sun_moon": {
+                "sunset": "2026-11-20T17:18",
+                "moonrise": "2026-11-20T14:22",
+                "moonset": "2026-11-20T02:04",
+                "next_moonrise": "2026-11-21T14:48",
+                "next_moonset": "2026-11-21T03:09",
+                "sunrise": "2026-11-21T07:16"
+              }
+            }
+          ]
+        },
+        "meta": {
+          "requested_dates": [
+            "2026-11-19",
+            "2026-11-20"
+          ],
+          "used_dates": [
+            "2026-11-19",
+            "2026-11-20"
+          ],
+          "defaulted": false,
+          "default_note": null,
+          "failed": [],
+          "tool": "get_dark_windows",
+          "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
+          "elapsed_ms": 1123,
+          "api_calls": 3,
+          "cache_hits": 1
+        }
+      }
+    },
+    {
+      "check": "같은 요청 재호출 -> 캐시 재사용",
+      "tool": "get_dark_windows",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585,
+        "dates": [
+          "2026-11-19",
+          "2026-11-20"
+        ]
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "api_calls=0, cache_hits=4",
+      "response": {
+        "ok": true,
+        "data": {
+          "lat": 37.32329737803905,
+          "lon": 127.15511078687585,
+          "moon_policy": "avoid",
+          "nights": [
+            {
+              "night_id": "2026-11-19",
+              "date": "2026-11-19",
+              "dark_start": "2026-11-19T18:49",
+              "dark_end": "2026-11-20T05:44",
+              "moon_up": [
+                [
+                  "2026-11-19T18:49",
+                  "2026-11-20T02:04"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-20T02:04",
+                  "2026-11-20T05:44"
+                ]
+              ],
+              "window_minutes": 220,
+              "longest_minutes": 220,
+              "sun_moon": {
+                "sunset": "2026-11-19T17:19",
+                "moonrise": "2026-11-19T13:57",
+                "moonset": "2026-11-19T01:02",
+                "next_moonrise": "2026-11-20T14:22",
+                "next_moonset": "2026-11-20T02:04",
+                "sunrise": "2026-11-20T07:15"
+              }
+            },
+            {
+              "night_id": "2026-11-20",
+              "date": "2026-11-20",
+              "dark_start": "2026-11-20T18:49",
+              "dark_end": "2026-11-21T05:45",
+              "moon_up": [
+                [
+                  "2026-11-20T18:49",
+                  "2026-11-21T03:09"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-21T03:09",
+                  "2026-11-21T05:45"
+                ]
+              ],
+              "window_minutes": 156,
+              "longest_minutes": 156,
+              "sun_moon": {
+                "sunset": "2026-11-20T17:18",
+                "moonrise": "2026-11-20T14:22",
+                "moonset": "2026-11-20T02:04",
+                "next_moonrise": "2026-11-21T14:48",
+                "next_moonset": "2026-11-21T03:09",
+                "sunrise": "2026-11-21T07:16"
+              }
+            }
+          ]
+        },
+        "meta": {
+          "requested_dates": [
+            "2026-11-19",
+            "2026-11-20"
+          ],
+          "used_dates": [
+            "2026-11-19",
+            "2026-11-20"
+          ],
+          "defaulted": false,
+          "default_note": null,
+          "failed": [],
+          "tool": "get_dark_windows",
+          "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 4
+        }
+      }
+    },
+    {
+      "check": "천문현상 12월 '유성우'",
+      "tool": "get_astro_events",
+      "args": {
+        "year": 2026,
+        "month": 12,
+        "keyword": "유성우"
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "2026-12-14 23:00 쌍둥이자리 유성우 극대기(ZHR=150) (IMO 기준)",
+      "response": {
+        "ok": true,
+        "data": {
+          "year": 2026,
+          "month": 12,
+          "notes": [
+            {
+              "title": "12월 14~15일 쌍둥이자리 유성우",
+              "text": "쌍둥이자리 유성우는 소행성 3200페톤(3200 Phaethon)이 태양의 중력에 의해 부서지고 그 잔해가 남은 지역을 지구가 통과하면서 나타나는 유성우다. 올해 쌍둥이자리 유성우 극대시간은 12월 14일 23시이며, 시간당 최 대 관측 가능한 유성수(ZHR)는 약 150개 이다. 극대시간이 한밤중이고, 달빛이 없기 때문에 관측 조건이 매우 좋다. 올해 쌍둥이 자리 유성우 관측 최적기는 12월 14일 밤부터 12월 15일 새벽일 것으로 예상한다."
+            }
+          ],
+          "events": [
+            {
+              "date": "2026-12-14",
+              "time": "23:00",
+              "name": "쌍둥이자리 유성우 극대기(ZHR=150) (IMO 기준)"
+            }
+          ]
+        },
+        "meta": {
+          "defaulted": false,
+          "tool": "get_astro_events",
+          "source": "한국천문연구원 천문현상 정보 (공공데이터포털)",
+          "elapsed_ms": 277,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "단기예보 (분당어린이천문대, 오늘 밤)",
+      "tool": "get_sky_forecast",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585,
+        "date": "2026-11-19"
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "18:00 clear, 19:00 partly, 20:00 cloudy, 21:00 cloudy, 22:00 cloudy, 23:00 cloudy, 00:00 cloudy, 01:00 clear ...",
+      "response": {
+        "ok": true,
+        "data": {
+          "date": "2026-11-19",
+          "grid": [
+            63,
+            121
+          ],
+          "hours": [
+            {
+              "at": "2026-11-19T18:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-19T19:00",
+              "sky": "3",
+              "pty": "0",
+              "pop": 20,
+              "state": "partly",
+              "text": "구름많음, 강수 없음"
+            },
+            {
+              "at": "2026-11-19T20:00",
+              "sky": "4",
+              "pty": "0",
+              "pop": 30,
+              "state": "cloudy",
+              "text": "흐림, 강수 없음"
+            },
+            {
+              "at": "2026-11-19T21:00",
+              "sky": "4",
+              "pty": "0",
+              "pop": 30,
+              "state": "cloudy",
+              "text": "흐림, 강수 없음"
+            },
+            {
+              "at": "2026-11-19T22:00",
+              "sky": "4",
+              "pty": "0",
+              "pop": 30,
+              "state": "cloudy",
+              "text": "흐림, 강수 없음"
+            },
+            {
+              "at": "2026-11-19T23:00",
+              "sky": "4",
+              "pty": "0",
+              "pop": 30,
+              "state": "cloudy",
+              "text": "흐림, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T00:00",
+              "sky": "4",
+              "pty": "0",
+              "pop": 30,
+              "state": "cloudy",
+              "text": "흐림, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T01:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T02:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T03:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T04:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T05:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-20T06:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            }
+          ],
+          "covered": [
+            "2026-11-19T18:00",
+            "2026-11-20T07:00"
+          ]
+        },
+        "meta": {
+          "base": "20261119 0800",
+          "forecast_range": [
+            "2026-11-19T09:00",
+            "2026-11-23T00:00"
+          ],
+          "requested": [
+            "2026-11-19T18:00",
+            "2026-11-20T07:00"
+          ],
+          "partial": false,
+          "estimated": false,
+          "estimate_note": null,
+          "tool": "get_sky_forecast",
+          "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
+          "elapsed_ms": 1328,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "볼거리 (분당어린이천문대, 오늘 밤 어두운 시간)",
+      "tool": "get_sky_targets",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585,
+        "start": "2026-11-19T18:49",
+        "end": "2026-11-20T05:44"
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "목성 05:44 남동 64°, 화성 05:44 남동 64°, 토성 21:19 남 54°, 플레이아데스 성단 (M45, 좀생이별) 00:19 남 77°, 마차부자리 02:19 북서 85°",
+      "response": {
+        "ok": true,
+        "data": {
+          "window": [
+            "2026-11-19T18:49",
+            "2026-11-20T05:44"
+          ],
+          "moon": {
+            "illumination": 0.69,
+            "waxing": true,
+            "up": true
+          },
+          "targets": [
+            {
+              "key": "jupiter",
+              "name": "목성",
+              "kind": "planet",
+              "how": "맨눈",
+              "note": "화성과 1.8° 거리로 붙어 보임 (근접) · 쌍안경으로 보면 옆에 작은 위성 4개가 줄지어 보임",
+              "constellation": "사자자리",
+              "mag": -2.0,
+              "best_at": "2026-11-20T05:44",
+              "alt": 64,
+              "dir": "남동",
+              "visible": [
+                "2026-11-20T00:49",
+                "2026-11-20T05:44"
+              ]
+            },
+            {
+              "key": "mars",
+              "name": "화성",
+              "kind": "planet",
+              "how": "맨눈",
+              "note": "목성과 1.8° 거리로 붙어 보임 (근접) · 붉은빛으로 반짝이지 않는 별",
+              "constellation": "사자자리",
+              "mag": 0.7,
+              "best_at": "2026-11-20T05:44",
+              "alt": 64,
+              "dir": "남동",
+              "visible": [
+                "2026-11-20T00:49",
+                "2026-11-20T05:44"
+              ]
+            },
+            {
+              "key": "saturn",
+              "name": "토성",
+              "kind": "planet",
+              "how": "맨눈",
+              "note": "작은 망원경으로도 고리가 보임",
+              "constellation": "고래자리",
+              "mag": 0.6,
+              "best_at": "2026-11-19T21:19",
+              "alt": 54,
+              "dir": "남",
+              "visible": [
+                "2026-11-19T18:49",
+                "2026-11-20T02:19"
+              ]
+            },
+            {
+              "key": "m45",
+              "name": "플레이아데스 성단 (M45, 좀생이별)",
+              "kind": "deep_sky",
+              "how": "맨눈",
+              "note": "맨눈으로 6~7개, 쌍안경으로 수십 개의 푸른 별 무리",
+              "best_at": "2026-11-20T00:19",
+              "alt": 77,
+              "dir": "남",
+              "visible": [
+                "2026-11-19T19:49",
+                "2026-11-20T05:19"
+              ]
+            },
+            {
+              "key": "Aur",
+              "name": "마차부자리",
+              "kind": "constellation",
+              "how": "맨눈",
+              "note": "노란 카펠라가 있는 오각형",
+              "best_at": "2026-11-20T02:19",
+              "alt": 85,
+              "dir": "북서",
+              "visible": [
+                "2026-11-19T20:49",
+                "2026-11-20T05:44"
+              ]
+            },
+            {
+              "key": "Gem",
+              "name": "쌍둥이자리",
+              "kind": "constellation",
+              "how": "맨눈",
+              "note": "카스토르·폴룩스 두 별이 나란히",
+              "best_at": "2026-11-20T03:49",
+              "alt": 75,
+              "dir": "남",
+              "visible": [
+                "2026-11-19T23:19",
+                "2026-11-20T05:44"
+              ]
+            },
+            {
+              "key": "m44",
+              "name": "프레세페 성단 (M44)",
+              "kind": "deep_sky",
+              "how": "쌍안경",
+              "note": "게자리 가운데 벌집처럼 모인 별",
+              "best_at": "2026-11-20T05:19",
+              "alt": 73,
+              "dir": "남",
+              "visible": [
+                "2026-11-20T00:49",
+                "2026-11-20T05:44"
+              ]
+            },
+            {
+              "key": "Aur",
+              "star": "Capella",
+              "ra": 79.173,
+              "dec": 45.995,
+              "name": "카펠라",
+              "kind": "star",
+              "how": "맨눈",
+              "note": "마차부자리의 밝은 별",
+              "mag": 0.1,
+              "best_at": "2026-11-20T01:49",
+              "alt": 81,
+              "dir": "북",
+              "visible": [
+                "2026-11-19T19:19",
+                "2026-11-20T05:44"
+              ]
+            }
+          ],
+          "total": 26
+        },
+        "meta": {
+          "source": "천체 위치 계산 (PyEphem, 로컬)",
+          "tool": "get_sky_targets",
+          "elapsed_ms": 12,
+          "api_calls": 0,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "볼거리: 관측 구간이 16시간 넘음 -> INVALID_INPUT",
+      "tool": "get_sky_targets",
+      "args": {
+        "lat": 37.5,
+        "lon": 127.0,
+        "start": "2026-11-19T00:00",
+        "end": "2026-11-20T20:00"
+      },
+      "expect": "INVALID_INPUT",
+      "got": "INVALID_INPUT",
+      "pass": true,
+      "note": "입력값 확인 필요: start~end 는 10분~16시간",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "입력값 확인 필요: start~end 는 10분~16시간"
+        },
+        "meta": {
+          "tool": "get_sky_targets",
+          "source": "천체 위치 계산 (PyEphem, 로컬)",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "볼거리: 시간 누락 -> MISSING_ARG",
+      "tool": "get_sky_targets",
+      "args": {
+        "lat": 37.5,
+        "lon": 127.0
+      },
+      "expect": "MISSING_ARG",
+      "got": "MISSING_ARG",
+      "pass": true,
+      "note": "필수 입력 누락: start, end",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "MISSING_ARG",
+          "message": "필수 입력 누락: start, end"
+        },
+        "meta": {
+          "tool": "get_sky_targets",
+          "source": "천체 위치 계산 (PyEphem, 로컬)",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "이동 시간 서울 -> 관측지 (지금 출발)",
+      "tool": "get_drive_time",
+      "args": {
+        "from_lat": 37.56682420267543,
+        "from_lon": 126.978652258823,
+        "to_lat": 37.32329737803905,
+        "to_lon": 127.15511078687585
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "72분 / 43.5km",
+      "response": {
+        "ok": true,
+        "data": {
+          "duration_min": 72,
+          "distance_km": 43.5,
+          "depart_at": "2026-11-19T11:09",
+          "arrive_at": "2026-11-19T12:21"
+        },
+        "meta": {
+          "requested_depart_at": null,
+          "estimated": false,
+          "estimate_note": "출발 시각을 지정하지 않아 지금 출발 기준으로 조회했습니다",
+          "tool": "get_drive_time",
+          "source": "카카오모빌리티 미래 운행 정보 길찾기",
+          "elapsed_ms": 1050,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "이동 시간 관측지 -> 서울 (2026-11-20T05:44 출발)",
+      "tool": "get_drive_time",
+      "args": {
+        "from_lat": 37.32329737803905,
+        "from_lon": 127.15511078687585,
+        "to_lat": 37.56682420267543,
+        "to_lon": 126.978652258823,
+        "depart_at": "2026-11-20T05:44"
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "46분, 도착 2026-11-20T06:30",
+      "response": {
+        "ok": true,
+        "data": {
+          "duration_min": 46,
+          "distance_km": 39.5,
+          "depart_at": "2026-11-20T05:44",
+          "arrive_at": "2026-11-20T06:30"
+        },
+        "meta": {
+          "requested_depart_at": "2026-11-20T05:44",
+          "estimated": false,
+          "estimate_note": null,
+          "tool": "get_drive_time",
+          "source": "카카오모빌리티 미래 운행 정보 길찾기",
+          "elapsed_ms": 856,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "날짜 생략 -> 오늘부터 3밤 기본값",
+      "tool": "get_dark_windows",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "날짜를 지정하지 않아 오늘부터 3밤을 조회했습니다",
+      "response": {
+        "ok": true,
+        "data": {
+          "lat": 37.32329737803905,
+          "lon": 127.15511078687585,
+          "moon_policy": "avoid",
+          "nights": [
+            {
+              "night_id": "2026-11-19",
+              "date": "2026-11-19",
+              "dark_start": "2026-11-19T18:49",
+              "dark_end": "2026-11-20T05:44",
+              "moon_up": [
+                [
+                  "2026-11-19T18:49",
+                  "2026-11-20T02:04"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-20T02:04",
+                  "2026-11-20T05:44"
+                ]
+              ],
+              "window_minutes": 220,
+              "longest_minutes": 220,
+              "sun_moon": {
+                "sunset": "2026-11-19T17:19",
+                "moonrise": "2026-11-19T13:57",
+                "moonset": "2026-11-19T01:02",
+                "next_moonrise": "2026-11-20T14:22",
+                "next_moonset": "2026-11-20T02:04",
+                "sunrise": "2026-11-20T07:15"
+              }
+            },
+            {
+              "night_id": "2026-11-20",
+              "date": "2026-11-20",
+              "dark_start": "2026-11-20T18:49",
+              "dark_end": "2026-11-21T05:45",
+              "moon_up": [
+                [
+                  "2026-11-20T18:49",
+                  "2026-11-21T03:09"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-21T03:09",
+                  "2026-11-21T05:45"
+                ]
+              ],
+              "window_minutes": 156,
+              "longest_minutes": 156,
+              "sun_moon": {
+                "sunset": "2026-11-20T17:18",
+                "moonrise": "2026-11-20T14:22",
+                "moonset": "2026-11-20T02:04",
+                "next_moonrise": "2026-11-21T14:48",
+                "next_moonset": "2026-11-21T03:09",
+                "sunrise": "2026-11-21T07:16"
+              }
+            },
+            {
+              "night_id": "2026-11-21",
+              "date": "2026-11-21",
+              "dark_start": "2026-11-21T18:49",
+              "dark_end": "2026-11-22T05:46",
+              "moon_up": [
+                [
+                  "2026-11-21T18:49",
+                  "2026-11-22T04:17"
+                ]
+              ],
+              "moon_state_unknown": false,
+              "windows": [
+                [
+                  "2026-11-22T04:17",
+                  "2026-11-22T05:46"
+                ]
+              ],
+              "window_minutes": 89,
+              "longest_minutes": 89,
+              "sun_moon": {
+                "sunset": "2026-11-21T17:18",
+                "moonrise": "2026-11-21T14:48",
+                "moonset": "2026-11-21T03:09",
+                "next_moonrise": "2026-11-22T15:17",
+                "next_moonset": "2026-11-22T04:17",
+                "sunrise": "2026-11-22T07:17"
+              }
+            }
+          ]
+        },
+        "meta": {
+          "requested_dates": null,
+          "used_dates": [
+            "2026-11-19",
+            "2026-11-20",
+            "2026-11-21"
+          ],
+          "defaulted": true,
+          "default_note": "날짜를 지정하지 않아 오늘부터 3밤을 조회했습니다",
+          "failed": [],
+          "tool": "get_dark_windows",
+          "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
+          "elapsed_ms": 382,
+          "api_calls": 1,
+          "cache_hits": 5
+        }
+      }
+    },
+    {
+      "check": "예보 끝자락 밤(2026-11-22, 예보 끝 2026-11-23T00:00) -> 일부만 예보",
+      "tool": "get_sky_forecast",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585,
+        "date": "2026-11-22"
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "요청한 밤 시간대 중 2026-11-22T18:00 ~ 2026-11-23T01:00 만 예보가 있습니다. 나머지 시간은 날씨를 판단하지 않습니다",
+      "response": {
+        "ok": true,
+        "data": {
+          "date": "2026-11-22",
+          "grid": [
+            63,
+            121
+          ],
+          "hours": [
+            {
+              "at": "2026-11-22T18:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 0,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-22T21:00",
+              "sky": "1",
+              "pty": "0",
+              "pop": 10,
+              "state": "clear",
+              "text": "맑음, 강수 없음"
+            },
+            {
+              "at": "2026-11-23T00:00",
+              "sky": "3",
+              "pty": "0",
+              "pop": 20,
+              "state": "partly",
+              "text": "구름많음, 강수 없음"
+            }
+          ],
+          "covered": [
+            "2026-11-22T18:00",
+            "2026-11-23T01:00"
+          ]
+        },
+        "meta": {
+          "base": "20261119 0800",
+          "forecast_range": [
+            "2026-11-19T09:00",
+            "2026-11-23T00:00"
+          ],
+          "requested": [
+            "2026-11-22T18:00",
+            "2026-11-23T07:00"
+          ],
+          "partial": true,
+          "estimated": true,
+          "estimate_note": "요청한 밤 시간대 중 2026-11-22T18:00 ~ 2026-11-23T01:00 만 예보가 있습니다. 나머지 시간은 날씨를 판단하지 않습니다",
+          "tool": "get_sky_forecast",
+          "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
+          "elapsed_ms": 2,
+          "api_calls": 0,
+          "cache_hits": 1
+        }
+      }
+    },
+    {
+      "check": "이미 지난 출발 시각 -> 지금 기준 + 추정 표시",
+      "tool": "get_drive_time",
+      "args": {
+        "from_lat": 37.56682420267543,
+        "from_lon": 126.978652258823,
+        "to_lat": 37.32329737803905,
+        "to_lon": 127.15511078687585,
+        "depart_at": "2026-11-19T08:59"
+      },
+      "expect": "ok",
+      "got": "ok",
+      "pass": true,
+      "note": "요청한 출발 시각(2026-11-19T08:59)이 이미 지나 지금 출발 기준으로 조회했습니다",
+      "response": {
+        "ok": true,
+        "data": {
+          "duration_min": 72,
+          "distance_km": 43.5,
+          "depart_at": "2026-11-19T11:09",
+          "arrive_at": "2026-11-19T12:21"
+        },
+        "meta": {
+          "requested_depart_at": "2026-11-19T08:59",
+          "estimated": true,
+          "estimate_note": "요청한 출발 시각(2026-11-19T08:59)이 이미 지나 지금 출발 기준으로 조회했습니다",
+          "tool": "get_drive_time",
+          "source": "카카오모빌리티 미래 운행 정보 길찾기",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 1
+        }
+      }
+    },
+    {
+      "check": "예보 범위 밖(2026-12-15) -> NO_FORECAST",
+      "tool": "get_sky_forecast",
+      "args": {
+        "lat": 37.32329737803905,
+        "lon": 127.15511078687585,
+        "date": "2026-12-15"
+      },
+      "expect": "NO_FORECAST",
+      "got": "NO_FORECAST",
+      "pass": true,
+      "note": "2026-12-15 밤은 단기예보 범위(2026-11-19 ~ 2026-11-23) 밖이라 날씨를 확인할 수 없습니다",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_FORECAST",
+          "message": "2026-12-15 밤은 단기예보 범위(2026-11-19 ~ 2026-11-23) 밖이라 날씨를 확인할 수 없습니다"
+        },
+        "meta": {
+          "forecast_range": [
+            "2026-11-19T09:00",
+            "2026-11-23T00:00"
+          ],
+          "base": "20261119 0800",
+          "tool": "get_sky_forecast",
+          "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
+          "elapsed_ms": 2,
+          "api_calls": 0,
+          "cache_hits": 1
+        }
+      }
+    },
+    {
+      "check": "검색 결과 없음 -> NO_RESULT",
+      "tool": "search_observation_sites",
+      "args": {
+        "query": "zzqx존재하지않는관측지qq"
+      },
+      "expect": "NO_RESULT",
+      "got": "NO_RESULT",
+      "pass": true,
+      "note": "'zzqx존재하지않는관측지qq' 검색 결과가 없습니다 (천문대 분류만)",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_RESULT",
+          "message": "'zzqx존재하지않는관측지qq' 검색 결과가 없습니다 (천문대 분류만)"
+        },
+        "meta": {
+          "tool": "search_observation_sites",
+          "source": "카카오 로컬 키워드 검색",
+          "elapsed_ms": 307,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "반경 안에 없음 -> NO_RESULT",
+      "tool": "search_observation_sites",
+      "args": {
+        "query": "천문대",
+        "origin_lat": 37.56682420267543,
+        "origin_lon": 126.978652258823,
+        "max_km": 1
+      },
+      "expect": "NO_RESULT",
+      "got": "NO_RESULT",
+      "pass": true,
+      "note": "'천문대' 검색 결과가 없습니다 (0~1.0km, 천문대 분류만)",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_RESULT",
+          "message": "'천문대' 검색 결과가 없습니다 (0~1.0km, 천문대 분류만)"
+        },
+        "meta": {
+          "tool": "search_observation_sites",
+          "source": "카카오 로컬 키워드 검색",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 4
+        }
+      }
+    },
+    {
+      "check": "현상 없음 -> NO_RESULT",
+      "tool": "get_astro_events",
+      "args": {
+        "year": 2026,
+        "month": 12,
+        "keyword": "없는현상xyz"
+      },
+      "expect": "NO_RESULT",
+      "got": "NO_RESULT",
+      "pass": true,
+      "note": "2026년 12월에 해당하는 천문현상이 없습니다 (검색어: 없는현상xyz)",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_RESULT",
+          "message": "2026년 12월에 해당하는 천문현상이 없습니다 (검색어: 없는현상xyz)"
+        },
+        "meta": {
+          "tool": "get_astro_events",
+          "source": "한국천문연구원 천문현상 정보 (공공데이터포털)",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 1
+        }
+      }
+    },
+    {
+      "check": "바다 한가운데 -> NO_ROUTE",
+      "tool": "get_drive_time",
+      "args": {
+        "from_lat": 37.56682420267543,
+        "from_lon": 126.978652258823,
+        "to_lat": 36.0,
+        "to_lon": 124.5
+      },
+      "expect": "NO_ROUTE",
+      "got": "NO_ROUTE",
+      "pass": true,
+      "note": "자동차 경로를 찾지 못했습니다 (code=103)",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_ROUTE",
+          "message": "자동차 경로를 찾지 못했습니다 (code=103)"
+        },
+        "meta": {
+          "tool": "get_drive_time",
+          "source": "카카오모빌리티 미래 운행 정보 길찾기",
+          "elapsed_ms": 300,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "잘못된 날짜 -> INVALID_INPUT",
+      "tool": "get_dark_windows",
+      "args": {
+        "lat": 37.5,
+        "lon": 127.0,
+        "dates": [
+          "2026-13-45"
+        ]
+      },
+      "expect": "INVALID_INPUT",
+      "got": "INVALID_INPUT",
+      "pass": true,
+      "note": "날짜 형식이 올바르지 않습니다: 2026-13-45 (YYYY-MM-DD)",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "날짜 형식이 올바르지 않습니다: 2026-13-45 (YYYY-MM-DD)"
+        },
+        "meta": {
+          "tool": "get_dark_windows",
+          "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "좌표 범위 밖 -> INVALID_INPUT",
+      "tool": "get_sky_forecast",
+      "args": {
+        "lat": 10.0,
+        "lon": 127.0,
+        "date": "2026-11-19"
+      },
+      "expect": "INVALID_INPUT",
+      "got": "INVALID_INPUT",
+      "pass": true,
+      "note": "입력값 확인 필요: lat",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "입력값 확인 필요: lat"
+        },
+        "meta": {
+          "tool": "get_sky_forecast",
+          "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "필수 인자 누락 -> MISSING_ARG",
+      "tool": "get_drive_time",
+      "args": {
+        "from_lat": 37.5
+      },
+      "expect": "MISSING_ARG",
+      "got": "MISSING_ARG",
+      "pass": true,
+      "note": "필수 입력 누락: from_lon, to_lat, to_lon",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "MISSING_ARG",
+          "message": "필수 입력 누락: from_lon, to_lat, to_lon"
+        },
+        "meta": {
+          "tool": "get_drive_time",
+          "source": "카카오모빌리티 미래 운행 정보 길찾기",
+          "elapsed_ms": 0,
+          "api_calls": 0,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "등록되지 않은 Tool -> INVALID_INPUT",
+      "tool": "no_such_tool",
+      "args": {},
+      "expect": "INVALID_INPUT",
+      "got": "INVALID_INPUT",
+      "pass": true,
+      "note": "등록되지 않은 Tool: no_such_tool",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "등록되지 않은 Tool: no_such_tool"
+        },
+        "meta": {
+          "tool": "no_such_tool"
+        }
+      }
+    },
+    {
+      "check": "키 없음 -> NO_API_KEY (출몰시각)",
+      "tool": "get_dark_windows",
+      "args": {
+        "lat": 37.5,
+        "lon": 127.0,
+        "dates": [
+          "2026-11-19"
+        ]
+      },
+      "expect": "NO_API_KEY",
+      "got": "NO_API_KEY",
+      "pass": true,
+      "note": "공공데이터포털 API 키가 설정되지 않았습니다",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_API_KEY",
+          "message": "공공데이터포털 API 키가 설정되지 않았습니다"
+        },
+        "meta": {
+          "tool": "get_dark_windows",
+          "source": "한국천문연구원 출몰시각 정보 (공공데이터포털)",
+          "elapsed_ms": 0,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "키 없음 -> NO_API_KEY (단기예보)",
+      "tool": "get_sky_forecast",
+      "args": {
+        "lat": 37.5,
+        "lon": 127.0,
+        "date": "2026-11-19"
+      },
+      "expect": "NO_API_KEY",
+      "got": "NO_API_KEY",
+      "pass": true,
+      "note": "공공데이터포털 API 키가 설정되지 않았습니다",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_API_KEY",
+          "message": "공공데이터포털 API 키가 설정되지 않았습니다"
+        },
+        "meta": {
+          "tool": "get_sky_forecast",
+          "source": "기상청 단기예보 조회서비스 (공공데이터포털)",
+          "elapsed_ms": 0,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "키 없음 -> NO_API_KEY (관측지 검색)",
+      "tool": "search_observation_sites",
+      "args": {
+        "query": "천문대"
+      },
+      "expect": "NO_API_KEY",
+      "got": "NO_API_KEY",
+      "pass": true,
+      "note": "카카오 REST API 키가 설정되지 않았습니다",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_API_KEY",
+          "message": "카카오 REST API 키가 설정되지 않았습니다"
+        },
+        "meta": {
+          "tool": "search_observation_sites",
+          "source": "카카오 로컬 키워드 검색",
+          "elapsed_ms": 0,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    },
+    {
+      "check": "키 없음 -> NO_API_KEY (이동 시간)",
+      "tool": "get_drive_time",
+      "args": {
+        "from_lat": 37.5,
+        "from_lon": 127.0,
+        "to_lat": 37.6,
+        "to_lon": 127.4
+      },
+      "expect": "NO_API_KEY",
+      "got": "NO_API_KEY",
+      "pass": true,
+      "note": "카카오 REST API 키가 설정되지 않았습니다",
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NO_API_KEY",
+          "message": "카카오 REST API 키가 설정되지 않았습니다"
+        },
+        "meta": {
+          "tool": "get_drive_time",
+          "source": "카카오모빌리티 미래 운행 정보 길찾기",
+          "elapsed_ms": 0,
+          "api_calls": 1,
+          "cache_hits": 0
+        }
+      }
+    }
+  ]
+}

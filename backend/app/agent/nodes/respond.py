@@ -131,6 +131,9 @@ def plan_payload(state: dict) -> tuple[dict, list[dict]]:
             "leave_by": c["leave_by"], "travel": c["travel"], "reasons": c["reasons"], "notes": c["notes"],
             "other_schedules_that_night": c.get("busy"),
             "targets": targets_brief(c.get("targets")),
+            "requested": [{"name": q["name"], "in_window": q["in_window"],
+                           **({"best_at": q["best_at"][11:16], "dir": q["dir"], "alt": q["alt"]} if q.get("best_at") else {"not_up": True})}
+                          for q in c.get("requested") or []] or None,
         })
     payload = {
         "conditions": {FIELD_LABEL.get(k, k): (GOAL_LABEL.get(v, v) if k == "goal" else v)
@@ -166,6 +169,10 @@ def _plan_template(p: dict) -> str:
                 lines.append(f'   철수 시한: {r["leave_by"][11:16]}')
             if r.get("targets"):
                 lines.append("   볼거리: " + ", ".join(f'{t["name"]}({t["dir"]} {t["best_at"]})' for t in r["targets"][:3]))
+            for q in r.get("requested") or []:
+                lines.append(f'   {q["name"]}: ' + (f'{q["best_at"]} {q["dir"]} {q["alt"]}°에서 보여요' if q["in_window"]
+                             else "그 밤에는 뜨지 않아요" if q.get("not_up")
+                             else f'관측 시간에는 낮아요 — {q["best_at"]}쯤 {q["dir"]} {q["alt"]}°로 가장 높아요'))
     else:
         lines.append("조건을 모두 만족하는 관측 후보를 찾지 못했어요.")
     if p["excluded"]:

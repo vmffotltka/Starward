@@ -182,7 +182,7 @@ function targetList(targets, { max = 6, title = "볼거리", sub = "이 시간�
 function targetCards(targets, max = 9) {
   if (!targets || !targets.length) return "";
   return `<div class="tgallery">${targets.slice(0, max).map((t) => `
-    <article class="tcard ${esc(t.kind)}">
+    <article class="tcard ${esc(t.kind)}${t.id ? " clickable" : ""}"${t.id ? ` data-id="${esc(t.id)}" role="button" tabindex="0"` : ""}>
       ${typeof skyThumb === "function" ? skyThumb(t, "big") : ""}
       <div class="tc-body">
         <div class="tc-k">${esc(KIND_LABEL[t.kind] || "")}<span class="how">${esc(t.how)}</span></div>

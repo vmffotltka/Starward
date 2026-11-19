@@ -95,7 +95,11 @@ function candidateCard(c, recommended) {
         ${recommended ? `<button class="sm gold save">저장</button>` : ""}
       </div>
     </div>
-    <div class="cand-time">${time}</div>`;
+    <div class="cand-time">${time}</div>
+    ${(c.requested || []).map((q) => `<div class="req ${q.in_window ? "ok" : "no"}">${skyThumb({ ...q, kind: "planet" }, "mini")}
+      <b>${esc(q.name)}</b> ${q.in_window ? `관측 시간 안에 보여요 · <span class="mono">${fmt.hm(q.best_at)}</span> ${esc(q.dir)} ${q.alt}°`
+        : q.not_up ? "이 밤에는 높이 뜨지 않아요"
+        : `관측 시간에는 낮아요 · <span class="mono">${fmt.hm(q.best_at)}</span>쯤 ${esc(q.dir)} ${q.alt}°로 가장 높아요`}</div>`).join("")}`;
   const sky = `${nightRibbon({ night: c.night, dark: c.dark, moon: c.moon_up || [], observe: c.observe, hours: c.weather?.hours, marks, legend: !recommended ? false : true })}
     <div class="facts">${facts.join("")}</div>`;
   const whyHtml = why.map((r) => `<div class="why">${esc(r)}</div>`).join("");
@@ -247,6 +251,7 @@ function renderResult(r, reuseMsg = null) {
     body.appendChild(box);
   }
   showSuggestions(body, r.suggestions);
+  if (r.intent === "PLAN" && typeof syncCond === "function") syncCond(r.conditions);
   const m = r.metrics;
   $metrics.innerHTML = [["소요", fmt.ms(m.elapsed_ms)], ["LLM", `${m.llm_calls}회`], ["Tool", `${m.tool_calls}회`],
     ["재계획", `${r.replan_count}회`]].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
@@ -317,7 +322,10 @@ async function sendStream(message) {
 }
 
 async function send(message) {
-  if (busy || !message.trim()) return;
+  if (busy) return;
+  message = withCond(message || "");          // 조건 칩에서 새로 고른 값이 있으면 함께 보낸다 (문장 없이 칩만 골라도 됨)
+  if (!message.trim()) return;
+  closeCondPop();
   busy = true;
   $send.disabled = true;
   $thread.querySelectorAll(".suggest").forEach((el) => el.remove());
@@ -361,8 +369,7 @@ async function send(message) {
 document.getElementById("composer").addEventListener("submit", (e) => { e.preventDefault(); send($input.value); });
 $input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($input.value); }
-});
-function resetView() {
+});function resetView() {
   $thread.querySelectorAll(".msg, .suggest").forEach((m) => m.remove());
   timeline.clear();
   $tlEmpty.hidden = false;
@@ -370,6 +377,9 @@ function resetView() {
 }
 function startNew() {
   if (busy) return;
+  Object.assign(COND, { date: null, depart: null, ret: null, origin: COND.origin?.lat ? COND.origin : null });   // 내 위치는 남긴다
+  condDirty = false;
+  drawCond();
   sessionId = null;
   store.del("sessionId");
   updateSessionLabel();
@@ -470,26 +480,143 @@ document.getElementById("prompts").innerHTML = PROMPTS.map(([k, q, c], i) =>
 document.getElementById("pi-chat").innerHTML = icon("chat");
 document.getElementById("pi-run").innerHTML = icon("log");
 
-// 내 위치 -> 지역 이름 -> 입력창에 '○○ 출발' 로 넣는다 (좌표는 보내지 않고, 사용자가 보고 고칠 수 있게 문장으로)
-const $locate = document.getElementById("locate");
-$locate.innerHTML = icon("loc");
-$locate.onclick = () => {
-  if (!navigator.geolocation) return toast("이 브라우저는 위치 정보를 지원하지 않아요", "warn");
-  $locate.disabled = true;
-  navigator.geolocation.getCurrentPosition(async (pos) => {
-    try {
-      const r = await api("GET", `/api/geo/region?lat=${pos.coords.latitude.toFixed(4)}&lon=${pos.coords.longitude.toFixed(4)}`);
-      const add = `${r.name} 출발`;
-      $input.value = $input.value.trim() ? `${$input.value.trim()} ${add}` : `오늘 밤 ${add}로 별 보러 가고 싶어`;
-      $input.focus();
-      toast(`출발지를 <b>${esc(r.name)}</b>(으)로 넣었어요`);
-    } catch (e) { toast(esc(e.message), "err"); }
-    $locate.disabled = false;
-  }, () => { toast("위치 권한이 없어 현재 위치를 가져오지 못했어요", "warn"); $locate.disabled = false; },
-  { timeout: 10000, maximumAge: 600000 });
-};
+// ------------------------------------------------------------ 입력 조건 칩: 날짜 · 출발지 · 출발 시각 · 귀가
+// 칩에서 고른 값은 다음 메시지 끝에 "(조건: …)" 으로 붙어 Agent 에 전달된다. Agent 가 이해한 조건이 돌아오면 칩도 그 값으로 맞춘다.
+const COND = { date: null, origin: null, depart: null, ret: null };
+let condDirty = false;
+const $cond = document.getElementById("cond-bar");
+const CHIPS = [["date", "cal", "날짜"], ["origin", "pin", "출발지"], ["depart", "car", "출발 시각"], ["ret", "home", "귀가"]];
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); const p = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+
+function condValue(k) {
+  const v = COND[k];
+  if (!v) return null;
+  if (k === "date") return v.label;
+  if (k === "origin") return v.name;
+  return k === "depart" ? `${v} 이후` : `${v} 전`;
+}
+function condSuffix() {
+  const parts = [];
+  if (COND.date) parts.push(COND.date.label);
+  if (COND.origin) parts.push(`${COND.origin.name} 출발`);
+  if (COND.depart) parts.push(`${COND.depart} 이후 출발`);
+  if (COND.ret) parts.push(`${COND.ret} 전 귀가`);
+  return parts.join(", ");
+}
+function withCond(message) {
+  if (!condDirty || !condSuffix()) return message;
+  condDirty = false;
+  drawCond();
+  return message.trim() ? `${message.trim()}\n(조건: ${condSuffix()})` : `${condSuffix()} 조건으로 별 보러 갈 계획 짜줘`;
+}
+function drawCond() {
+  $cond.innerHTML = CHIPS.map(([k, ic, label]) => {
+    const v = condValue(k);
+    return `<button type="button" class="cchip ${v ? "set" : ""}${condDirty && v ? " dirty" : ""}" data-k="${k}">${icon(ic)}<span class="cl">${label}</span>${v ? `<b>${esc(v)}</b><i class="cx" data-x="${k}" title="지우기">✕</i>` : ""}</button>`;
+  }).join("") + (condDirty ? `<span class="cnote">다음 메시지와 함께 전달돼요</span>` : "");
+  $cond.querySelectorAll(".cchip").forEach((b) => (b.onclick = (e) => {
+    if (e.target.dataset.x) { COND[e.target.dataset.x] = null; condDirty = true; drawCond(); return; }
+    openCondPop(b.dataset.k, b);
+  }));
+}
+function setCond(k, v) { COND[k] = v; condDirty = true; closeCondPop(); drawCond(); $input.focus(); }
+function closeCondPop() { document.querySelectorAll(".cpop").forEach((p) => p.remove()); }
+function openCondPop(k, chip) {
+  const open = document.querySelector(`.cpop[data-k="${k}"]`);
+  closeCondPop();
+  if (open) return;
+  const pop = document.createElement("div");
+  pop.className = "cpop";
+  pop.dataset.k = k;
+  const opt = (label, val) => `<button type="button" class="sm" data-v='${esc(JSON.stringify(val))}'>${label}</button>`;
+  if (k === "date") {
+    const sat = (() => { const d = new Date(); const add = (6 - d.getDay() + 7) % 7; return addDays(add); })();
+    pop.innerHTML = `<div class="cp-t">어느 밤에 볼까요?</div><div class="cp-opts">${opt("오늘 밤", { iso: addDays(0), label: "오늘 밤" })}${opt("내일 밤", { iso: addDays(1), label: "내일 밤" })}
+      ${opt("이번 토요일", { iso: sat, label: `${fmt.md(sat)} 토요일 밤` })}${opt("이번 주말 중", { iso: null, label: "이번 주말 밤 중" })}</div>
+      <div class="cp-row"><input type="date" id="cp-date" min="${addDays(0)}"><button type="button" class="sm gold" id="cp-ok">정하기</button></div>`;
+  } else if (k === "origin") {
+    pop.innerHTML = `<div class="cp-t">어디서 출발해요?</div><div class="cp-row"><input id="cp-place" placeholder="예: 서울, 강남역, 수원시" value="${esc(COND.origin?.name || "")}"><button type="button" class="sm gold" id="cp-ok">정하기</button></div>
+      <div class="cp-opts"><button type="button" class="sm" id="cp-here">${icon("loc")} 내 위치</button>${opt("서울", { name: "서울" })}${opt("수원", { name: "수원" })}${opt("인천", { name: "인천" })}</div>`;
+  } else {
+    const times = k === "depart" ? ["17:00", "18:00", "19:00", "20:00", "21:00"] : ["23:00", "00:00", "01:00", "02:00", "03:00", "04:00"];
+    pop.innerHTML = `<div class="cp-t">${k === "depart" ? "몇 시 이후에 출발할 수 있어요?" : "몇 시 전에 집에 와야 해요?"}</div>
+      <div class="cp-opts">${times.map((t) => opt(t, t)).join("")}</div><div class="cp-row"><input type="time" id="cp-time"><button type="button" class="sm gold" id="cp-ok">정하기</button></div>`;
+  }
+  $cond.appendChild(pop);
+  pop.style.left = `${chip.offsetLeft}px`;
+  pop.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => setCond(k, JSON.parse(b.dataset.v))));
+  const ok = pop.querySelector("#cp-ok");
+  if (ok) ok.onclick = () => {
+    if (k === "date") { const v = pop.querySelector("#cp-date").value; if (v) setCond(k, { iso: v, label: dayLabel(v) }); }
+    else if (k === "origin") { const v = pop.querySelector("#cp-place").value.trim(); if (v) setCond(k, { name: v }); }
+    else { const v = pop.querySelector("#cp-time").value; if (v) setCond(k, v); }
+  };
+  const here = pop.querySelector("#cp-here");
+  if (here) here.onclick = async () => {
+    here.disabled = true;
+    try { const p = await myLocation(); setCond("origin", { name: p.name.replace(/^내 위치 \((.*)\)$/, "$1"), lat: p.lat, lon: p.lon }); loadGuide(); }
+    catch (e) { toast(esc(e.message), "warn"); here.disabled = false; }
+  };
+  pop.querySelector("input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ok?.click(); } });
+  setTimeout(() => document.addEventListener("mousedown", function off(ev) {
+    if (!pop.contains(ev.target) && !ev.target.closest(".cchip")) { pop.remove(); document.removeEventListener("mousedown", off); }
+  }), 0);
+}
+// Agent 가 이해한 조건으로 칩을 맞춘다 (사용자가 문장으로 바꾼 조건도 칩에 보이게)
+function syncCond(conditions) {
+  if (!conditions) return;
+  const base = conditions["기준"] || {}, lim = conditions["제약"] || {};
+  if (base.origin && COND.origin?.name !== base.origin) COND.origin = { name: base.origin };
+  if (base.nights && base.nights.length) COND.date = { iso: base.nights[0], label: base.nights.length > 1 ? `${fmt.md(base.nights[0])} 외 ${base.nights.length - 1}밤` : dayLabel(base.nights[0]) };
+  if (lim.depart_after) COND.depart = lim.depart_after;
+  if (lim.return_by) COND.ret = lim.return_by;
+  condDirty = false;
+  drawCond();
+}
+drawCond();
+
+// ------------------------------------------------------------ 왼쪽 탭: 볼거리 가이드 / 대화
+const $guide = document.getElementById("guide-list");
+let guideData = null;
+function setSide(tab) {
+  document.querySelectorAll("[data-side]").forEach((b) => b.classList.toggle("on", b.dataset.side === tab));
+  $guide.hidden = tab !== "guide";
+  document.getElementById("guide-sub").hidden = tab !== "guide";
+  $convList.hidden = tab !== "conv";
+  document.getElementById("conv-foot").hidden = tab !== "conv";
+  store.set("sideTab", tab);
+}
+document.querySelectorAll("[data-side]").forEach((b) => (b.onclick = () => setSide(b.dataset.side)));
+
+async function loadGuide() {
+  const o = COND.origin?.lat ? COND.origin : { name: "서울", lat: 37.5665, lon: 126.978 };
+  const $sub = document.getElementById("guide-sub");
+  $sub.innerHTML = `<span>${esc(o.name)} 기준 · 앞으로 10일</span><button type="button" class="quiet sm" id="guide-here">${icon("loc")} 내 위치</button>`;
+  document.getElementById("guide-here").onclick = async () => {
+    try { const p = await myLocation(); COND.origin = { name: p.name.replace(/^내 위치 \((.*)\)$/, "$1"), lat: p.lat, lon: p.lon }; condDirty = true; drawCond(); loadGuide(); }
+    catch (e) { toast(esc(e.message), "warn"); }
+  };
+  try {
+    guideData = await api("GET", `/api/sky/upcoming?lat=${o.lat}&lon=${o.lon}&name=${encodeURIComponent(o.name)}`);
+    guideList($guide, guideData, { onOpen: (obj) => openSkyDetail(obj, { nights: guideData.nights, place: guideData.place, onPlan: planFromGuide }) });
+  } catch (e) { $guide.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+// 가이드에서 "이 밤 계획" → 날짜 칩을 그 밤으로, 출발지가 있으면 바로 보내고 없으면 출발지를 먼저 묻는다
+function planFromGuide(date, o) {
+  if (busy) return toast("지금 요청을 처리하는 중이에요", "warn");
+  COND.date = { iso: date, label: dayLabel(date) };
+  condDirty = true;
+  drawCond();
+  const msg = planPrompt(o);
+  if (COND.origin) { send(msg); return; }
+  $input.value = msg;
+  openCondPop("origin", $cond.querySelector('[data-k="origin"]'));
+  toast("출발지를 정하고 보내기를 누르면 그 밤 계획을 짜요");
+}
 document.querySelectorAll(".prompt").forEach((b) => (b.onclick = () => send(PROMPTS[b.dataset.i][1])));
 updateSessionLabel();
+setSide(store.get("sideTab") || "guide");
+loadGuide();
 
 // 메인 화면에서 넘어온 질문은 바로 실행
 const q = new URLSearchParams(location.search).get("q");

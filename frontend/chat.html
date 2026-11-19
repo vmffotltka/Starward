@@ -14,12 +14,18 @@
 <body>
   <main class="app">
     <div class="shell chat">
-      <aside class="pane sessions" aria-label="대화 목록">
-        <div class="pane-head"><h2>대화</h2><span class="sub mono" id="conv-count"></span>
-          <div class="right"><button class="sm gold" id="new-session" title="대화 맥락을 비우고 새로 시작">+ 새 대화</button></div>
+      <aside class="pane sessions" aria-label="볼거리 가이드와 대화 목록">
+        <div class="pane-head side-head">
+          <div class="tabs" role="tablist">
+            <button class="on" data-side="guide" role="tab">볼거리</button>
+            <button data-side="conv" role="tab">대화 <span class="mono" id="conv-count"></span></button>
+          </div>
+          <div class="right"><button class="sm gold" id="new-session" title="새 대화 (대화 맥락을 비우고 새로 시작)" aria-label="새 대화">+</button></div>
         </div>
-        <div class="pane-body" id="conv-list"><div class="empty">불러오는 중</div></div>
-        <div class="pane-foot sessions-foot"><button class="quiet sm" id="conv-clear">대화 전체 삭제</button></div>
+        <div class="side-sub" id="guide-sub"></div>
+        <div class="pane-body" id="guide-list"><div class="empty">이번 주 볼거리를 계산하는 중</div></div>
+        <div class="pane-body" id="conv-list" hidden><div class="empty">불러오는 중</div></div>
+        <div class="pane-foot sessions-foot" id="conv-foot" hidden><button class="quiet sm" id="conv-clear">대화 전체 삭제</button></div>
       </aside>
       <section class="pane gold chatpane" aria-label="관측 계획 대화">
         <div class="pane-head">
@@ -36,13 +42,13 @@
           </div>
         </div>
         <div class="pane-foot composer">
+          <div class="cond-bar" id="cond-bar" aria-label="계획 조건"></div>
           <form id="composer">
-            <button type="button" class="loc" id="locate" title="내 위치를 출발지로 넣기" aria-label="내 위치를 출발지로 넣기"></button>
             <textarea id="input" maxlength="1000" aria-label="메시지"
-              placeholder="예: 이번 주 금요일이나 토요일 밤에 별 보러 가고 싶어. 서울 출발, 새벽 2시 전 귀가"></textarea>
+              placeholder="예: 토성 보러 가고 싶어 · 이번 주말 밤에 별 보러 갈래"></textarea>
             <button class="gold" id="send" type="submit">보내기</button>
           </form>
-          <div class="hint">Enter 보내기 · Shift+Enter 줄바꿈 · ◎ 내 위치를 출발지로 · 후보는 카드의 ‘저장’ 또는 “1번 저장해줘”</div>
+          <div class="hint">Enter 보내기 · Shift+Enter 줄바꿈 · 위 칸의 조건은 메시지와 함께 전달돼요 · 후보는 카드의 ‘저장’ 또는 “1번 저장해줘”</div>
         </div>
       </section>
 

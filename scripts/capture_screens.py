@@ -108,6 +108,16 @@ async def sky(p):
     await p.shot("07_tonight_sky.png", 2)
 
 
+async def guide(p):
+    await p.goto(f"{WEB}/chat.html")
+    await p.js("localStorage.setItem('sideTab', 'guide'); true")
+    await p.goto(f"{WEB}/chat.html")
+    await p.wait("document.querySelector('#guide-list .gi .sky-thumb.done')", 40)
+    await p.js("document.querySelector('#guide-list .gi.planet').click(); true")
+    await p.wait("document.querySelector('.modal .sd-table') && document.querySelector('.sky-thumb.sky-hero.done')", 10)
+    await p.shot("08_sky_guide.png", 1.5)
+
+
 async def chat(p):
     await new_chat(p, Q_REPLAN)
     # 첫 추천 카드가 보이도록 대화를 맞춘다
@@ -153,7 +163,7 @@ async def toolfail(p):
     await p.shot("06_tool_failure_no_forecast.png")
 
 
-SHOTS = {"home": home, "sky": sky, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
+SHOTS = {"home": home, "sky": sky, "guide": guide, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
 
 
 async def main(names):

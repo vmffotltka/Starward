@@ -232,6 +232,26 @@ def run(a: Args, stats: CallStats) -> dict:
               source="천체 위치 계산 (PyEphem, 로컬)")
 
 
+def _alias(name: str) -> list[str]:
+    """요청 문장에서 찾을 이름: '플레이아데스 성단 (M45, 좀생이별)' -> 플레이아데스, M45, 좀생이별"""
+    base = name.split(" (")[0]
+    inner = name[name.find("(") + 1:name.find(")")].split(", ") if "(" in name else []
+    first = base.split()[0]
+    return list(dict.fromkeys([base, first, *inner]))
+
+
+def find_requested(message: str) -> list[dict]:
+    """사용자가 보고 싶다고 말한 천체 (예: '목성 보러 가고 싶어' -> jupiter). '달빛' 같은 말은 달로 보지 않는다."""
+    msg = message or ""
+    found = []
+    catalog = [(k, n) for _, k, n, *_ in PLANETS] + [(k, n) for k, n, *_ in DEEP_SKY] + [(k, n) for k, n, *_ in CONSTELLATIONS]
+    for key, name in catalog:
+        # '화성시', '화성에서 출발'처럼 지명으로 쓴 경우는 천체로 보지 않는다
+        if any(a and a in msg and f"{a}시" not in msg and f"{a}에서 출발" not in msg for a in _alias(name)):
+            found.append({"key": key, "name": name.split(" (")[0]})
+    return found[:3]
+
+
 def bodies_at(lat: float, lon: float, at) -> list[dict]:
     """하늘 지도용: 그 시각 행성·달의 적경·적위(J2000, 도)와 밝기. (화면 표시용, Tool 아님)"""
     obs = ephem.Observer()

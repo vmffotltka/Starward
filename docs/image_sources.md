@@ -31,3 +31,9 @@
 - [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) — BSD-3-Clause. 별자리 선(`constellations.lines.json`),
   별자리 이름(한국어 포함, `constellations.json`), 별 목록(`stars.6.json`, 5등급보다 밝은 별만 사용).
 - 별자리 그림과 하늘 지도는 이 좌표로 화면에서 직접 그린다 (사진 아님).
+
+## 볼거리 설명
+
+- 한국어 위키백과 문서 요약 (REST `page/summary`, CC BY-SA 4.0) — 행성·달·성단·성운·은하·별자리·밝은 별 49개.
+  `frontend/data/sky_info.json` 에 문서 제목·링크와 함께 저장하고, 볼거리 상세 화면에 문서 이름·링크·라이선스를 함께 표시한다.
+  다시 받기: `python scripts/fetch_sky_assets.py info`
