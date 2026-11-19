@@ -51,6 +51,22 @@
 | F3022 | Tool | RAG 검색 Tool | 한국어 위키백과 관측 문서 45개 Chroma 색인, 지식 질문에 선택, 근거 문서·출처 제시, 색인 없으면 `NO_INDEX`. **※ 2회차 Vector DB 는 다른 도메인이라 이 도메인 질문에 쓸 수 없어, 같은 구조(문서 수집 → 분할 → 임베딩 → Chroma)로 천체 관측 문서를 새로 색인함** | 심화 | `tools/astro_guide.py`, `rag/`, `scripts/build_rag_index.py` | rag_check 8/8, deep_vs_base |
 | F3023 | Tool | 캘린더 연동 Tool | 일정 조회·등록(plan_id 만), 로컬 구현체 → Google Calendar 교체, 조회 일정을 제약 판단에 반영 | 심화 | `tools/schedule.py`, `calendar_sync/` | calendar_check 12/12 |
 
+### 2.1 확장 요구사항 (명세 2.6 "아이디어를 요구사항에 추가" — 필수·심화 기능을 바꾸지 않고 덧붙인 것)
+
+필수 F3001~F3019 와 심화 F3020~F3023 이 모두 동작한 뒤 추가했다. 확장 기능은 필수 실행 흐름(분석 → 계획 → 실행 → 판단 → 응답)과
+세 필수 Tool, 실행 기록 구조를 바꾸지 않으며, 확장을 빼도 필수·심화 검증 결과는 같다.
+
+| 번호 | 분류 | 요구사항명 | 상세 | 우선순위 | 구현 | 검증 |
+|---|---|---|---|---|---|---|
+| X3001 | Tool | 볼거리 계산 Tool | `get_sky_targets` (로컬 계산 툴, PyEphem): 관측지·관측 구간에 실제로 높이 뜨는 행성·별자리·성단·밝은 별, 가장 높은 시각·방향·고도. 관측 계획은 판단 뒤 `targets` 단계에서 추천 후보에만, 사실 조회는 밤마다. 요청에 천체 이름이 있으면 그 관측 시간에 보이는지 확인 | 확장 | `tools/sky_targets.py`, `nodes/targets.py` | tools_check 26/26 (볼거리 3건) |
+| X3002 | Agent | 답변 스트리밍·후속 질문 | 응답 문장을 조각 단위로 화면에 스트리밍(실행 로그에는 남기지 않음), 응답과 병렬로 LLM 후속 질문 생성 → 규칙으로 거름, 실패 시 규칙 제안 | 확장 | `agent/llm.py`, `agent/suggest.py`, `api/chat.py` | scenarios (LLM 호출 수 +1 반영) |
+| X3003 | 계획 | 일정 짜기 | 출발지 → 들를 곳 → 관측지 → 들를 곳 → 귀가지, 구간마다 그 시각 출발 실측 이동 시간으로 시간표 계산(관측 시작에서 거꾸로·철수 뒤 앞으로), 지도 표시, 계획에 저장 | 확장 | `api/trips.py`, `frontend/js/trip.js` | 화면 확인 |
+| X3004 | UI | 대화 목록 | 대화 저장·다시 열기·삭제·전체 삭제, 대화 맥락도 저장해 서버를 다시 켜도 이어짐 (실행 로그와 별도 저장) | 확장 | `storage/conversations.py`, `api/conversations.py` | api_server_check, 화면 |
+| X3005 | UI | 볼거리·천문대·밤하늘 페이지 | 10밤 볼거리(사진·위키백과 설명·천문현상), 주변 천문대 지도·오늘 밤 그곳 하늘, 하늘 시뮬레이터(달빛·박명·광공해·구름으로 맨눈 한계 등급 계산). 모두 플래너 계획 요청으로 이어짐 | 확장 | `api/sky.py`, `api/maps.py`, `frontend/*.html` | 스크린샷 07~12 |
+| X3006 | UI | 지도·장소 | 네이버 지도(선택)로 경로 표시, 계획 수정 시 장소 검색·지도에서 고르기, 내 위치 | 확장 | `frontend/js/map.js`, `api/maps.py` | 스크린샷 01·02·11 |
+
+확장 기능의 외부 출처·이용 조건은 [api_sources.md](api_sources.md) 7~11번과 [image_sources.md](image_sources.md) 에 기록했다 (NF3007).
+
 ## 3. 비기능적 요구사항
 
 | 번호 | 분류 | 요구사항 | 이 프로젝트의 처리 |
@@ -61,7 +77,7 @@
 | NF3004 | 안정성 | 재계획 상한 | `MAX_REPLAN=3`, 같은 전략 재사용 금지, Worker 재시도 상한 `WORKER_MAX_RETRY=2` |
 | NF3005 | 성능 | 응답 시간 | 대표 요청 4~16초(재계획 3회 최악 약 23초), 관측지별 병렬 호출·캐시·결과 재사용, 화면은 SSE 로 진행 상황 실시간 표시 |
 | NF3006 | 구조 | 모듈 분리 | `frontend/` ↔ `backend/`, Agent(`agent/nodes/*`)·Tool(`tools/*`)·이벤트·저장소·로깅 Agent 파일 분리 |
-| NF3007 | 법·윤리 | 출처와 이용 조건 | [api_sources.md](api_sources.md), [rag_sources.md](rag_sources.md) (위키백과 CC BY-SA, 응답에 출처 링크) |
+| NF3007 | 법·윤리 | 출처와 이용 조건 | [api_sources.md](api_sources.md) (외부 API 11종·오픈 데이터), [rag_sources.md](rag_sources.md) (위키백과 CC BY-SA, 응답에 출처 링크), [image_sources.md](image_sources.md) (사진 저작자·라이선스, 설명 출처) |
 
 ## 4. 기획 검증 결과와 설계 변경
 

@@ -1,0 +1,280 @@
+[
+  {
+    "check": "정상 실행 -> '정상', 진단 LLM 호출 없음",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "같은 입력 반복 호출 -> 이상(repeat_call) + 진단",
+    "pass": true,
+    "note": "진단 측: 메인 Agent 실행",
+    "data": {
+      "run_id": "syn-5c26cb54",
+      "session_id": "d2606ec5f490",
+      "verdict": "이상",
+      "warning_count": 1,
+      "created_at": "2026-11-19T12:03:15",
+      "diagnosed_at": "2026-11-19T12:03:16",
+      "result": {
+        "verdict": "이상",
+        "warnings": [
+          {
+            "rule": "repeat_call",
+            "label": "같은 Tool 을 같은 입력으로 반복 호출",
+            "detail": [
+              {
+                "call": "search_observation_sites|{\"exclude_ids\": [], \"observatory_only\": false, \"query\": \"별마로천문대\", \"size\": 1}",
+                "count": 2,
+                "seqs": [
+                  12,
+                  32
+                ]
+              }
+            ]
+          }
+        ],
+        "warning_count": 1,
+        "unknown_rules": [],
+        "rules": {
+          "repeat_call": {
+            "status": "warn",
+            "detail": [
+              {
+                "call": "search_observation_sites|{\"exclude_ids\": [], \"observatory_only\": false, \"query\": \"별마로천문대\", \"size\": 1}",
+                "count": 2,
+                "seqs": [
+                  12,
+                  32
+                ]
+              }
+            ]
+          },
+          "excessive_replan": {
+            "status": "pass",
+            "detail": {
+              "replan_count": 0,
+              "max": 3,
+              "limit_hit": false,
+              "repeated_strategy": [],
+              "seqs": []
+            }
+          },
+          "unplanned_call": {
+            "status": "pass",
+            "detail": [],
+            "plan": [
+              "get_dark_windows",
+              "get_schedule",
+              "get_sky_forecast",
+              "get_sky_targets",
+              "search_observation_sites"
+            ]
+          },
+          "unanswered_call": {
+            "status": "pass",
+            "detail": {}
+          },
+          "response_mismatch": {
+            "status": "pass",
+            "detail": []
+          }
+        },
+        "event_count": 34
+      },
+      "diagnosis": {
+        "ok": true,
+        "side": "메인 Agent 실행",
+        "diagnosis": "같은 Tool인 search_observation_sites를 같은 입력으로 두 번 호출하여 중복 호출이 발생했습니다. 중복 호출을 방지하도록 실행 흐름을 조정하거나 캐싱을 도입해야 합니다."
+      }
+    }
+  },
+  {
+    "check": "계획에 없던 Tool 호출 -> 이상(unplanned_call) + 진단",
+    "pass": true,
+    "note": "",
+    "data": {
+      "run_id": "syn-e0de0c25",
+      "session_id": "d2606ec5f490",
+      "verdict": "이상",
+      "warning_count": 1,
+      "created_at": "2026-11-19T12:03:16",
+      "diagnosed_at": "2026-11-19T12:03:17",
+      "result": {
+        "verdict": "이상",
+        "warnings": [
+          {
+            "rule": "unplanned_call",
+            "label": "계획에 없던 Tool 호출",
+            "detail": [
+              {
+                "tool": "get_astro_events",
+                "seq": 32
+              }
+            ]
+          }
+        ],
+        "warning_count": 1,
+        "unknown_rules": [],
+        "rules": {
+          "repeat_call": {
+            "status": "pass",
+            "detail": []
+          },
+          "excessive_replan": {
+            "status": "pass",
+            "detail": {
+              "replan_count": 0,
+              "max": 3,
+              "limit_hit": false,
+              "repeated_strategy": [],
+              "seqs": []
+            }
+          },
+          "unplanned_call": {
+            "status": "warn",
+            "detail": [
+              {
+                "tool": "get_astro_events",
+                "seq": 32
+              }
+            ],
+            "plan": [
+              "get_dark_windows",
+              "get_schedule",
+              "get_sky_forecast",
+              "get_sky_targets",
+              "search_observation_sites"
+            ]
+          },
+          "unanswered_call": {
+            "status": "pass",
+            "detail": {}
+          },
+          "response_mismatch": {
+            "status": "pass",
+            "detail": []
+          }
+        },
+        "event_count": 34
+      },
+      "diagnosis": {
+        "ok": true,
+        "side": "메인 Agent 실행",
+        "diagnosis": "계획 단계에서 get_astro_events 호출이 포함되지 않았으나 실행 중에 호출되어 계획과 실행 불일치가 발생했습니다. 계획에 get_astro_events를 추가하거나 호출을 제거하여 계획과 실행을 일치시켜야 합니다."
+      }
+    }
+  },
+  {
+    "check": "재계획 과다(상한 도달) -> 이상(excessive_replan) + 진단",
+    "pass": true,
+    "note": "replan=3",
+    "data": {
+      "run_id": "82bb8e9a056d",
+      "session_id": "7045ae159b7b",
+      "verdict": "이상",
+      "warning_count": 1,
+      "created_at": "2026-11-19T12:03:50",
+      "diagnosed_at": "2026-11-19T12:03:51",
+      "result": {
+        "verdict": "이상",
+        "warnings": [
+          {
+            "rule": "excessive_replan",
+            "label": "재계획 과다 (상한 도달 또는 같은 전략 반복)",
+            "detail": {
+              "replan_count": 3,
+              "max": 3,
+              "limit_hit": true,
+              "repeated_strategy": [],
+              "seqs": [
+                62,
+                109,
+                168
+              ]
+            }
+          }
+        ],
+        "warning_count": 1,
+        "unknown_rules": [],
+        "rules": {
+          "repeat_call": {
+            "status": "pass",
+            "detail": []
+          },
+          "excessive_replan": {
+            "status": "warn",
+            "detail": {
+              "replan_count": 3,
+              "max": 3,
+              "limit_hit": true,
+              "repeated_strategy": [],
+              "seqs": [
+                62,
+                109,
+                168
+              ]
+            }
+          },
+          "unplanned_call": {
+            "status": "pass",
+            "detail": [],
+            "plan": [
+              "get_astro_events",
+              "get_dark_windows",
+              "get_drive_time",
+              "get_schedule",
+              "get_sky_forecast",
+              "get_sky_targets",
+              "search_observation_sites"
+            ]
+          },
+          "unanswered_call": {
+            "status": "pass",
+            "detail": {}
+          },
+          "response_mismatch": {
+            "status": "pass",
+            "detail": []
+          }
+        },
+        "event_count": 253
+      },
+      "diagnosis": {
+        "ok": true,
+        "side": "Planner",
+        "diagnosis": "재계획이 최대 횟수에 도달했으며, 달빛 문제로 인해 여러 전략을 시도했으나 모두 실패했습니다. Planner가 달빛과 날씨 예보 불확실성을 충분히 고려하지 못해 재계획이 반복되었습니다. 달빛 영향과 예보 불확실성을 더 효과적으로 반영하는 계획 수립 로직 개선이 필요합니다."
+      }
+    }
+  },
+  {
+    "check": "근거 이벤트 없음 -> '판정 불가' (이상 없음 아님), LLM 없음",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "Tool 호출은 있는데 계획 이벤트 없음 -> '판정 불가'",
+    "pass": true,
+    "note": "[\"unplanned_call\"]",
+    "data": null
+  },
+  {
+    "check": "진단 실패 -> 판정·경고는 그대로, 진단만 실패 기록",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "진단은 판정과 분리 저장 (경고 수에 섞이지 않음)",
+    "pass": true,
+    "note": "",
+    "data": null
+  },
+  {
+    "check": "메인 Agent 가 직전 판정을 참조 (evaluation_referenced 이벤트)",
+    "pass": true,
+    "note": "[{\"run_id\": \"syn-59051946\", \"verdict\": \"이상\", \"warnings\": [\"repeat_call\"], \"diagnosis\": null}]",
+    "data": null
+  }
+]

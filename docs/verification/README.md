@@ -1,18 +1,20 @@
 # 검증 결과 (명세 4장)
 
-- 실행일: 2026-11-18 (1일차), 모델 `gpt-4.1-mini` (SSAFY GMS), 외부 API 실제 호출
-- 모든 확인은 스크립트로 다시 실행할 수 있고, 결과는 이 폴더의 JSON 으로 남는다. 화면 캡처는 [`../screenshots/`](../screenshots/).
+- 최종 실행일: 2026-11-19 12:02~12:07 (2일차, 확장 기능 추가 후 전체 재실행), 모델 `gpt-4.1-mini` (SSAFY GMS), 외부 API 실제 호출
+- 1일차(11-18) 결과 파일도 이 폴더에 남겨 두었다 (`*_20261118_*.json`). 모든 확인은 스크립트로 다시 실행할 수 있다. 화면 캡처는 [`../screenshots/`](../screenshots/).
+- 확장 기능(X3001~X3006, [요구사항 정의서 2.1](../requirements.md))을 더한 뒤에도 필수·심화 검증은 모두 같은 기준으로 통과했다.
+  달라진 점은 요청당 LLM 호출이 1회 늘어난 것(후속 질문 X3002, 응답과 병렬)과 관측 계획 끝에 `targets` 단계가 생긴 것이다.
 
 | 영역 | 스크립트 | 결과 | 증빙 |
 |---|---|---|---|
 | 기획 검증 (2.7) | `scripts/check_apis.py` | 외부 API 5종 + GMS 호출 성공 | [plan_check.md](plan_check.md), `api_check_*.json` |
-| 4.1 Tool | `scripts/verify_tools.py` | **23/23** | `tools_check_20261118_1417.json` |
-| 4.2 메인 Agent | `scripts/run_scenarios.py`, `backend/tests/*` | 시나리오 **10/10**, 단위 테스트 11/11 | `scenarios_20261118_1606.json`, [agent_graph.md](agent_graph.md), [sample_run_log.md](sample_run_log.md) |
-| 4.3~4.5 로깅·계획·서버 | `scripts/verify_api.py` (서버 실행 중) | **26/26** | `api_server_check_20261118_1606.json` |
-| 4.6 F3020 | `scripts/verify_logging_eval.py` | **9/9** | `logging_eval_check_20261118_1331.json` |
-| 4.6 F3021 | `scripts/verify_planner_worker.py`, `scripts/compare_modes.py` | **17/17** + 구조 비교 | `planner_worker_check_20261118_1605.json`, [mode_comparison.md](mode_comparison.md) |
-| 4.6 F3022 | `scripts/verify_rag.py` | **8/8** | `rag_check_20261118_1343.json` |
-| 4.6 F3023 | `scripts/verify_calendar.py`, `scripts/verify_calendar_google.py` | **12/12** + 실계정 **7/7** | `calendar_check_20261118_1354.json`, `calendar_google_check_20261118_1512.json` |
+| 4.1 Tool | `scripts/verify_tools.py` | **26/26** (볼거리 Tool 3건 포함) | `tools_check_20261119_1202.json` |
+| 4.2 메인 Agent | `scripts/run_scenarios.py`, `backend/tests/*` | 시나리오 **10/10**, 단위 테스트 **11/11** | `scenarios_20261119_1204.json`, [agent_graph.md](agent_graph.md), [sample_run_log.md](sample_run_log.md) |
+| 4.3~4.5 로깅·계획·서버 | `scripts/verify_api.py` (서버 실행 중) | **26/26** | `api_server_check_20261119_1207.json` |
+| 4.6 F3020 | `scripts/verify_logging_eval.py` | **9/9** | `logging_eval_check_20261119_1203.json` |
+| 4.6 F3021 | `scripts/verify_planner_worker.py`, `scripts/compare_modes.py` | **17/17** + 구조 비교 | `planner_worker_check_20261119_1204.json`, [mode_comparison.md](mode_comparison.md) |
+| 4.6 F3022 | `scripts/verify_rag.py` | **8/8** | `rag_check_20261119_1202.json` |
+| 4.6 F3023 | `scripts/verify_calendar.py`, `scripts/verify_calendar_google.py` | **12/12** + 실계정 **7/7** (11-18) | `calendar_check_20261119_1202.json`, `calendar_google_check_20261118_1512.json` |
 | 4.9 심화 vs 필수 비교 | `scripts/compare_deep.py`, `scripts/compare_modes.py` | F3020~F3023 모두 비교 | [deep_vs_base.md](deep_vs_base.md), [mode_comparison.md](mode_comparison.md) |
 
 ## 4.1 Tool 확인 (F3001 ~ F3004)
@@ -83,16 +85,18 @@
 
 | # | 요청 | 경우 | 기대 동작 | 실제 결과 (재계획 / LLM / Tool / 시간) |
 |---|---|---|---|---|
-| R1 | 오늘 밤 별마로천문대에서 별 보고 싶어. 새벽 4시까지 있을 수 있어 | 한 번에 충족 | 00:57~04:00 충족 | answered (0 / 3 / 4 / 9.4s) — 기대와 같음 |
-| R2 | 오늘이나 내일 밤 서울에서 출발해서 별 보고 새벽 2시 전엔 집에 와야 해 | 재계획 | 달 때문에 불충족 → 목표 낮추기 | answered (1 / 3 / 27 / 15.7s) — 18:50~01:20 달빛 무관 관측 추천 |
-| R3 | 아무 날이나 좋으니 서울에서 출발해서 별 보고 밤 8시까지는 집에 와야 해 | 상한 도달 | 3회 후 중단, 조건 조정 안내 | limit_reached (3 / 3 / 77 / 20.8s) — 다른 날짜 → 목표 낮추기 → 가까운 관측지 |
-| R3b | (R3, `MAX_REPLAN=1`) | 상한 설정 | 1회 후 중단 | limit_reached (1) |
-| R3c | 금요일 밤 서울 출발, 은하수, 저녁 7시 반 전 귀가 | 바꿀 조건 없음 | 재계획 없이 이유 안내 | exhausted (0) — "완전히 어두운 시간이 45분뿐 (19:30 전까지)" |
-| R4 | 12월 쌍둥이자리 유성우 보러 가고 싶어. 서울 출발이야 | Tool 실패 | 예보 실패에도 진행, 날씨 미확인 | partial (0 / 3 / 9) — `NO_FORECAST` ×3, 12/14 21:52~06:04 조건부 추천 |
-| R5 | 안녕! 이거 어떻게 쓰는 거야? | Tool 불필요 | 계획 건너뜀 | chat (Tool 0) |
-| R6 | 새벽 2시 전엔 돌아와야 해 | 되묻기 | Tool 호출 전 되묻기 | asked (Tool 0) |
-| R7 | 내일 밤 서울 출발 별 보러 갈래 → 귀가는 새벽 1시까지로 바꿔줘 | 맥락 유지 | 귀가만 갱신 | answered — 출발지 유지, return_by 01:00 |
-| R8 | 오늘 서울 월몰 몇 시야? | 사실 조회 | 출몰시각만 | answered (Tool 1) — "11/19 01:02" |
+| R1 | 오늘 밤 별마로천문대에서 별 보고 싶어. 새벽 4시까지 있을 수 있어 | 한 번에 충족 | 달 진 뒤 ~04:00 충족 | answered (0 / 4 / 5 / 10.4s) — 기대와 같음, 볼거리 함께 제시 |
+| R2 | 오늘이나 내일 밤 서울에서 출발해서 별 보고 새벽 2시 전엔 집에 와야 해 | 재계획 | 달 때문에 불충족 → 목표 낮추기 | answered (1 / 4 / 36 / 20.5s) — 달빛 무관 관측으로 3곳 추천 |
+| R3 | 아무 날이나 좋으니 서울에서 출발해서 별 보고 밤 8시까지는 집에 와야 해 | 상한 도달 | 3회 후 중단, 조건 조정 안내 | limit_reached (3 / 4 / 77 / 23.9s) — 다른 날짜 → 목표 낮추기 → 가까운 관측지 |
+| R3b | (R3, `MAX_REPLAN=1`) | 상한 설정 | 1회 후 중단 | limit_reached (1 / 4 / 33 / 10.5s) |
+| R3c | 금요일 밤 서울 출발, 은하수, 저녁 7시 반 전 귀가 | 바꿀 조건 없음 | 재계획 없이 이유 안내 | exhausted (0 / 4 / 8 / 6.6s) — 완전히 어두운 시간이 귀가 전에 부족 |
+| R4 | 12월 쌍둥이자리 유성우 보러 가고 싶어. 서울 출발이야 | Tool 실패 | 예보 실패에도 진행, 날씨 미확인 | partial (0 / 4 / 12 / 9.3s) — `NO_FORECAST`, 극대일 밤 조건부 추천 |
+| R5 | 안녕! 이거 어떻게 쓰는 거야? | Tool 불필요 | 계획 건너뜀 | chat (0 / 3 / 0 / 2.3s) |
+| R6 | 새벽 2시 전엔 돌아와야 해 | 되묻기 | Tool 호출 전 되묻기 | asked (0 / 1 / 0 / 1.4s) |
+| R7 | 내일 밤 서울 출발 별 보러 갈래 → 귀가는 새벽 1시까지로 바꿔줘 | 맥락 유지 | 귀가만 갱신 | answered (1 / 4 / 23 / 8.9s) — 출발지 유지, return_by 01:00 |
+| R8 | 오늘 서울 월몰 몇 시야? | 사실 조회 | 출몰시각만 | answered (0 / 4 / 1 / 3.9s) |
+
+LLM 호출 4회 = 의도 분석 1 + 계획 1 + 응답 문장 1 + 후속 질문 1(확장 X3002, 응답과 병렬). 1일차 결과(LLM 3회)는 `scenarios_20261118_1606.json`.
 
 ### 기대와 실제가 달랐던 경우와 수정
 
@@ -113,9 +117,9 @@
 | NF3002 | 화면에 키·오류 상세 노출 | `/api/health` 는 bool 만, 오류는 사용자 메시지만 (스크린샷 05, 422 응답에 Traceback 없음) |
 | NF3003 | Tool 실패 시 서비스 유지 | R4(예보 실패), 키 없는 서버(스크린샷 05), Tool 키 제거 테스트 모두 응답 반환 |
 | NF3004 | 재계획 상한 | R3·R3b 상한에서 정지, Worker 재시도 상한 2 |
-| NF3005 | 응답 시간 | 대표 요청 1.2 ~ 15.7초, 최악(재계획 3회) 약 25초 (Google 캘린더 조회·출발/귀가 이동 시간 실측 포함). 진행 상황을 SSE 로 실시간 표시 |
-| NF3006 | 모듈 분리 | `frontend/` ↔ `backend/`, `agent/nodes/*`, `tools/*`, `events/`, `logging_agent/`, `storage/` |
-| NF3007 | 출처·이용 조건 | [../api_sources.md](../api_sources.md), [../rag_sources.md](../rag_sources.md) |
+| NF3005 | 응답 시간 | 대표 요청 1.4 ~ 20.5초, 최악(재계획 3회) 약 24초 (Google 캘린더 조회·출발/귀가 이동 시간 실측 포함). 진행 단계를 SSE 로 실시간 표시하고, 응답 문장은 생성되는 대로 스트리밍 |
+| NF3006 | 모듈 분리 | `frontend/` ↔ `backend/`, `agent/nodes/*`, `tools/*`, `events/`, `logging_agent/`, `storage/`, `api/*` |
+| NF3007 | 출처·이용 조건 | [../api_sources.md](../api_sources.md) (외부 API 11종·오픈 데이터, 호출 한도·약관), [../rag_sources.md](../rag_sources.md), [../image_sources.md](../image_sources.md) (사진 저작자·라이선스, 설명 출처) |
 
 ## 4.9 제출 전 점검
 
@@ -125,6 +129,7 @@
 - [x] 요구사항 정의서·Agent 설계 문서·Tool 정의서·API 명세서·소스코드·실행 로그 샘플·README
 - [ ] 3일차 셀프 체크리스트 (배포 후 진행)
 - [x] `api_sources.md` 의 호출 한도·라이선스 (각 콘솔에서 확인 후 기입, 기상청은 출처표시 의무 → 화면에 표시)
+- [x] 확장 기능 추가 후 전체 재검증 (11-19), 비교·실행 로그 샘플·API 문서 화면 재생성, 확장 출처(NF3007) 기록
 
 ## 다시 실행하기
 
@@ -139,6 +144,8 @@
 .\.venv\Scripts\python.exe scripts\compare_modes.py
 .\.venv\Scripts\python.exe scripts\verify_rag.py
 .\.venv\Scripts\python.exe scripts\verify_calendar.py
+.\.venv\Scripts\python.exe scripts\compare_deep.py; .\.venv\Scripts\python.exe scripts\gen_sample_log.py
+.\.venv\Scripts\python.exe scripts\capture_screens.py      # 스크린샷 (정적 서버 5500 도 실행 중이어야 함)
 ```
 
 ## 추가: F3023 Google Calendar 실계정 확인 (2026-11-18 15:12)

@@ -1,0 +1,65 @@
+[
+  {
+    "check": "RAG Tool 정의 (로컬 서버 API 툴)",
+    "pass": true,
+    "note": "외부 API 로 확인할 수 없는 천체·관측 지식을 물을 때 호출한다. 예: 유성우가 생기는 원리, 은하수·성…",
+    "data": null
+  },
+  {
+    "check": "Tool 직접 호출: 근거 문단·출처 반환",
+    "pass": true,
+    "note": "쌍둥이자리 유성군(0.533) / 유성우(0.51) / 사분의자리 유성우(0.509)",
+    "data": null
+  },
+  {
+    "check": "지식 질문 → RAG 선택·근거 표시: 쌍둥이자리 유성우는 왜 생기는 거",
+    "pass": true,
+    "note": "intent=FACT plan=['search_astro_guide']",
+    "data": {
+      "reply": "쌍둥이자리 유성우는 소행성 3200 파에톤에서 유래하는 유성우입니다. 이는 혜성에서 기원하지 않는 주요 유성군 중 하나입니다(쌍둥이자리 유성군 문서 근거).\n\n근거 문서 (천체 관측 지식 Vector DB (한국어 위키백과, Chroma)):\n- 쌍둥이자리 유성군: https://ko.wikipedia.org/wiki/%EC%8C%8D%EB%91%A5%EC%9D%B4%EC%9E%90%EB%A6%AC_%EC%9C%A0%EC%84%B1%EA%B5%B0\n- 유성우: https://ko.wikipedia.org/wiki/%EC%9C%A0%EC%84%B1%EC%9A%B0\n- 사자자리 유성군: https://ko.wikipedia.org/wiki/%EC%82%AC%EC%9E%90%EC%9E%90%EB%A6%AC_%EC%9C%A0%EC%84%B1%EA%B5%B0\n- 오리온자리: https://ko.wikipedia.org/wiki/%EC%98%A4%EB%A6%AC%EC%98%A8%EC%9E%90%EB%A6%AC",
+      "plan": [
+        "search_astro_guide"
+      ]
+    }
+  },
+  {
+    "check": "지식 질문 → RAG 선택·근거 표시: 광공해가 뭐야? 별 보는 데 왜 ",
+    "pass": true,
+    "note": "intent=FACT plan=['search_astro_guide']",
+    "data": {
+      "reply": "광공해는 인간이 만든 과도한 빛으로 밤하늘이 밝아져 별이 잘 보이지 않는 현상입니다. 이 때문에 천체관측과 별사진 촬영이 방해받고, 자연 상태에서는 수천 개의 별과 은하수가 보이지만 광공해 지역에서는 거의 보이지 않게 됩니다. (출처: 한국어 위키백과 '광공해')\n\n근거 문서 (천체 관측 지식 Vector DB (한국어 위키백과, Chroma)):\n- 광공해: https://ko.wikipedia.org/wiki/%EA%B4%91%EA%B3%B5%ED%95%B4",
+      "plan": [
+        "search_astro_guide"
+      ]
+    }
+  },
+  {
+    "check": "지식 질문 → RAG 선택·근거 표시: 초보가 쌍안경으로 볼 만한 천체 ",
+    "pass": true,
+    "note": "intent=FACT plan=['search_astro_guide']",
+    "data": {
+      "reply": "초보가 쌍안경으로 볼 만한 천체 정보는 제공된 자료에 없습니다. 출처: 한국어 위키백과(보현산천문대)\n\n근거 문서 (천체 관측 지식 Vector DB (한국어 위키백과, Chroma)):\n- 보현산천문대: https://ko.wikipedia.org/wiki/%EB%B3%B4%ED%98%84%EC%82%B0%EC%B2%9C%EB%AC%B8%EB%8C%80",
+      "plan": [
+        "search_astro_guide"
+      ]
+    }
+  },
+  {
+    "check": "관측 계획 요청에는 RAG 를 쓰지 않음",
+    "pass": true,
+    "note": "plan=['search_observation_sites', 'get_dark_windows', 'get_sky_forecast', 'get_schedule', 'get_sky_targets']",
+    "data": null
+  },
+  {
+    "check": "색인 없음 → NO_INDEX",
+    "pass": true,
+    "note": "아직 관측 지식 문서를 모으지 못했습니다 (색인 없음: scripts/build_rag_index.py 실행 필요)",
+    "data": null
+  },
+  {
+    "check": "색인 없음 → '아직 모으지 못했다' 응답",
+    "pass": true,
+    "note": "그 질문에 답할 관측 지식 자료를 아직 모으지 못했어요. (지식 문서 색인이 없음 — 관리자가 `scripts/build_rag_index.py",
+    "data": null
+  }
+]

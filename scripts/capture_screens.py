@@ -128,6 +128,14 @@ async def simulator(p):
     await p.shot("09_sky_simulator.png", 2)
 
 
+async def apidocs(p):
+    await p.goto("http://localhost:8000/docs")
+    await p.wait("document.querySelectorAll('.opblock').length > 20", 30)
+    await p.call("Emulation.setDeviceMetricsOverride", width=W, height=2600, deviceScaleFactor=1, mobile=False)
+    await p.shot("04_api_docs.png", 2)
+    await p.call("Emulation.setDeviceMetricsOverride", width=W, height=H, deviceScaleFactor=1, mobile=False)
+
+
 async def pages(p):
     await p.goto(f"{WEB}/guide.html")
     await p.js("localStorage.removeItem('place'); true")
@@ -190,7 +198,7 @@ async def toolfail(p):
     await p.shot("06_tool_failure_no_forecast.png")
 
 
-SHOTS = {"home": home, "sky": sky, "guide": guide, "simulator": simulator, "pages": pages, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
+SHOTS = {"home": home, "sky": sky, "guide": guide, "simulator": simulator, "pages": pages, "apidocs": apidocs, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
 
 
 async def main(names):

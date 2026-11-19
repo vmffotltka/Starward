@@ -4,44 +4,44 @@
     "scenario": "R1 한 번에 충족",
     "status": "answered",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "plan": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 4,
-    "ms": 9931,
-    "flow": "analyze → plan → execute → judge → respond"
+    "tool": 5,
+    "ms": 10942,
+    "flow": "analyze → plan → execute → judge → targets → respond"
   },
   {
     "config": "단일 Agent",
     "scenario": "R2 재계획",
     "status": "answered",
     "replan": 1,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "plan": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 27,
-    "ms": 14803,
-    "flow": "analyze → plan → execute → judge → replan → execute → judge → respond"
+    "tool": 36,
+    "ms": 22010,
+    "flow": "analyze → plan → execute → judge → replan → execute → judge → targets → respond"
   },
   {
     "config": "단일 Agent",
     "scenario": "R3 상한 도달",
     "status": "limit_reached",
     "replan": 3,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "plan": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 77,
-    "ms": 25824,
+    "ms": 29840,
     "flow": "analyze → plan → execute → judge → replan → execute → judge → replan → execute → judge → replan → execute → judge → respond"
   },
   {
@@ -49,29 +49,29 @@
     "scenario": "R4 예보 범위 밖",
     "status": "partial",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "plan": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 9,
-    "ms": 11023,
-    "flow": "analyze → plan → execute → judge → respond"
+    "tool": 12,
+    "ms": 12950,
+    "flow": "analyze → plan → execute → judge → targets → respond"
   },
   {
     "config": "단일 Agent",
     "scenario": "R8 사실 조회",
     "status": "answered",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "plan": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 1,
-    "ms": 4735,
+    "ms": 4725,
     "flow": "analyze → plan → execute → judge → respond"
   },
   {
@@ -79,14 +79,14 @@
     "scenario": "T1 관측지 오타",
     "status": "exhausted",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "plan": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 2,
-    "ms": 5160,
+    "ms": 7095,
     "flow": "analyze → plan → execute → judge → respond"
   },
   {
@@ -94,41 +94,41 @@
     "scenario": "R1 한 번에 충족",
     "status": "answered",
     "replan": 0,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 4,
-    "ms": 5959,
-    "flow": "analyze → planner → worker → verify → judge → respond"
+    "tool": 5,
+    "ms": 7354,
+    "flow": "analyze → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 켬)",
     "scenario": "R2 재계획",
     "status": "answered",
     "replan": 1,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 27,
-    "ms": 13781,
-    "flow": "analyze → planner → worker → verify → judge → replan → planner → worker → verify → judge → respond"
+    "tool": 36,
+    "ms": 20062,
+    "flow": "analyze → planner → worker → verify → judge → replan → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 켬)",
     "scenario": "R3 상한 도달",
     "status": "limit_reached",
     "replan": 3,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 77,
-    "ms": 24102,
+    "ms": 27355,
     "flow": "analyze → planner → worker → verify → judge → replan → planner → worker → verify → judge → replan → planner → worker → verify → judge → replan → planner → worker → verify → judge → respond"
   },
   {
@@ -136,28 +136,28 @@
     "scenario": "R4 예보 범위 밖",
     "status": "partial",
     "replan": 0,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 8,
-    "ms": 9039,
-    "flow": "analyze → planner → worker → verify → judge → respond"
+    "tool": 11,
+    "ms": 11228,
+    "flow": "analyze → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 켬)",
     "scenario": "R8 사실 조회",
     "status": "answered",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "planner": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 1,
-    "ms": 4475,
+    "ms": 5328,
     "flow": "analyze → planner → worker → verify → judge → respond"
   },
   {
@@ -165,56 +165,56 @@
     "scenario": "T1 관측지 오타",
     "status": "answered",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "worker": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 5,
-    "ms": 7514,
-    "flow": "analyze → planner → worker → verify → judge → respond"
+    "tool": 6,
+    "ms": 9476,
+    "flow": "analyze → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 끔)",
     "scenario": "R1 한 번에 충족",
     "status": "answered",
     "replan": 0,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 4,
-    "ms": 6665,
-    "flow": "analyze → planner → worker → verify → judge → respond"
+    "tool": 5,
+    "ms": 7702,
+    "flow": "analyze → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 끔)",
     "scenario": "R2 재계획",
     "status": "answered",
     "replan": 1,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 27,
-    "ms": 14572,
-    "flow": "analyze → planner → worker → verify → judge → replan → planner → worker → verify → judge → respond"
+    "tool": 36,
+    "ms": 20578,
+    "flow": "analyze → planner → worker → verify → judge → replan → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 끔)",
     "scenario": "R3 상한 도달",
     "status": "limit_reached",
     "replan": 3,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 77,
-    "ms": 24753,
+    "ms": 27181,
     "flow": "analyze → planner → worker → verify → judge → replan → planner → worker → verify → judge → replan → planner → worker → verify → judge → replan → planner → worker → verify → judge → respond"
   },
   {
@@ -222,28 +222,28 @@
     "scenario": "R4 예보 범위 밖",
     "status": "partial",
     "replan": 0,
-    "llm": 2,
+    "llm": 3,
     "llm_by_node": {
       "analyze": 1,
-      "respond": 1
+      "respond": 2
     },
-    "tool": 8,
-    "ms": 9394,
-    "flow": "analyze → planner → worker → verify → judge → respond"
+    "tool": 11,
+    "ms": 11242,
+    "flow": "analyze → planner → worker → verify → judge → targets → respond"
   },
   {
     "config": "Planner·Worker (Worker LLM 끔)",
     "scenario": "R8 사실 조회",
     "status": "answered",
     "replan": 0,
-    "llm": 3,
+    "llm": 4,
     "llm_by_node": {
       "analyze": 1,
       "planner": 1,
-      "respond": 1
+      "respond": 2
     },
     "tool": 1,
-    "ms": 4578,
+    "ms": 6063,
     "flow": "analyze → planner → worker → verify → judge → respond"
   },
   {
@@ -256,7 +256,7 @@
       "analyze": 1
     },
     "tool": 2,
-    "ms": 2083,
+    "ms": 3214,
     "flow": "analyze → planner → worker → verify → planner → respond"
   }
 ]

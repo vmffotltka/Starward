@@ -107,6 +107,8 @@
 |---|---|
 | 병합된 조건(기준·선호·제약), 직전 추천 후보 요약(번호·관측지·밤·관측 구간·판정·이동), 이미 본 관측지 id, 최근 대화 6턴, 마지막 저장 계획 id | Tool 원본 응답, API 키, 오류 상세 |
 
+- 보관 위치: 서버 메모리 + 대화 저장소(`conversations.memory_json`, SQLite). 서버를 다시 켜도 같은 세션이면 저장된 맥락을 불러온다.
+  실행 로그(로깅 Agent 소유)와는 따로 저장하며, 대화를 지우면 맥락도 함께 지운다.
 - 갱신: `analyze` 가 **바뀐 조건만** 출력 → 기존 조건에 덮어씀(`merge`), 취소한 조건은 `clear_fields`, 새 요청이면 `reset`.
 - "같은 날 다른 관측지로" → 날짜·출발지·귀가 시각 유지 + `exclude_previous_sites` 로 이미 본 관측지 제외.
 - PLAN 일 때만 조건을 저장한다 (FACT 질문의 장소가 계획 조건을 오염시키지 않게).
@@ -137,7 +139,8 @@
 | Planner | FACT 의 Tool 선택(질문마다 필요한 Tool 이 다름), 규칙에 없는 Worker 보고(되물을지/계속할지) | 관측 계획(작업 목록이 정해져 있음), 재계획 전략 선택(judge 규칙), 지목한 관측지 못 찾음(되묻기 규칙), 로깅 Agent 이상 판정(재구성 규칙) |
 | Worker | `NO_RESULT`·`NO_ROUTE`·`INVALID_INPUT` 이고 고칠 수 있는 인자가 남은 실패 → 재시도/건너뜀/계획 변경 요청 | 정상 경로(0회), 치명적 실패(`NO_API_KEY`·`AUTH_ERROR`·`RATE_LIMIT`), 필수 인자 누락(`MISSING_ARG`), 고칠 인자가 없는 실패, `WORKER_LLM=off` |
 | 로깅 Agent | 규칙 판정에서 경고가 나온 실행의 원인 진단 | 수집·저장, 정상·판정 불가 실행, 실행 중 검증(`verify`) |
+| (응답 단계, 두 구조 공통) | 의도 분석 1회, 계획 Tool 선택 1회(단일 구조·FACT), 응답 문장 1회, 후속 질문 1회(확장 X3002 — 응답과 병렬, 실행 흐름을 바꾸지 않음) | 되묻기·저장·캘린더 등록(규칙 응답), 볼거리 계산(`targets`, 규칙), 후속 질문이 실패하면 규칙 제안으로 대신 |
 
 - Worker 재시도는 **같은 Tool** 로만, 상한(`WORKER_MAX_RETRY=2`) 안에서. LLM 이 고정 인자를 바꾸자고 하면 규칙으로 거부하고 Planner 에 보고.
 - Worker 가 해결하지 못한 실패는 `escalation` 으로 Planner 에 전달 → Planner 가 재계획(되묻기 / 나머지로 계속)에 반영.
-- 비교 결과: [verification/mode_comparison.md](verification/mode_comparison.md) — 재계획 횟수 동일, LLM 호출 3 → 2(관측 계획), 오타 관측지는 Worker LLM 으로만 해결.
+- 비교 결과: [verification/mode_comparison.md](verification/mode_comparison.md) — 단일 구조와 Planner·Worker 의 재계획 횟수·LLM 호출 수·응답 시간, Worker LLM 켬/끔 비교.
