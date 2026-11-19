@@ -31,6 +31,8 @@ def api(method: str, path: str, **kw):
 
 
 def main() -> int:
+    import os
+    os.environ["SAVE_CONVERSATIONS"] = "off"      # 이 프로세스 안에서 직접 부르는 run_turn 은 화면 대화 목록에 남기지 않음
     from app.config import now_kst
     print(f"== 서버 API 확인 ({BASE}) ==\n")
 
@@ -109,7 +111,7 @@ def main() -> int:
     check("계획: 삭제", api("GET", f'/api/plans/{p1["id"]}').status_code == 404)
 
     # ---------------------------------------------------------------- 스트리밍
-    events, result = [], None
+    events, result, sid3 = [], None, None
     with requests.post(BASE + "/api/chat/stream", json={"message": "안녕! 사용법 알려줘"}, stream=True, timeout=120) as s:
         kind = None
         for line in s.iter_lines(decode_unicode=True):
@@ -121,6 +123,8 @@ def main() -> int:
                     events.append(data)
                 elif kind == "result":
                     result = data
+                elif kind == "session":
+                    sid3 = data["session_id"]
     check("스트리밍: 실행 이벤트 실시간 수신 후 최종 결과", bool(events) and result and result["status"] == "chat",
           f"이벤트 {len(events)}건")
 
@@ -137,6 +141,11 @@ def main() -> int:
     r = run_turn(None, "안녕")
     unsub()
     check("분리: 로깅 Agent 가 고장 나도 메인 Agent 정상 응답", r["status"] == "chat", f"status={r['status']}")
+
+    # 검증 요청이 화면의 대화 목록에 남지 않게 정리 (실행 로그는 검증 근거라 남긴다)
+    for s_id in (sid, sid2, sid3):
+        if s_id:
+            api("DELETE", f"/api/conversations/{s_id}")
 
     out = ROOT / "docs" / "verification" / f"api_server_check_{now_kst():%Y%m%d_%H%M}.json"
     out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -131,10 +131,11 @@ def plan_payload(state: dict) -> tuple[dict, list[dict]]:
             "leave_by": c["leave_by"], "travel": c["travel"], "reasons": c["reasons"], "notes": c["notes"],
             "other_schedules_that_night": c.get("busy"),
             "targets": targets_brief(c.get("targets")),
-            "requested": [{"name": q["name"], "in_window": q["in_window"],
-                           **({"best_at": q["best_at"][11:16], "dir": q["dir"], "alt": q["alt"]} if q.get("best_at") else {"not_up": True})}
-                          for q in c.get("requested") or []] or None,
         })
+        if c.get("requested"):           # 사용자가 천체를 콕 집어 말한 경우에만 키를 넣는다 (없으면 LLM 이 그 줄을 쓰지 않게)
+            rec_out[-1]["requested"] = [{"name": q["name"], "in_window": q["in_window"],
+                                         **({"best_at": q["best_at"][11:16], "dir": q["dir"], "alt": q["alt"]} if q.get("best_at") else {"not_up": True})}
+                                        for q in c["requested"]]
     payload = {
         "conditions": {FIELD_LABEL.get(k, k): (GOAL_LABEL.get(v, v) if k == "goal" else v)
                        for k, v in state["conditions"].items()},
