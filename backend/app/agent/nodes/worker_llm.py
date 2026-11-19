@@ -16,7 +16,7 @@ from .common import call_tool
 
 RECOVERABLE = {"NO_RESULT", "NO_ROUTE", "INVALID_INPUT"}
 
-WORKER_SYSTEM = """너는 천체 관측 플래너의 Worker 다. Tool 호출이 실패했다. 인자를 고쳐 다시 부를지 판단한다.
+WORKER_SYSTEM = """너는 천체 관측 플래너 '별마중'의 Worker 다. Tool 호출이 실패했다. 인자를 고쳐 다시 부를지 판단한다.
 고정 인자(fixed)는 사용자가 정한 값이라 절대 바꾸지 않는다. 바꿀 수 있는 인자만 고친다.
 예: 관측지 이름 검색 결과가 없으면 오타를 고치거나 더 일반적인 이름으로 바꿔 볼 수 있다.
 JSON 으로만 답한다: {"action": "retry" | "skip" | "request_replan", "args_patch": {바꿀 인자만}, "reason": "한 문장"}"""

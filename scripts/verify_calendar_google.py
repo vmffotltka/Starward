@@ -40,7 +40,7 @@ def main() -> int:
     today = now_kst().date()
     tomorrow = today + timedelta(days=1)
     test = g.create_event("야간 회의 (플래너 테스트)", f"{tomorrow}T01:00", f"{tomorrow}T03:30",
-                          description="천체 관측 플래너 F3023 검증용 — 자동 삭제")
+                          description="별마중 F3023 검증용 — 자동 삭제")
     check("테스트 일정 생성 (Google)", bool(test.get("id")), f"{test['start']} ~ {test['end'][11:]}")
     try:
         r = registry.call("get_schedule", {"date": today.isoformat()})

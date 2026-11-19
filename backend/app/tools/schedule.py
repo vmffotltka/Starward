@@ -44,7 +44,7 @@ def register_calendar(a: RegisterArgs, stats: CallStats) -> dict:
     start = p.get("depart_at") or p["observe_start"]
     end = p.get("return_at") or p["observe_end"]
     desc = (f"관측 {p['observe_start'][11:16]}~{p['observe_end'][11:16]} · {p.get('site_address') or ''}\n"
-            f"{p.get('site_url') or ''}\n천체 관측 플래너 계획 #{p['id']}")
+            f"{p.get('site_url') or ''}\n별마중 관측 계획 #{p['id']}")
     provider = get_provider()
     try:
         ev = provider.create_event(title=f"🔭 {p['title']}", start=start, end=end,

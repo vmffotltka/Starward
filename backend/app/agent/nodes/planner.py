@@ -15,7 +15,7 @@ from ..llm import LLMError, chat_json
 from .common import TOOL_PURPOSE, max_replan, traced
 from .plan import build_exec, choose_tools_llm, missing_location, rule_plan, validate_plan
 
-PLANNER_ESC_SYSTEM = """너는 천체 관측 플래너의 Planner 다. Worker 가 해결하지 못한 Tool 실패 보고를 받았다.
+PLANNER_ESC_SYSTEM = """너는 천체 관측 플래너 '별마중'의 Planner 다. Worker 가 해결하지 못한 Tool 실패 보고를 받았다.
 사용자에게 다시 물어야 하는지(ask_user), 그 작업 결과 없이 나머지로 계속 진행할지(continue) 고른다.
 JSON 으로만 답한다: {"action": "ask_user" | "continue", "reason": "한 문장"}"""
 

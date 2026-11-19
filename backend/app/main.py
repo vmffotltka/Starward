@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="천체 관측 플래너 API",
+    title="별마중 (Starward) — 천체 관측 플래너 API",
     description="달 없는 어두운 시간 × 맑은 하늘 × 이동 시간을 계산해 별 관측 계획을 추천하는 Agent 서비스",
     version="1.0.0",
     lifespan=lifespan,

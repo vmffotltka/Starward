@@ -26,7 +26,7 @@ except ImportError:      # 없으면 받은 그대로 저장
 ROOT = Path(__file__).resolve().parents[1]
 IMG_DIR = ROOT / "frontend" / "img" / "sky"
 DATA_DIR = ROOT / "frontend" / "data"
-UA = {"User-Agent": "StargazingPlanner/1.0 (SSAFY student project; educational use)"}
+UA = {"User-Agent": "Starward/1.0 (SSAFY student project; educational use)"}
 WIKI = "https://en.wikipedia.org/w/api.php"
 CELESTIAL = "https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/data/"
 THUMB = 400

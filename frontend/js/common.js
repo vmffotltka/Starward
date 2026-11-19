@@ -281,14 +281,15 @@ function renderHeader(active) {
   const item = (key, href, ic, label) =>
     `<a href="${href}" class="${active === key ? "active" : ""}"${active === key ? ' aria-current="page"' : ""}>${icon(ic)}<span class="lbl">${label}</span></a>`;
   header.innerHTML = `
-    <a class="brand" href="index.html" aria-label="천체 관측 플래너 홈">
+    <a class="brand" href="index.html" aria-label="별마중 홈">
       <svg viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="18" fill="none" stroke="rgba(196,210,255,.35)"/>
-        <g stroke="#cfe0ff" stroke-width="1.1" fill="none" opacity=".85"><path d="M9 26 L16 18 L23 21 L29 11"/></g>
-        <g fill="#fff"><circle cx="9" cy="26" r="1.5"/><circle cx="16" cy="18" r="1.8"/><circle cx="23" cy="21" r="1.5"/></g>
-        <path d="M29 7.5l1.3 2.7 2.7 1.3-2.7 1.3L29 15.5l-1.3-2.7L25 11.5l2.7-1.3z" fill="#f3c66d"/>
+        <defs><linearGradient id="bm-road" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8ccfff" stop-opacity=".25"/><stop offset="1" stop-color="#ffe0a0"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="18.5" fill="#0d1636" stroke="rgba(246,201,107,.45)"/>
+        <path d="M7 33 C 13 27, 15 22, 22 19 S 27 14, 27.5 12.5" fill="none" stroke="url(#bm-road)" stroke-width="2.2" stroke-linecap="round"/>
+        <g fill="#dfe8ff"><circle cx="11" cy="12" r="0.9"/><circle cx="15.5" cy="8.5" r="0.7"/><circle cx="33" cy="22" r="0.8"/></g>
+        <path d="M29 4.8l1.5 3.4 3.4 1.5-3.4 1.5L29 14.6l-1.5-3.4L24.1 9.7l3.4-1.5z" fill="#f6c96b"/>
       </svg>
-      <span class="wm">천체 관측 플래너<small>STARGAZING PLANNER</small></span>
+      <span class="wm">별마중<small>STARWARD</small></span>
     </a>
     <nav aria-label="주요 화면">
       ${item("home", "index.html", "home", "홈")}

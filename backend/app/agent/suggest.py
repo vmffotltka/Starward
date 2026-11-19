@@ -12,7 +12,7 @@ import re
 from ..calendar_sync.providers import enabled as calendar_enabled
 from .llm import LLMError, chat_json
 
-FOLLOW_SYSTEM = """너는 '천체 관측 플래너'의 후속 질문 추천기다. 사용자가 방금 받은 결과를 보고, 사용자가 바로 이어서 보낼 만한 요청 3개를 만든다.
+FOLLOW_SYSTEM = """너는 천체 관측 플래너 '별마중'의 후속 질문 추천기다. 사용자가 방금 받은 결과를 보고, 사용자가 바로 이어서 보낼 만한 요청 3개를 만든다.
 
 규칙
 - 사용자가 직접 입력하는 말투의 짧은 한국어 요청문 (20자 안팎, 최대 35자). 예: "토성 고리는 몇 배율이면 보여?", "토요일 밤으로 다시 찾아줘"
