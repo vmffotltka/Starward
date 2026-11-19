@@ -118,6 +118,16 @@ async def guide(p):
     await p.shot("08_sky_guide.png", 1.5)
 
 
+async def simulator(p):
+    await p.goto(f"{WEB}/index.html")
+    await p.wait("typeof openSkySim === 'function' && SKY.data", 30)
+    # 달 없는 12월 초 저녁, 어두운 관측지 — 은하수와 백조자리
+    await p.js("openSkySim({lat: 37.1983, lon: 128.4868, name: '별마로천문대', date: '2026-12-08', at: '2026-12-08T19:30',"
+               " focus: {key: 'Cyg', name: '백조자리'}, bortle: 2, bortleNote: '추정'}); true")
+    await p.wait("document.getElementById('sim-info') && document.getElementById('sim-info').innerText.includes('맨눈')", 30)
+    await p.shot("09_sky_simulator.png", 2)
+
+
 async def chat(p):
     await new_chat(p, Q_REPLAN)
     # 첫 추천 카드가 보이도록 대화를 맞춘다
@@ -163,7 +173,7 @@ async def toolfail(p):
     await p.shot("06_tool_failure_no_forecast.png")
 
 
-SHOTS = {"home": home, "sky": sky, "guide": guide, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
+SHOTS = {"home": home, "sky": sky, "guide": guide, "simulator": simulator, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
 
 
 async def main(names):

@@ -123,11 +123,22 @@ def fetch_sky() -> dict:
         cons[f["id"]] = {"ko": n.get("ko") or n.get("name"), "en": n.get("name"), "rank": int(n.get("rank", 3)),
                          "center": [ra(c[0]), round(c[1], 3)],
                          "lines": [[[ra(p[0]), round(p[1], 3)] for p in seg] for seg in f["geometry"]["coordinates"]]}
-    bright = [[ra(s["geometry"]["coordinates"][0]), round(s["geometry"]["coordinates"][1], 3), s["properties"]["mag"],
-               float(s["properties"].get("bv") or 0.6)]
-              for s in stars if s["properties"]["mag"] <= 5.0]
-    print(f"  별자리 {len(cons)}개, 별 {len(bright)}개 (5등급 이하)")
-    return {"constellations": cons, "stars": bright,
+    # 6등급(맨눈 한계)까지 — 하늘 시뮬레이터가 하늘 밝기에 따라 보이는 별만 고른다
+    bright = [[ra(s["geometry"]["coordinates"][0]), round(s["geometry"]["coordinates"][1], 2), round(s["properties"]["mag"], 2),
+               round(float(s["properties"].get("bv") or 0.6), 2)]
+              for s in stars if s["properties"]["mag"] <= 6.0]
+    bright.sort(key=lambda s: s[2])
+    # 은하수 윤곽: ol1(가장 옅은 바깥) ~ ol5(가장 짙은 안쪽) 다각형. 점 수를 줄여 가볍게
+    mw = get(CELESTIAL + "mw.json")["features"]
+    milky = []
+    for f in mw:
+        polys = f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]]
+        for poly in polys:
+            # 고리 여러 개 = 바깥 윤곽 + 안쪽 암흑대(구멍). 화면에서 even-odd 로 칠해 암흑대가 비게 한다
+            rings = [[[ra(p[0]), round(p[1], 2)] for p in ring[::2 if len(ring) > 120 else 1]] for ring in poly if len(ring) >= 4]
+            milky.append({"level": int(str(f["id"])[-1]) if str(f["id"])[-1].isdigit() else 1, "rings": rings})
+    print(f"  별자리 {len(cons)}개, 별 {len(bright)}개 (6등급 이하), 은하수 {len(milky)}단계 · 고리 {sum(len(m['rings']) for m in milky)}개")
+    return {"constellations": cons, "stars": bright, "milky_way": milky,
             "source": "d3-celestial (Olaf Frohn), BSD-3-Clause — https://github.com/ofrohn/d3-celestial"}
 
 
@@ -198,6 +209,10 @@ def write_doc(images: dict) -> None:
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     import sys
+    if "sky" in sys.argv[1:]:           # 별·별자리·은하수만 다시 받기
+        print("별자리·별·은하수")
+        (DATA_DIR / "sky_data.json").write_text(json.dumps(fetch_sky(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return
     if "info" in sys.argv[1:]:          # 설명만 다시 받기
         print("설명 (한국어 위키백과)")
         (DATA_DIR / "sky_info.json").write_text(json.dumps(fetch_info(), ensure_ascii=False, indent=1), encoding="utf-8")

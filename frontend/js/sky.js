@@ -144,7 +144,7 @@ function guideList(el, data, { onOpen } = {}) {
 }
 
 // 상세: 사진·그림, 설명(한국어 위키백과), 밤별로 언제 어디에 뜨는지, 그 밤 계획 짜기
-function openSkyDetail(o, { nights = [], place = "서울", onPlan } = {}) {
+function openSkyDetail(o, { nights = [], place = "서울", onPlan, lat = null, lon = null } = {}) {
   const info = SKY.info[infoKey(o)];
   const by = Object.fromEntries(o.nights.map((n) => [n.date, n]));
   const best = bestNight(o, nights);
@@ -158,7 +158,8 @@ function openSkyDetail(o, { nights = [], place = "서울", onPlan } = {}) {
       <td class="mono">${v ? `${fmt.hm(v.best_at)} · ${esc(v.dir)} ${v.alt}°` : "낮게 떠서 어려움"}</td>
       <td class="mono">${v ? `${fmt.hm(v.visible[0])}–${fmt.hm(v.visible[1])}` : "-"}</td>
       <td class="moon">${m ? `<span class="mw">${moonGlyph(m.illumination, m.waxing)}<span>${Math.round(m.illumination * 100)}%</span></span>` : "-"}<div class="dim">${moonless}</div></td>
-      <td>${v && onPlan ? `<button type="button" class="sm" data-plan="${n.date}">이 밤 계획</button>` : ""}</td></tr>`;
+      <td class="acts">${v && lat != null && typeof openSkySim === "function" ? `<button type="button" class="sm quiet" data-sky="${n.date}" title="이 밤 하늘에서 보기">${icon("star")} 하늘</button>` : ""}
+        ${v && onPlan ? `<button type="button" class="sm" data-plan="${n.date}">이 밤 계획</button>` : ""}</td></tr>`;
   }).join("");
   const body = `<div class="sd">
       <div class="sd-visual">${skyThumb(o, "sky-hero")}
@@ -176,10 +177,17 @@ function openSkyDetail(o, { nights = [], place = "서울", onPlan } = {}) {
   return modal({
     title: esc(shortName(o.name)), body, wide: true, cancelText: "닫기",
     confirmText: onPlan && best ? `${fmt.md(best)} 밤에 보러 가는 계획 짜기 →` : "닫기",
-    onOpen: (root) => root.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => {
-      root.querySelector('[data-act="cancel"]').click();
-      onPlan(b.dataset.plan, o);
-    })),
+    onOpen: (root) => {
+      root.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => {
+        root.querySelector('[data-act="cancel"]').click();
+        onPlan(b.dataset.plan, o);
+      }));
+      root.querySelectorAll("[data-sky]").forEach((b) => (b.onclick = () => {
+        const v = by[b.dataset.sky];
+        openSkySim({ lat, lon, name: place, date: b.dataset.sky, at: v.best_at,
+          focus: { key: o.key, name: shortName(o.name), ra: o.ra, dec: o.dec }, bortle: 5, bortleNote: "교외 하늘로 가정" });
+      }));
+    },
     onConfirm: () => { if (onPlan && best) setTimeout(() => onPlan(best, o), 200); },
   });
 }

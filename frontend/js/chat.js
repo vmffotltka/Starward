@@ -118,6 +118,7 @@ function candidateCard(c, recommended) {
     </div>
     <div class="cpanel" data-p="trip">
       <div class="trip-tools"><span class="dim">${c.origin ? `${esc(c.origin.name)} 출발 · 귀가 기준` : "출발지 없이 관측지 기준"}</span>
+        <button class="sm see-sky">${icon("star")} 이 밤 하늘 보기</button>
         <button class="sm edit-trip">${icon("car")} 일정 짜기 <span class="dim">출발지 · 들를 곳 · 귀가지</span></button></div>
       <div class="trip-view">${itinerary(trip)}</div><div class="trip-map"></div>
       ${c.site.address ? `<div class="addr">${icon("pin")}${esc(c.site.address)}</div>` : ""}</div>
@@ -132,6 +133,13 @@ function candidateCard(c, recommended) {
   const mapEl = div.querySelector(".trip-map");
   setTimeout(() => tripMap(mapEl, { origin: c.origin, site: c.site }), 0);
   div.querySelector(".save").onclick = (e) => savePlan(c, e.currentTarget);
+  div.querySelector(".see-sky").onclick = () => {
+    const req = (c.requested || [])[0];
+    const top = (c.targets || []).find((x) => x.kind === "planet" || x.kind === "deep_sky") || (c.targets || [])[0];
+    const f = req ? { key: req.key, name: req.name } : top ? { key: top.key, name: shortName(top.name), ra: top.ra, dec: top.dec } : null;
+    openSkySim({ lat: c.site.lat, lon: c.site.lon, name: c.site.name, date: c.night, at: c.observe[0], focus: f,
+      bortle: guessBortle(c.site.distance_km), bortleNote: c.site.distance_km != null ? `출발지에서 ${c.site.distance_km}km — 추정` : "추정" });
+  };
   div.querySelector(".edit-trip").onclick = () => openTripEditor({
     site: c.site, observe: c.observe, leave_by: c.leave_by, origin: c.origin, trip: c.trip,
     title: `${c.site.name} · ${fmt.md(c.night)} 밤 일정 짜기`, saveLabel: "이 일정으로 계획 저장",
@@ -598,7 +606,8 @@ async function loadGuide() {
   };
   try {
     guideData = await api("GET", `/api/sky/upcoming?lat=${o.lat}&lon=${o.lon}&name=${encodeURIComponent(o.name)}`);
-    guideList($guide, guideData, { onOpen: (obj) => openSkyDetail(obj, { nights: guideData.nights, place: guideData.place, onPlan: planFromGuide }) });
+    guideList($guide, guideData, { onOpen: (obj) => openSkyDetail(obj, { nights: guideData.nights, place: guideData.place, onPlan: planFromGuide,
+      lat: guideData.lat, lon: guideData.lon }) });
   } catch (e) { $guide.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 // 가이드에서 "이 밤 계획" → 날짜 칩을 그 밤으로, 출발지가 있으면 바로 보내고 없으면 출발지를 먼저 묻는다

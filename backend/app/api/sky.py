@@ -86,6 +86,32 @@ def upcoming(lat: float = Query(37.5665, ge=33, le=39), lon: float = Query(126.9
     return out
 
 
+@router.get("/sky/sim", summary="하늘 시뮬레이터 자료 — 그 장소·그 밤의 해·달·행성 위치(30분 간격), 박명, 시간별 구름 예보")
+def sim(lat: float = Query(..., ge=33, le=39), lon: float = Query(..., ge=124, le=132),
+        date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"), name: str = Query("관측지", max_length=60)) -> dict:
+    from datetime import timedelta
+    from ..tools.sky_targets import sky_track
+    dark = registry.call("get_dark_windows", {"lat": lat, "lon": lon, "dates": [date]})
+    if not dark["ok"]:
+        raise HTTPException(status_code=502, detail=dark["error"]["message"])
+    n = dark["data"]["nights"][0]
+    sm = n.get("sun_moon") or {}
+    # 해 지기 30분 전 ~ 다음날 해 뜨고 30분 뒤 (시각이 없으면 17시 ~ 다음날 7시)
+    nxt = (tl.parse_dt(f"{date}T12:00") + timedelta(days=1)).date().isoformat()
+    s = tl.parse_dt(sm["sunset"]) if sm.get("sunset") else tl.parse_dt(f"{date}T17:00")
+    e = tl.parse_dt(sm["sunrise"]) if sm.get("sunrise") else tl.parse_dt(f"{nxt}T07:00")     # sunrise = 다음날 아침
+    start, end = s - timedelta(minutes=30), e + timedelta(minutes=30)
+    fc = registry.call("get_sky_forecast", {"lat": lat, "lon": lon, "date": date})
+    return {
+        "place": name, "lat": lat, "lon": lon, "date": date, "start": tl.fmt(start), "end": tl.fmt(end),
+        "dark": [n.get("dark_start"), n.get("dark_end")], "moon_up": n.get("moon_up"), "sun_moon": sm,
+        "hours": [[h["at"], h["state"], h.get("text")] for h in fc["data"]["hours"]] if fc["ok"] else [],
+        "forecast_note": None if fc["ok"] else fc["error"]["message"],
+        "track": sky_track(lat, lon, start, end, 30),
+        "sources": ["한국천문연구원 출몰시각", "기상청 단기예보", "천체 위치 계산(PyEphem)", "별·은하수: d3-celestial"],
+    }
+
+
 @router.get("/geo/region", summary="좌표 -> 지역 이름 (브라우저 '내 위치'를 출발지로 쓸 때, 카카오 로컬)")
 def region(lat: float = Query(..., ge=33, le=39), lon: float = Query(..., ge=124, le=132)) -> dict:
     try:

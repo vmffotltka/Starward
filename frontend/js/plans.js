@@ -82,6 +82,7 @@ function selectPlan(id) {
     <div class="detail-head" style="margin-top:6px">
       <h2>${p.site_url ? `<a href="${esc(p.site_url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(p.site_name)}</a>` : esc(p.site_name)}</h2>
       <div class="right">
+        <button class="sm" id="btn-sky">${icon("star")} 이 밤 하늘 보기</button>
         <button class="sm gold" id="btn-cal">${icon("cal")} 캘린더 등록</button>
         <button class="sm" id="btn-edit">${icon("pin")} 수정</button>
         <button class="sm danger" id="btn-del">삭제</button>
@@ -123,6 +124,12 @@ function selectPlan(id) {
     },
   });
   document.getElementById("btn-edit").onclick = () => editPlan(p);
+  document.getElementById("btn-sky").onclick = () => {
+    if (!p.site_lat) return toast("관측지 좌표가 없는 계획이에요", "warn");
+    const top = (b.targets || []).find((x) => x.kind === "planet" || x.kind === "deep_sky") || (b.targets || [])[0];
+    openSkySim({ lat: p.site_lat, lon: p.site_lon, name: p.site_name, date: p.night_date, at: p.observe_start,
+      focus: top ? { key: top.key || skyKey(top), name: shortName(top.name), ra: top.ra, dec: top.dec } : null, bortle: 4, bortleNote: "추정" });
+  };
   document.getElementById("btn-del").onclick = () => deletePlan(p);
   document.getElementById("btn-cal").onclick = (e) => registerCalendar(p, e.currentTarget);
 }

@@ -29,7 +29,7 @@
 ## 별자리 선·별 위치
 
 - [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) — BSD-3-Clause. 별자리 선(`constellations.lines.json`),
-  별자리 이름(한국어 포함, `constellations.json`), 별 목록(`stars.6.json`, 5등급보다 밝은 별만 사용).
+  별자리 이름(한국어 포함, `constellations.json`), 별 목록(`stars.6.json`, 6등급까지 5,044개), 은하수 윤곽(`mw.json`, 밝기 5단계).
 - 별자리 그림과 하늘 지도는 이 좌표로 화면에서 직접 그린다 (사진 아님).
 
 ## 볼거리 설명

@@ -266,6 +266,25 @@ def bodies_at(lat: float, lon: float, at) -> list[dict]:
     return out
 
 
+def sky_track(lat: float, lon: float, start, end, step_min: int = 30) -> list[dict]:
+    """하늘 시뮬레이터용: start~end 사이 일정 간격으로 해·달·행성의 적경·적위(J2000, 도). 화면이 그 사이를 이어 그린다."""
+    obs = ephem.Observer()
+    obs.lat, obs.lon, obs.pressure = str(lat), str(lon), 0
+    out, t = [], start
+    while t <= end:
+        obs.date = ephem.Date(t - KST)
+        sun, moon = ephem.Sun(obs), ephem.Moon(obs)
+        row = {"at": tl.fmt(t), "sun": [round(math.degrees(sun.a_ra), 3), round(math.degrees(sun.a_dec), 3)],
+               "moon": [round(math.degrees(moon.a_ra), 3), round(math.degrees(moon.a_dec), 3), round(moon.moon_phase, 3)],
+               "planets": {}}
+        for cls, key, name, *_ in PLANETS:
+            b = cls(obs)
+            row["planets"][key] = [round(math.degrees(b.a_ra), 3), round(math.degrees(b.a_dec), 3), round(b.mag, 1)]
+        out.append(row)
+        t += timedelta(minutes=step_min)
+    return out
+
+
 TOOL = Tool(
     name="get_sky_targets",
     description=(
