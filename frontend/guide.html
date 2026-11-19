@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>볼거리 · 별마중</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="page">
+    <section class="page-hero">
+      <div>
+        <div class="eyebrow">Sky guide · 볼거리</div>
+        <h1>오늘부터 열흘, <em>무엇을 올려다볼까요</em></h1>
+        <p class="lede">밤마다 어두운 시간 동안 실제로 높이 뜨는 행성·성단·별자리예요. 카드를 누르면 설명과 밤별 시각이 나오고,
+          그 밤 그대로 하늘을 미리 보거나 보러 가는 계획을 짤 수 있어요.</p>
+      </div>
+      <div class="place-pill" id="place-pill"></div>
+    </section>
+
+    <div class="night-tabs big" id="night-tabs"></div>
+    <div class="night-sum" id="night-sum"></div>
+
+    <section class="events" id="events"></section>
+
+    <div class="g-filter big" id="filter"></div>
+    <div id="gallery"><div class="empty">볼거리를 계산하는 중</div></div>
+    <p class="credit">사진: 위키미디어 공용 자유 라이선스 (<a href="index.html#tonight-sky">출처 목록</a>) · 설명: 한국어 위키백과 (CC BY-SA 4.0) ·
+      위치 계산: PyEphem · 출몰시각·천문현상: 한국천문연구원</p>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/starfield.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/guide.js"></script>
+</body>
+</html>

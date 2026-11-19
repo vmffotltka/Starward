@@ -143,6 +143,40 @@ async function tripMap(el, { origin, site, trip }) {
   if (origin) map.fitBounds(bounds, { top: 40, right: 40, bottom: 40, left: 40 });
 }
 
+// 천문대 찾기 지도: 기준 위치 + 천문대 여러 곳 표시. onPick(i) — 표시를 누른 곳. 지도 키가 없으면 null
+async function placesMap(el, origin, sites, onPick) {
+  el.classList.add("map-box");
+  let naver;
+  try { naver = await loadNaver(); if (_naverAuthFailed) throw new Error("AUTH"); } catch { return null; }
+  const m = naver.maps;
+  el.innerHTML = `<div class="map-canvas"></div>`;
+  const map = new m.Map(el.querySelector(".map-canvas"), { center: new m.LatLng(origin.lat, origin.lon), zoom: 9, mapDataControl: false, scaleControl: true });
+  new m.Marker({ position: new m.LatLng(origin.lat, origin.lon), map, icon: { content: MARK.origin(origin.name), anchor: new m.Point(9, 9) } });
+  const markers = sites.map((s, i) => {
+    const mk = new m.Marker({ position: new m.LatLng(s.lat, s.lon), map,
+      icon: { content: `<div class="mk mk-obs" data-i="${i}"><i></i><span>${esc(s.name)}</span></div>`, anchor: new m.Point(8, 8) } });
+    m.Event.addListener(mk, "click", () => onPick(i));
+    return mk;
+  });
+  const fit = (n) => {
+    const b = new m.LatLngBounds();
+    b.extend(new m.LatLng(origin.lat, origin.lon));
+    sites.slice(0, n).forEach((s) => b.extend(new m.LatLng(s.lat, s.lon)));
+    map.fitBounds(b, { top: 50, right: 50, bottom: 50, left: 50 });
+  };
+  fit(8);
+  return {
+    select(i) {
+      const s = sites[i];
+      markers.forEach((mk, j) => mk.setIcon({ content: `<div class="mk mk-obs${j === i ? " on" : ""}" data-i="${j}"><i></i><span>${esc(sites[j].name)}</span></div>`, anchor: new m.Point(8, 8) }));
+      markers[i].setZIndex(100);
+      map.panTo(new m.LatLng(s.lat, s.lon));
+      if (map.getZoom() < 10) map.setZoom(10);
+    },
+    fit,
+  };
+}
+
 // 관측지 고르기 지도 (계획 수정). onPick({lat, lon}) — 지도를 누른 곳. 지도 키가 없으면 null
 async function pickerMap(el, point, onPick) {
   el.classList.add("map-box");

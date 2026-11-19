@@ -128,6 +128,23 @@ async def simulator(p):
     await p.shot("09_sky_simulator.png", 2)
 
 
+async def pages(p):
+    await p.goto(f"{WEB}/guide.html")
+    await p.js("localStorage.removeItem('place'); true")
+    await p.goto(f"{WEB}/guide.html")
+    await p.wait("document.querySelector('#gallery .tcard .sky-thumb.done') && document.querySelector('.ev-list')", 40)
+    await p.js("window.scrollTo(0, 560); true")
+    await p.shot("10_guide_page.png", 2)
+    await p.goto(f"{WEB}/observatories.html")
+    await p.wait("document.querySelector('.od-cells') && document.querySelector('#od-drive .mono')", 40)
+    await p.shot("11_observatories.png", 3)
+    await p.goto(f"{WEB}/sky.html?lat=37.1983&lon=128.4868&name=%EB%B3%84%EB%A7%88%EB%A1%9C%EC%B2%9C%EB%AC%B8%EB%8C%80"
+                 "&date=2026-12-08&at=2026-12-08T19:30&focus=Cyg&fname=%EB%B0%B1%EC%A1%B0%EC%9E%90%EB%A6%AC&b=2")
+    await p.wait("document.querySelector('#sim-info') && document.getElementById('sim-info').innerText.includes('맨눈')", 40)
+    await p.shot("12_sky_page.png", 2)
+    await p.js("localStorage.removeItem('place'); true")
+
+
 async def chat(p):
     await new_chat(p, Q_REPLAN)
     # 첫 추천 카드가 보이도록 대화를 맞춘다
@@ -173,7 +190,7 @@ async def toolfail(p):
     await p.shot("06_tool_failure_no_forecast.png")
 
 
-SHOTS = {"home": home, "sky": sky, "guide": guide, "simulator": simulator, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
+SHOTS = {"home": home, "sky": sky, "guide": guide, "simulator": simulator, "pages": pages, "chat": chat, "plans": plans, "logs": logs, "keymissing": keymissing, "toolfail": toolfail}
 
 
 async def main(names):

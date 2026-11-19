@@ -112,6 +112,22 @@ def sim(lat: float = Query(..., ge=33, le=39), lon: float = Query(..., ge=124, l
     }
 
 
+@router.get("/sky/events", summary="이번 달·다음 달 천문현상 (유성우 극대·행성 근접·삭망 등, 한국천문연구원 천문현상)")
+def events(months: int = Query(2, ge=1, le=3)) -> dict:
+    now = now_kst()
+    out, notes, errors = [], [], []
+    y, m = now.year, now.month
+    for _ in range(months):
+        r = registry.call("get_astro_events", {"year": y, "month": m})
+        if r["ok"]:
+            out += [e for e in r["data"]["events"] if e["date"] >= now.date().isoformat()]
+            notes += r["data"].get("notes") or []
+        else:
+            errors.append(r["error"]["message"])
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return {"events": out, "notes": notes, "errors": errors, "source": "한국천문연구원 천문현상 정보"}
+
+
 @router.get("/geo/region", summary="좌표 -> 지역 이름 (브라우저 '내 위치'를 출발지로 쓸 때, 카카오 로컬)")
 def region(lat: float = Query(..., ge=33, le=39), lon: float = Query(..., ge=124, le=132)) -> dict:
     try:

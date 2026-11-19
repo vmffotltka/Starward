@@ -22,6 +22,7 @@
 | 메인 Agent | LangGraph `analyze → plan → execute → judge → (replan) → respond`. 조건 추출(기준·선호·제약), Tool 선택(LLM)+규칙 보정, 앞 결과로 다음 인자 채움, 계산식 판정(충족/부분 충족/날씨 미확인/불충족), 원인별 재계획(상한 3), 대화 맥락 |
 | 로깅 | 이벤트 버스로 실행 이벤트 발행(단계·Tool·LLM 판단과 이유), 로깅 서브 Agent 가 LLM 없이 세션 단위 저장, 조회·삭제(수정 불가) |
 | 볼거리 가이드 | 앞으로 10일 동안 볼 수 있는 행성·성단·별자리 (플래너 왼쪽 탭·홈), 사진·설명(위키백과)·밤별 시각·달 밝기 → "이 밤에 보러 가기"로 바로 계획 요청. 요청한 천체가 관측 시간에 보이는지도 답변에 표시 |
+| 볼거리 · 천문대 · 밤하늘 페이지 | `guide.html` 밤별 볼거리 화보·천문현상 / `observatories.html` 주변 천문대 지도·오늘 밤 그곳 하늘·이동 시간 / `sky.html` 하늘 시뮬레이터 전용(주소로 공유). 세 페이지 모두 "계획 짜기"로 플래너에 이어짐 |
 | 하늘 시뮬레이터 | 추천 카드·내 계획·볼거리·홈에서 "이 밤 하늘 보기": 그 관측지·그 밤을 지평선에서 올려다본 하늘. 하늘 밝기(광공해 단계, 추정)·달빛·박명·지평선 대기로 맨눈에 실제 보이는 별만 그리고, 기상청 시간별 예보로 구름을 덮는다. 시간 재생·둘러보기·확대 |
 | 계획 | 관측 계획 저장·조회·수정·삭제, 같은 밤 시간 겹침 알림, 일정 짜기(출발지 → 들를 곳 → 관측지 → 들를 곳 → 귀가지, 구간별 실제 이동 시간으로 시간표 계산·지도 표시) |
 | 서버·화면 | FastAPI (대화·SSE 스트리밍·계획·로그·일정·오늘 밤 하늘), HTML/CSS/JS 홈·플래너(대화)·내 계획·실행 기록 화면, 실시간 실행 단계·타임라인·재계획 강조·오류 안내 |
@@ -106,7 +107,8 @@ backend/app/
   logging_agent/     로깅 서브 Agent (수집·저장, 이상 징후 판단)
   storage/           SQLite — 계획, 실행 로그, 판정
   rag/, calendar_sync/
-frontend/            index.html(홈·오늘 밤 하늘 지도·볼거리 사진) · chat.html(플래너·대화 목록) · plans.html(내 계획·일정) · logs.html(실행 기록),
+frontend/            index.html(홈) · chat.html(플래너) · guide.html(볼거리) · observatories.html(천문대) · sky.html(밤하늘) ·
+                     plans.html(내 계획·일정) · logs.html(실행 기록),
                      js/, css/, img/sky/(천체 사진), data/(별자리 선·별·사진 출처)
 scripts/             API 확인, 검증, 시나리오, 비교, 문서 생성, RAG 색인, 화면 캡처(capture_screens.py), 천체 자료 받기(fetch_sky_assets.py)
 docs/                산출물 문서, verification/(검증 결과·증빙), screenshots/

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>밤하늘 · 별마중</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <div class="shell skyp">
+      <aside class="pane gold" aria-label="밤하늘 설정">
+        <div class="pane-body">
+          <div class="eyebrow">Night sky</div>
+          <h1 class="skyp-title">밤하늘 미리 보기</h1>
+          <p class="dim skyp-lede">그 장소, 그 밤에 지평선에 서서 올려다본 하늘이에요. 달빛·박명·구름 예보·하늘 밝기로 실제로 보이는 별만 그려요.</p>
+          <div class="section-label">어디서</div>
+          <div class="place-pill block" id="place-pill"></div>
+          <div class="section-label">어느 밤</div>
+          <div class="night-chips" id="nights"></div>
+          <div class="section-label">찾아볼 천체 <span class="dim">· 누르면 그쪽을 바라봐요</span></div>
+          <div id="objs"><div class="empty">계산하는 중</div></div>
+        </div>
+        <div class="pane-foot"><a class="btn gold" id="plan" style="width:100%">이 밤, 이곳으로 계획 짜기 →</a></div>
+      </aside>
+      <section class="pane skyp-main" aria-label="하늘 시뮬레이터" id="stage"></section>
+    </div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/starfield.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/sky-page.js"></script>
+</body>
+</html>

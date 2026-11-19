@@ -599,7 +599,7 @@ document.querySelectorAll("[data-side]").forEach((b) => (b.onclick = () => setSi
 async function loadGuide() {
   const o = COND.origin?.lat ? COND.origin : { name: "서울", lat: 37.5665, lon: 126.978 };
   const $sub = document.getElementById("guide-sub");
-  $sub.innerHTML = `<span>${esc(o.name)} 기준 · 앞으로 10일</span><button type="button" class="quiet sm" id="guide-here">${icon("loc")} 내 위치</button>`;
+  $sub.innerHTML = `<span>${esc(o.name)} 기준 · 10일</span><button type="button" class="quiet sm" id="guide-here">${icon("loc")} 내 위치</button><a href="guide.html">전체 →</a>`;
   document.getElementById("guide-here").onclick = async () => {
     try { const p = await myLocation(); COND.origin = { name: p.name.replace(/^내 위치 \((.*)\)$/, "$1"), lat: p.lat, lon: p.lon }; condDirty = true; drawCond(); loadGuide(); }
     catch (e) { toast(esc(e.message), "warn"); }

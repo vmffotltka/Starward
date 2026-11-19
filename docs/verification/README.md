@@ -65,6 +65,9 @@
 | [07_tonight_sky.png](../screenshots/07_tonight_sky.png) | 홈 '오늘 밤 하늘': 하늘 지도(별·별자리 선·행성·달, 시간 막대로 밤새 하늘 변화) + 볼거리 사진 카드 ([사진 출처](../image_sources.md)) |
 | [08_sky_guide.png](../screenshots/08_sky_guide.png) | 볼거리 가이드: 플래너 왼쪽 목록 → 상세(사진·위키백과 설명·밤별 시각·달 밝기) → "이 밤 계획"으로 날짜 칩을 채워 계획 요청 |
 | [09_sky_simulator.png](../screenshots/09_sky_simulator.png) | 하늘 시뮬레이터: 그 장소·그 밤 지평선 시점(별 6등급 5,044개·별자리·은하수·행성·달), 하늘 밝기·달빛·박명·대기 감쇠로 맨눈 한계 등급 계산, 시간별 구름 예보 반영, 시간 재생 |
+| [10_guide_page.png](../screenshots/10_guide_page.png) | 볼거리 페이지: 밤 고르기(달 밝기)·그 밤 요약·천문현상(한국천문연구원)·사진 카드 → 하늘에서 보기 / 보러 가기 |
+| [11_observatories.png](../screenshots/11_observatories.png) | 천문대 페이지: 기준 위치 주변 천문대 지도·목록(거리 필터) → 오늘 밤 그곳 하늘·볼거리·이동 시간 → 하늘 보기 / 계획 짜기 |
+| [12_sky_page.png](../screenshots/12_sky_page.png) | 밤하늘 페이지: 장소·밤·찾아볼 천체를 고르는 하늘 시뮬레이터 (주소로 공유 가능) |
 | [04_api_docs.png](../screenshots/04_api_docs.png) | FastAPI 문서 (대화·계획·로그·일정 경로 분리) |
 | [05_api_key_missing.png](../screenshots/05_api_key_missing.png) | API 키 누락 안내 (배너 + 답변, 키 값은 노출 안 함) |
 | [06_tool_failure_no_forecast.png](../screenshots/06_tool_failure_no_forecast.png) | Tool 실패 안내 (예보 범위 밖 ×3, 나머지 단계 진행) |

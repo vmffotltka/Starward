@@ -31,15 +31,6 @@ function itineraryHtml(steps, vertical = false) {
       <div class="tp">${esc(s.place || "")}</div>${s.sub ? `<div class="ts">${esc(s.sub)}</div>` : ""}</li>`).join("")}</ol>`;
 }
 
-async function myLocation() {
-  if (!navigator.geolocation) throw new Error("이 브라우저는 위치 정보를 지원하지 않아요");
-  const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, () => no(new Error("위치 권한이 없어 현재 위치를 가져오지 못했어요")),
-    { timeout: 10000, maximumAge: 600000 }));
-  const lat = Number(pos.coords.latitude.toFixed(5)), lon = Number(pos.coords.longitude.toFixed(5));
-  let name = "내 위치", address = null;
-  try { const r = await api("GET", `/api/geo/region?lat=${lat}&lon=${lon}`); name = `내 위치 (${r.name})`; address = r.full; } catch { /* 좌표만 */ }
-  return { name, lat, lon, address };
-}
 
 // opts: {site, observe:[s,e], leave_by, origin, trip, title, saveLabel, onSave(trip) -> Promise<bool|void>}
 function openTripEditor(opts) {

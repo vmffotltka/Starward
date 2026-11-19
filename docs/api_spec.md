@@ -29,9 +29,11 @@
 | GET | `/api/sky/tonight` ?`lat`, `lon`, `name` | 오늘 밤 어두운 시간·달·시간별 하늘·볼거리 (천문연 출몰시각 + 기상청 단기예보 + 천체 위치 계산) | - | 200 object |
 | GET | `/api/sky/upcoming` ?`lat`, `lon`, `name`, `days` | 오늘부터 며칠 밤 동안 볼 수 있는 천체 (밤별 가장 높이 뜨는 시각·방향, 달 밝기) — 볼거리 가이드 | - | 200 object |
 | GET | `/api/sky/sim` ?`lat`, `lon`, `date`, `name` | 하늘 시뮬레이터 자료 — 그 장소·그 밤의 해·달·행성 위치(30분 간격), 박명, 시간별 구름 예보 | - | 200 object |
+| GET | `/api/sky/events` ?`months` | 이번 달·다음 달 천문현상 (유성우 극대·행성 근접·삭망 등, 한국천문연구원 천문현상) | - | 200 object |
 | GET | `/api/geo/region` ?`lat`, `lon` | 좌표 -> 지역 이름 (브라우저 '내 위치'를 출발지로 쓸 때, 카카오 로컬) | - | 200 object |
 | GET | `/api/client-config` | 화면 설정 (네이버 지도 Client ID — 브라우저에서 쓰는 공개 키, 도메인으로 제한됨) | - | 200 object |
 | GET | `/api/route` ?`from_lat`, `from_lon`, `to_lat`, `to_lon` | 출발지 → 관측지 자동차 경로 선 (카카오모빌리티, 지금 출발 기준) | - | 200 object |
+| GET | `/api/observatories` ?`lat`, `lon`, `q`, `max_km` | 주변 천문대 찾기 (카카오 로컬 '천문대' 분류, 기준 위치에서 직선거리순) | - | 200 object |
 | GET | `/api/places` ?`q` | 장소 검색 (계획의 관측지를 지도에서 바꿀 때, 카카오 로컬) | - | 200 [] |
 | GET | `/api/conversations` ?`limit` | 대화 목록 (최근 순) | - | 200 [] |
 | DELETE | `/api/conversations` | 대화 전체 삭제 (대화 맥락 포함. 저장한 계획·실행 로그는 그대로) | - | 200 object |

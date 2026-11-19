@@ -74,7 +74,7 @@ async function loadWeek(place) {
     const list = data.objects.filter((o) => o.nights.some((x) => x.date === n.date))
       .map((o) => ({ ...o, ...o.nights.find((x) => x.date === n.date) }));
     document.getElementById("sky-gallery").innerHTML = targetCards(list, 9)
-      + (list.length > 9 ? `<a class="more-link" href="chat.html">${list.length - 9}개 더 · 플래너의 볼거리 탭에서 보기 →</a>` : "");
+      + `<a class="more-link" href="guide.html">${list.length > 9 ? `${list.length - 9}개 더 · ` : ""}볼거리 전체 보기 →</a>`;
     document.querySelectorAll("#sky-gallery .tcard[data-id]").forEach((c) => {
       const open = () => openSkyDetail(data.objects.find((o) => o.id === c.dataset.id), {
         nights: data.nights, place: data.place, lat: place.lat, lon: place.lon,
@@ -84,8 +84,7 @@ async function loadWeek(place) {
       c.onkeydown = (e) => { if (e.key === "Enter") open(); };
     });
     skyChart(document.getElementById("sky-chart"), { lat: place.lat, lon: place.lon, start: n.dark[0], end: n.dark[1], bodies: n.bodies, targets: list });
-    document.getElementById("sim-open").onclick = () => openSkySim({ lat: place.lat, lon: place.lon, name: place.name, date: n.date,
-      at: n.dark[0], bortle: place.name === "서울" ? 8 : 6, bortleNote: place.name === "서울" ? "도심 기준 — 관측지로 가면 훨씬 많이 보여요" : "추정" });
+    document.getElementById("sim-open").onclick = () => { location.href = skyPageUrl({ ...place, date: n.date, at: n.dark[0] }); };
   };
   $tabs.innerHTML = data.nights.map((n, i) => {
     const m = n.moon;

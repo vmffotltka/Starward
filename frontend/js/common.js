@@ -274,6 +274,59 @@ function moonGlyph(illum, waxing = true) {
     + `<path d="${d}" fill="#f1efe4"/></svg>`;
 }
 
+// 브라우저 위치 -> {name: "내 위치 (구 동)", lat, lon, address}
+async function myLocation() {
+  if (!navigator.geolocation) throw new Error("이 브라우저는 위치 정보를 지원하지 않아요");
+  const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, () => no(new Error("위치 권한이 없어 현재 위치를 가져오지 못했어요")),
+    { timeout: 10000, maximumAge: 600000 }));
+  const lat = Number(pos.coords.latitude.toFixed(5)), lon = Number(pos.coords.longitude.toFixed(5));
+  let name = "내 위치", address = null;
+  try { const r = await api("GET", `/api/geo/region?lat=${lat}&lon=${lon}`); name = `내 위치 (${r.name})`; address = r.full; } catch { /* 좌표만 */ }
+  return { name, lat, lon, address };
+}
+
+// ------------------------------------------------------------------ 기준 장소 (볼거리·천문대·밤하늘 페이지가 같이 쓴다)
+const SEOUL_PLACE = { name: "서울", lat: 37.5665, lon: 126.978 };
+function getPlace() {
+  try { const p = JSON.parse(store.get("place") || "null"); if (p && p.lat) return p; } catch { /* 기본값 */ }
+  return SEOUL_PLACE;
+}
+function setPlace(p) { store.set("place", JSON.stringify({ name: p.name, lat: Number(p.lat), lon: Number(p.lon) })); }
+// 기준 장소 표시 + 바꾸기(검색 · 내 위치). onChange(place)
+function placePicker(el, onChange) {
+  const draw = () => {
+    const p = getPlace();
+    el.innerHTML = `${icon("pin")}<span><span class="dim">기준</span> <b>${esc(p.name)}</b></span>
+      <button type="button" class="sm quiet" data-a="here">${icon("loc")} 내 위치</button><button type="button" class="sm quiet" data-a="find">바꾸기</button>`;
+    el.querySelector('[data-a="here"]').onclick = async () => {
+      try { const m = await myLocation(); const p2 = { ...m, name: m.name.replace(/^내 위치 \((.*)\)$/, "$1") }; setPlace(p2); draw(); onChange(p2); }
+      catch (e) { toast(esc(e.message), "warn"); }
+    };
+    el.querySelector('[data-a="find"]').onclick = () => {
+      let picked = null;
+      modal({ title: "기준 장소 바꾸기", confirmText: "이 장소로",
+        body: `<div class="search-row"><input id="pp-q" placeholder="예: 강릉, 수원역, 별마로천문대"><button type="button" class="sm" id="pp-go">검색</button></div><div class="place-results" id="pp-res" style="margin-top:8px"></div>`,
+        onOpen: (root) => {
+          const go = async () => {
+            const q = root.querySelector("#pp-q").value.trim();
+            if (!q) return;
+            const $r = root.querySelector("#pp-res");
+            try {
+              const list = await api("GET", `/api/places?q=${encodeURIComponent(q)}`);
+              $r.innerHTML = list.map((x, i) => `<button type="button" class="place" data-i="${i}"><b>${esc(x.name)}</b><span>${esc(x.address || "")}</span></button>`).join("") || `<div class="dim">결과가 없어요</div>`;
+              $r.querySelectorAll(".place").forEach((b) => (b.onclick = () => { picked = list[b.dataset.i]; $r.querySelectorAll(".place").forEach((x) => x.classList.toggle("on", x === b)); }));
+            } catch (e) { $r.innerHTML = `<div class="dim">${esc(e.message)}</div>`; }
+          };
+          root.querySelector("#pp-go").onclick = go;
+          root.querySelector("#pp-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+        },
+        onConfirm: () => { if (!picked) { toast("검색 결과에서 장소를 골라 주세요", "warn"); return false; } setPlace(picked); draw(); onChange(getPlace()); },
+      });
+    };
+  };
+  draw();
+}
+
 // ------------------------------------------------------------------ 상단 바
 function renderHeader(active) {
   const header = document.createElement("header");
@@ -294,6 +347,9 @@ function renderHeader(active) {
     <nav aria-label="주요 화면">
       ${item("home", "index.html", "home", "홈")}
       ${item("chat", "chat.html", "chat", "플래너")}
+      ${item("guide", "guide.html", "star", "볼거리")}
+      ${item("obs", "observatories.html", "pin", "천문대")}
+      ${item("sky", "sky.html", "moon", "밤하늘")}
       ${item("plans", "plans.html", "plan", "내 계획")}
       ${item("logs", "logs.html", "log", "실행 기록")}
     </nav>

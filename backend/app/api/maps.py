@@ -31,6 +31,36 @@ def route(from_lat: float = Query(..., ge=33, le=39), from_lon: float = Query(..
         raise _http(e)
 
 
+@router.get("/observatories", summary="주변 천문대 찾기 (카카오 로컬 '천문대' 분류, 기준 위치에서 직선거리순)")
+def observatories(lat: float = Query(37.5665, ge=33, le=39), lon: float = Query(126.978, ge=124, le=132),
+                  q: str = Query("천문대", min_length=1, max_length=40), max_km: float = Query(300, gt=0, le=600)) -> dict:
+    from ..tools.sites import haversine_km
+    seen: dict[str, dict] = {}
+    try:
+        # 기준 위치 근처 정확도순 3페이지 + 전국 1페이지 (카카오는 검색어당 최대 45건)
+        for page in (1, 2, 3):
+            got = _search({"query": q, "size": 15, "page": page, "y": lat, "x": lon}, None)
+            for d in got:
+                seen.setdefault(str(d["id"]), d)
+            if len(got) < 15:
+                break
+        for d in _search({"query": q, "size": 15}, None):
+            seen.setdefault(str(d["id"]), d)
+    except ToolError as e:
+        raise _http(e)
+    out = []
+    for d in seen.values():
+        s = _to_site(d)
+        if q.endswith("천문대") and not (s["category"] or "").endswith("천문대"):
+            continue            # 천문대 분류만 (식당 '천문대' 등 제외)
+        s["distance_km"] = round(haversine_km(lat, lon, s["lat"], s["lon"]), 1)
+        if s["distance_km"] <= max_km:
+            out.append(s)
+    out.sort(key=lambda s: s["distance_km"])
+    return {"origin": {"lat": lat, "lon": lon}, "query": q, "sites": out,
+            "source": "카카오 로컬 키워드 검색 (거리는 직선거리)"}
+
+
 @router.get("/places", summary="장소 검색 (계획의 관측지를 지도에서 바꿀 때, 카카오 로컬)")
 def places(q: str = Query(..., min_length=1, max_length=50)) -> list[dict]:
     try:
