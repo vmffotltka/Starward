@@ -17,6 +17,7 @@
 | PUT | `/api/plans/{plan_id}` | 계획 수정 (겹치는 계획 함께 반환) | PlanUpdate | 200 PlanSaveResult |
 | DELETE | `/api/plans/{plan_id}` | 계획 삭제 | - | 200 Deleted |
 | GET | `/api/logs` | 세션별 실행 로그 목록 | - | 200 SessionSummary[] |
+| DELETE | `/api/logs` | 실행 로그 전체 삭제 (수정은 여전히 불가) | - | 200 object |
 | GET | `/api/logs/{session_id}` | 세션 실행 로그 상세 (요청 → 이벤트, 실행 순서) | - | 200 SessionLog |
 | DELETE | `/api/logs/{session_id}` | 세션 실행 로그 삭제 | - | 200 Deleted |
 | GET | `/api/logs/runs/{run_id}/evaluation` | 실행 1건에 대한 로깅 Agent 판정·진단 (F3020) | - | 200 object |
@@ -31,8 +32,10 @@
 | GET | `/api/route` ?`from_lat`, `from_lon`, `to_lat`, `to_lon` | 출발지 → 관측지 자동차 경로 선 (카카오모빌리티, 지금 출발 기준) | - | 200 object |
 | GET | `/api/places` ?`q` | 장소 검색 (계획의 관측지를 지도에서 바꿀 때, 카카오 로컬) | - | 200 [] |
 | GET | `/api/conversations` ?`limit` | 대화 목록 (최근 순) | - | 200 [] |
+| DELETE | `/api/conversations` | 대화 전체 삭제 (대화 맥락 포함. 저장한 계획·실행 로그는 그대로) | - | 200 object |
 | GET | `/api/conversations/{session_id}` | 대화 다시 보기 (요청과 응답 요약) | - | 200 object |
 | DELETE | `/api/conversations/{session_id}` | 대화 삭제 (대화 맥락도 함께 지움. 실행 로그는 실행 기록 화면에서 따로 삭제) | - | 200 object |
+| POST | `/api/trip` | 일정 시간표 계산 (출발지 → 경유지 → 관측지 → 경유지 → 귀가지) | TripRequest | 200 object |
 | GET | `/api/health` | 서버 상태와 API 키 설정 여부 (값은 노출 안 함) | - | 200 Health |
 | GET | `/api/tools` | 등록된 Tool 명세 (이름·설명·입력 스키마) | - | 200 [] |
 
@@ -52,6 +55,8 @@
 - **ScheduleIn**: `title`*: string, `start`*: string, `end`*: string, `location`: string / null
 - **SessionLog**: `session_id`*: string, `title`: string / null, `created_at`*: string, `last_active_at`*: string, `runs`: object[]
 - **SessionSummary**: `session_id`*: string, `title`: string / null, `created_at`*: string, `last_active_at`*: string, `run_count`: integer, `replan_total`: integer, `event_count`: integer
+- **Stop**: `kind`*: "start" / "via" / "site" / "end", `name`*: string, `lat`*: number, `lon`*: number, `stay_min`: integer, `address`: string / null
+- **TripRequest**: `stops`*: object[], `observe`*: string[], `leave_at`: string / null
 <!-- AUTO:END -->
 
 ## 2. 대화 (F3017)

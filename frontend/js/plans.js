@@ -94,8 +94,9 @@ function selectPlan(id) {
         ${b.site_changed ? `<span class="badge plain">관측지 수정됨 · 하늘·볼거리는 이전 장소 기준</span>` : ""}</div>
     </div>
     ${ov.length ? `<div class="verdict warn" style="margin-top:14px">같은 밤에 시간이 겹치는 계획이 있어요: ${ov.map((o) => `<a href="#" data-goto="${o.id}">#${o.id} ${esc(o.site_name)}</a>`).join(", ")}</div>` : ""}
-    <div class="section-label">일정</div>
-    ${itinerary(trip) || `<div class="k" style="color:var(--muted);font-size:13px">출발·귀가 정보가 없는 계획이에요.</div>`}
+    <div class="section-label sl-row">일정 <button class="sm" id="btn-trip">${icon("car")} 일정 짜기 <span class="dim">출발지 · 들를 곳 · 귀가지</span></button></div>
+    ${b.trip ? itineraryHtml(tripStepsFromTrip(b.trip))
+      : itinerary(trip) || `<div class="k" style="color:var(--muted);font-size:13px">출발·귀가 정보가 없는 계획이에요. '일정 짜기'로 출발지와 귀가지를 정할 수 있어요.</div>`}
     ${p.site_lat ? `<div class="trip-map" id="plan-map"></div>` : ""}
     <div class="section-label">그날 밤</div>
     ${b.dark ? nightRibbon({ night: p.night_date, dark: b.dark, moon: b.moon_up || [], observe: [p.observe_start, p.observe_end], hours: b.weather_hours, marks })
@@ -108,7 +109,19 @@ function selectPlan(id) {
       <dt>기록</dt><dd style="color:var(--muted)">생성 <span class="mono">${fmt.dt(p.created_at)}</span>${p.updated_at !== p.created_at ? ` · 수정 <span class="mono">${fmt.dt(p.updated_at)}</span>` : ""}</dd>
     </dl>`;
   $detail.querySelectorAll("[data-goto]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); selectPlan(Number(a.dataset.goto)); }));
-  if (p.site_lat) tripMap(document.getElementById("plan-map"), { origin: b.origin, site });
+  if (p.site_lat) tripMap(document.getElementById("plan-map"), { origin: b.origin, site, trip: b.trip });
+  document.getElementById("btn-trip").onclick = () => openTripEditor({
+    site: { ...site, address: p.site_address }, observe: [p.observe_start, p.observe_end], leave_by: b.leave_by, origin: b.origin, trip: b.trip,
+    title: `#${p.id} ${p.site_name} 일정 짜기`, saveLabel: "일정 저장",
+    onSave: async (t) => {
+      try {
+        await api("PUT", `/api/plans/${p.id}`, { depart_at: t.depart_at, return_at: t.return_at, basis: { ...b, trip: t } });
+        toast(`#${p.id} 일정을 저장했어요`);
+        await loadPlans();
+        return true;
+      } catch (e) { toast(esc(e.message), "err"); return false; }
+    },
+  });
   document.getElementById("btn-edit").onclick = () => editPlan(p);
   document.getElementById("btn-del").onclick = () => deletePlan(p);
   document.getElementById("btn-cal").onclick = (e) => registerCalendar(p, e.currentTarget);

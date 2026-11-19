@@ -70,6 +70,14 @@ def get(session_id: str) -> dict | None:
                                      "result": json.loads(t["result_json"] or "{}")} for t in turns]}
 
 
+def delete_all() -> list[str]:
+    with connect() as c:
+        ids = [r["session_id"] for r in c.execute("SELECT session_id FROM conversations").fetchall()]
+        c.execute("DELETE FROM conversation_turns")
+        c.execute("DELETE FROM conversations")
+    return ids
+
+
 def delete(session_id: str) -> bool:
     with connect() as c:
         c.execute("DELETE FROM conversation_turns WHERE session_id=?", (session_id,))

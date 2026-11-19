@@ -38,6 +38,8 @@ function fetchRoute(o, s) {
 const MARK = {
   origin: (label) => `<div class="mk mk-origin"><i></i><span>${esc(label)}</span></div>`,
   site: (label) => `<div class="mk mk-site"><i></i><span>${esc(label)}</span></div>`,
+  via: (label) => `<div class="mk mk-via"><i></i><span>${esc(label)}</span></div>`,
+  end: (label) => `<div class="mk mk-end"><i></i><span>${esc(label)}</span></div>`,
 };
 
 // 경로 약도 (지도 키가 없을 때): 위경도를 화면 좌표로 단순 투영해 SVG 로
@@ -69,7 +71,43 @@ function sketchMap(el, { origin, site, path, note }) {
     </svg>${note ? `<div class="map-note">${note}</div>` : ""}`;
 }
 
-async function tripMap(el, { origin, site }) {
+// 일정 짜기로 만든 여러 구간 일정: 구간마다 선, 장소마다 표시 (가는 길 금색, 오는 길 보라)
+async function tripMapMulti(el, trip) {
+  el.classList.add("map-box");
+  el.hidden = false;
+  const si = trip.stops.findIndex((s) => s.kind === "site");
+  const st = trip.stops[0], en = trip.stops[trip.stops.length - 1];
+  const stops = trip.stops.filter((s, i) => !(s.kind === "end" && s.lat === st.lat && s.lon === st.lon && i > 0));
+  const all = trip.legs.flatMap((l) => l.path || []);
+  const info = `총 ${trip.distance_km}km · 운전 ${Math.floor(trip.drive_min / 60) ? `${Math.floor(trip.drive_min / 60)}시간 ` : ""}${trip.drive_min % 60}분 · 경로: 카카오모빌리티`;
+  let naver;
+  try { naver = await loadNaver(); if (_naverAuthFailed) throw new Error("AUTH"); } catch {
+    sketchMap(el, { origin: { ...st, name: st.name }, site: trip.stops[si], path: all, note: `${info} · <span class="dim">네이버 지도 키를 설정하면 실제 지도 위에 표시돼요</span>` });
+    return;
+  }
+  el.dataset.naver = "1";
+  el.innerHTML = `<div class="map-canvas"></div><div class="map-note">${info}</div>`;
+  const m = naver.maps;
+  const map = new m.Map(el.querySelector(".map-canvas"), { center: new m.LatLng(trip.stops[si].lat, trip.stops[si].lon), zoom: 10, mapDataControl: false, scaleControl: false });
+  const bounds = new m.LatLngBounds();
+  trip.legs.forEach((l) => {
+    if (!l.path) return;
+    const line = l.path.map(([la, lo]) => new m.LatLng(la, lo));
+    line.forEach((p) => bounds.extend(p));
+    new m.Polyline({ map, path: line, strokeColor: l.to <= si ? "#f0b44c" : "#9b7cf0", strokeWeight: 5, strokeOpacity: 0.9, strokeLineJoin: "round" });
+  });
+  stops.forEach((s) => {
+    const pos = new m.LatLng(s.lat, s.lon);
+    bounds.extend(pos);
+    const label = s.kind === "start" && en.kind === "end" && en.lat === st.lat && en.lon === st.lon ? `${s.name} (출발·귀가)` : s.name;
+    const html = s.kind === "start" ? MARK.origin(label) : s.kind === "site" ? MARK.site(label) : s.kind === "end" ? MARK.end(label) : MARK.via(label);
+    new m.Marker({ position: pos, map, icon: { content: html, anchor: new m.Point(9, 9) } });
+  });
+  map.fitBounds(bounds, { top: 40, right: 40, bottom: 40, left: 40 });
+}
+
+async function tripMap(el, { origin, site, trip }) {
+  if (trip && trip.legs) return tripMapMulti(el, trip);
   el.classList.add("map-box");
   el.innerHTML = `<div class="map-loading">지도 불러오는 중</div>`;
   const route = origin ? await fetchRoute(origin, site) : null;

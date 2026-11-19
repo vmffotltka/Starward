@@ -40,6 +40,11 @@ def evaluate(run_id: str) -> dict:
     return logging_agent.evaluate_run(run_id, events[0]["session_id"])
 
 
+@router.delete("", summary="실행 로그 전체 삭제 (수정은 여전히 불가)")
+def delete_all_logs() -> dict:
+    return {"deleted": runlogs.delete_all()}
+
+
 @router.delete("/{session_id}", response_model=Deleted, summary="세션 실행 로그 삭제")
 def delete_log(session_id: str) -> dict:
     if not runlogs.delete_session(session_id):

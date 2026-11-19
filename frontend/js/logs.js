@@ -168,4 +168,15 @@ async function deleteSession() {
 }
 
 document.getElementById("reload").onclick = () => { selected = null; loadSessions(); };
+document.getElementById("clear-all").onclick = async () => {
+  const n = $sessions.querySelectorAll(".row").length;
+  if (!n) return toast("지울 실행 기록이 없어요", "warn");
+  if (!(await confirmDialog("실행 기록 전체 삭제", `세션 <b>${n}개</b>의 실행 기록과 로깅 Agent 판정을 모두 삭제할까요?<br>삭제한 기록은 되돌릴 수 없어요. 플래너의 대화 목록과 저장한 계획은 그대로 남아요.`, "모두 삭제"))) return;
+  try {
+    const r = await api("DELETE", "/api/logs");
+    toast(`실행 기록 ${r.deleted}개 세션 삭제됨`);
+    selected = null;
+    loadSessions();
+  } catch (e) { toast(esc(e.message), "err"); }
+};
 loadSessions();

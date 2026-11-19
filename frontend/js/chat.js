@@ -112,7 +112,10 @@ function candidateCard(c, recommended) {
       <button data-t="sky" role="tab">${icon("cloud")}하늘·근거</button>
       ${nT ? `<button data-t="tg" role="tab">${icon("scope")}볼거리 <span class="mono">${nT}</span></button>` : ""}
     </div>
-    <div class="cpanel" data-p="trip">${itinerary(trip)}<div class="trip-map"></div>
+    <div class="cpanel" data-p="trip">
+      <div class="trip-tools"><span class="dim">${c.origin ? `${esc(c.origin.name)} 출발 · 귀가 기준` : "출발지 없이 관측지 기준"}</span>
+        <button class="sm edit-trip">${icon("car")} 일정 짜기 <span class="dim">출발지 · 들를 곳 · 귀가지</span></button></div>
+      <div class="trip-view">${itinerary(trip)}</div><div class="trip-map"></div>
       ${c.site.address ? `<div class="addr">${icon("pin")}${esc(c.site.address)}</div>` : ""}</div>
     <div class="cpanel" data-p="sky" hidden>${sky}</div>
     ${nT ? `<div class="cpanel" data-p="tg" hidden>${targetList(c.targets, { max: 8, title: "그 시간 볼거리", sub: "관측 시간 안에서 가장 높이 뜨는 시각 · 방향 · 고도" })}</div>` : ""}
@@ -125,34 +128,53 @@ function candidateCard(c, recommended) {
   const mapEl = div.querySelector(".trip-map");
   setTimeout(() => tripMap(mapEl, { origin: c.origin, site: c.site }), 0);
   div.querySelector(".save").onclick = (e) => savePlan(c, e.currentTarget);
+  div.querySelector(".edit-trip").onclick = () => openTripEditor({
+    site: c.site, observe: c.observe, leave_by: c.leave_by, origin: c.origin, trip: c.trip,
+    title: `${c.site.name} · ${fmt.md(c.night)} 밤 일정 짜기`, saveLabel: "이 일정으로 계획 저장",
+    onSave: async (t) => {
+      c.trip = t;
+      div.querySelector(".trip-view").innerHTML = itineraryHtml(tripStepsFromTrip(t));
+      tripMap(mapEl, { trip: t, site: c.site });
+      return savePlan(c, div.querySelector(".save"), t);
+    },
+  });
   return div;
 }
 
-async function savePlan(c, btn) {
+// trip: 일정 짜기로 만든 시간표 (있으면 출발·귀가 시각을 그 값으로). 이미 저장한 카드면 같은 계획을 고친다
+async function savePlan(c, btn, trip = null) {
   const t = c.travel || {};
   const body = {
     title: `${c.site.name} ${c.night} 관측`,
     site_name: c.site.name, site_address: c.site.address, site_lat: c.site.lat, site_lon: c.site.lon, site_url: c.site.url,
     night_date: c.night, observe_start: c.observe[0], observe_end: c.observe[1],
-    depart_at: t.depart_by || (t.go_min ? fmt.add(c.observe[0], -t.go_min) : null),
-    return_at: (t.back_min || t.go_min) ? fmt.add(c.observe[1], t.back_min || t.go_min) : null,
+    depart_at: trip ? trip.depart_at : t.depart_by || (t.go_min ? fmt.add(c.observe[0], -t.go_min) : null),
+    return_at: trip ? trip.return_at : (t.back_min || t.go_min) ? fmt.add(c.observe[1], t.back_min || t.go_min) : null,
     goal: c.goal, status: c.status,
     basis: { dark: c.dark, moon_up: c.moon_up, weather: c.weather?.summary, weather_hours: c.weather?.hours,
       targets: c.targets, origin: c.origin, travel: t, leave_by: c.leave_by, candidate_id: c.candidate_id,
-      return_estimated: !t.back_min && !!t.go_min },
+      return_estimated: !t.back_min && !!t.go_min, ...(trip ? { trip } : {}) },
   };
   btn.disabled = true;
   try {
+    if (c.savedId) {
+      await api("PUT", `/api/plans/${c.savedId}`, { depart_at: body.depart_at, return_at: body.return_at, basis: body.basis });
+      toast(`계획 #${c.savedId} 일정을 고쳤어요 · <a href="plans.html?id=${c.savedId}">내 계획에서 보기</a>`);
+      return true;
+    }
     const r = await api("POST", "/api/plans", body);
+    c.savedId = r.plan.id;
     if (r.overlaps.length) {
       toast(`계획 #${r.plan.id} 저장됨 — 같은 밤 시간이 겹치는 계획: ${r.overlaps.map((o) => `#${o.id}`).join(", ")}`, "warn");
     } else {
       toast(`계획 #${r.plan.id} 저장됨 · <a href="plans.html?id=${r.plan.id}">내 계획에서 보기</a>`);
     }
     btn.textContent = "저장됨";
+    return true;
   } catch (e) {
     toast(esc(e.message), "err");
-    btn.disabled = false;
+    btn.disabled = !!c.savedId;
+    return false;
   }
 }
 
@@ -421,6 +443,17 @@ async function openConversation(id) {
   } catch { /* 실행 로그가 지워졌으면 과정만 비워 둔다 */ }
   $messages.scrollTop = $messages.scrollHeight;
 }
+
+document.getElementById("conv-clear").onclick = async () => {
+  if (!conversations.length) return toast("지울 대화가 없어요", "warn");
+  if (!(await confirmDialog("대화 전체 삭제", `대화 <b>${conversations.length}개</b>를 모두 목록에서 삭제할까요?<br>저장한 계획과 실행 기록은 그대로 남아요. 실행 기록은 실행 기록 화면에서 따로 지울 수 있어요.`, "모두 삭제"))) return;
+  try {
+    const r = await api("DELETE", "/api/conversations");
+    toast(`대화 ${r.deleted}개 삭제됨`);
+    startNew();
+    loadConversations();
+  } catch (e) { toast(esc(e.message), "err"); }
+};
 
 async function deleteConversation(id) {
   const c = conversations.find((x) => x.session_id === id);

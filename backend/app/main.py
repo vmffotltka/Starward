@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .agent.llm import model_name
-from .api import chat, conversations, logs, maps, plans, schedule, sky
+from .api import chat, conversations, logs, maps, plans, schedule, sky, trips
 from .api.schemas import Health
 from .config import API_KEY_NAMES, env_str, key_status
 from .logging_agent.agent import logging_agent
@@ -44,6 +44,7 @@ app.include_router(schedule.router, prefix="/api")
 app.include_router(sky.router, prefix="/api")
 app.include_router(maps.router, prefix="/api")
 app.include_router(conversations.router, prefix="/api")
+app.include_router(trips.router, prefix="/api")
 
 
 @app.get("/api/health", response_model=Health, tags=["상태"], summary="서버 상태와 API 키 설정 여부 (값은 노출 안 함)")

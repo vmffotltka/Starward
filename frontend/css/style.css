@@ -149,7 +149,10 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .shell { flex: 1; min-height: 0; display: grid; gap: 16px; }
 .shell.chat { grid-template-columns: 250px minmax(0, 1fr) 390px; }
 /* 대화 목록 */
-.pane.sessions { background: rgba(20, 30, 66, 0.88); }
+.pane.sessions { background: rgba(14, 22, 52, 0.92); }
+.sessions-foot { padding: 8px 10px; display: flex; justify-content: center; }
+.sessions-foot button { color: var(--faint); font-weight: 500; }
+.sessions-foot button:hover { color: var(--rose); background: rgba(255, 157, 176, 0.08); }
 .pane.sessions .pane-body { padding: 10px; }
 .conv { position: relative; padding: 10px 34px 10px 12px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
 .conv:hover { background: rgba(255, 255, 255, 0.06); }
@@ -172,11 +175,18 @@ main.app { height: calc(100vh - var(--header-h)); padding: 18px 32px 20px; displ
 .pane.sky { --accent: linear-gradient(90deg, var(--sky), rgba(140, 207, 255, 0)); }
 .pane.console { background: var(--pane-deep); }
 /* 대화 패널: 가장 밝은 면 + 금색 테두리 빛 — 화면에서 가장 먼저 눈에 들어오게 */
-.pane.chatpane { background: linear-gradient(180deg, #2c4285 0%, #24376f 40%, #203265 100%); border-color: rgba(246, 201, 107, 0.4);
-  box-shadow: var(--shadow), 0 0 0 1px rgba(246, 201, 107, 0.1), 0 0 48px rgba(246, 201, 107, 0.1); }
-.pane.chatpane .pane-head { background: rgba(255, 255, 255, 0.04); }
+/* 대화 패널: 배경 밤하늘과 이어지는 깊은 남색 + 금색 테두리 빛으로 구분 (글자는 밝게) */
+.pane.chatpane { background: linear-gradient(180deg, rgba(17, 27, 62, 0.95) 0%, rgba(12, 19, 46, 0.95) 100%); border-color: rgba(246, 201, 107, 0.32);
+  box-shadow: var(--shadow), 0 0 0 1px rgba(246, 201, 107, 0.06), 0 0 44px rgba(246, 201, 107, 0.07); }
+.pane.chatpane .pane-head { background: rgba(255, 255, 255, 0.03); }
 .pane.chatpane .pane-head h2 { font-size: 16px; }
-.pane.chatpane .pane-foot { background: rgba(10, 16, 42, 0.35); }
+.pane.chatpane .pane-foot { background: rgba(6, 10, 30, 0.45); }
+.pane.chatpane .msg.bot .bubble { background: rgba(255, 255, 255, 0.045); border-color: rgba(196, 212, 255, 0.16); color: var(--text); }
+.pane.chatpane .cand { background: rgba(31, 46, 96, 0.7); }
+.pane.chatpane .cand:not(.r1):not(.r2):not(.r3) { background: rgba(255, 255, 255, 0.04); }
+.pane.chatpane .prompt { background: rgba(255, 255, 255, 0.05); }
+.pane.chatpane .prompt:hover { background: rgba(255, 255, 255, 0.09); }
+.pane.chatpane .composer textarea { background: rgba(4, 8, 26, 0.7); }
 .pane-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .pane-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
 .pane-head .sub { color: var(--muted); font-size: 12.5px; }
@@ -395,6 +405,46 @@ details.more[open] > summary::before { content: "− "; }
 .trip li.go { --tc: var(--sky); } .trip li.arrive { --tc: var(--teal); } .trip li.obs { --tc: var(--gold); }
 .trip li.leave { --tc: var(--amber); } .trip li.home { --tc: var(--violet); }
 .trip li.obs .tt { color: var(--gold-2); }
+.trip li.via { --tc: #c9a6ff; }
+/* 단계가 많으면(경유지) 세로 일정표 */
+.trip.vertical { flex-direction: column; }
+.trip.vertical li { padding: 0 0 14px 26px; flex: none; display: grid; grid-template-columns: 64px 118px 1fr; column-gap: 10px; align-items: baseline; }
+.trip.vertical li::before { left: 5px; right: auto; top: 14px; bottom: -2px; width: 2px; height: auto; background: linear-gradient(var(--tc), color-mix(in srgb, var(--tc) 25%, transparent)); }
+.trip.vertical li:last-child::before { display: none; }
+.trip.vertical li::after { top: 4px; }
+.trip.vertical .tt { font-size: 16px; }
+.trip.vertical .tp { white-space: normal; }
+.trip.vertical .ts { grid-column: 3; }
+.trip-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12.5px; }
+.trip-tools button { margin-left: auto; }
+.trip-tools button .dim { font-size: 11.5px; }
+.sl-row { display: flex; align-items: center; gap: 10px; }
+.sl-row button { margin-left: auto; font-weight: 600; }
+
+/* 일정 짜기 대화 상자 */
+.trip-ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; }
+.te-list { display: flex; flex-direction: column; gap: 6px; }
+.te-stop { --sc: var(--sky); display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-left: 3px solid var(--sc); }
+.te-stop.site { --sc: var(--gold); background: rgba(246, 201, 107, 0.08); }
+.te-stop.via { --sc: #c9a6ff; margin-left: 14px; }
+.te-stop.end { --sc: var(--violet); }
+.te-stop.missing { border-style: dashed; border-left-style: solid; }
+.te-k { font-size: 11.5px; font-weight: 700; color: var(--sc); }
+.te-name { font-size: 13.5px; font-weight: 600; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.te-stay { width: auto; padding: 2px 6px; font-size: 12px; border-radius: 6px; }
+.te-same { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.te-same input { width: auto; }
+.te-act { display: flex; gap: 2px; }
+.te-act button { padding: 3px 6px; }
+.te-search { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.te-add { display: flex; gap: 8px; margin-top: 10px; }
+.te-help { font-size: 12px; line-height: 1.6; margin-top: 10px; }
+.te-sum { padding: 10px 12px; border-radius: 10px; background: rgba(246, 201, 107, 0.08); border: 1px solid rgba(246, 201, 107, 0.3); font-size: 13.5px; margin-bottom: 12px; }
+.te-sum b { color: var(--gold-2); }
+.te-sum .no { color: var(--bad); }
+.te-right .trip-map { margin-top: 6px; }
+.mk-via i { background: #a77cf0; } .mk-end i { background: #6ccf9a; }
 
 /* ------------------------------------------------ 지도 */
 .trip-map { margin-top: 12px; }
@@ -674,7 +724,9 @@ footer.site { border-top: 1px solid var(--line); padding: 26px 7vw 34px; color: 
   .prompts, .steps4, .example-list { grid-template-columns: 1fr; }
   .cta-band { flex-direction: column; align-items: flex-start; }
   .tg-list.compact, .stats { grid-template-columns: 1fr 1fr; }
-  .edit-grid { grid-template-columns: 1fr; }
+  .edit-grid, .trip-ed { grid-template-columns: 1fr; }
+  .trip.vertical li { grid-template-columns: 54px 1fr; }
+  .trip.vertical .tp, .trip.vertical .ts { grid-column: 2; }
   .trip { flex-direction: column; }
   .g-row, .g-axis { grid-template-columns: 90px 1fr 50px; }
   .g-cnt { display: none; }

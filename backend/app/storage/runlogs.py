@@ -74,6 +74,13 @@ def get_run_events(run_id: str) -> list[dict]:
     return out
 
 
+def delete_all() -> int:
+    ids = [s["session_id"] for s in list_sessions()]
+    for sid in ids:
+        delete_session(sid)
+    return len(ids)
+
+
 def delete_session(session_id: str) -> bool:
     from . import evaluations
     evaluations.delete_session(session_id)
